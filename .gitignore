@@ -1,0 +1,5 @@
+__pycache__/
+*.pyc
+.qadozer/
+tests/live/last-results.json
+.DS_Store
