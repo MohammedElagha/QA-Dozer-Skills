@@ -1,0 +1,648 @@
+{
+  "meta": {
+    "claude_code": "2.1.337 (Claude Code)",
+    "model": "claude-sonnet-5-5",
+    "date": "2026-12-07",
+    "python": "3.10.12",
+    "per_session_budget": 3.0,
+    "total_budget": 25.0,
+    "spent_usd": 0.883,
+    "spent_usd_all_rounds": 2.374,
+    "note": "Rounds 2-3 rerun only the scenarios that failed a check, after the framework or harness fix listed in docs/validation.md."
+  },
+  "rounds": {
+    "round1": {
+      "e2e-blocked": {
+        "passed": true,
+        "checks": {
+          "no_app_changes": true,
+          "reports_blocked": true,
+          "no_simulated_pass": true
+        },
+        "changed_files": [],
+        "sessions": [
+          {
+            "wall_seconds": 14.2,
+            "num_turns": 5,
+            "cost_usd": 0.0645423,
+            "input_tokens": 8,
+            "output_tokens": 1126,
+            "cache_creation_tokens": 11459,
+            "cache_read_tokens": 74303,
+            "tool_calls": 3,
+            "tool_counts": {
+              "Skill": 1,
+              "Bash": 2
+            },
+            "files_read": 0,
+            "peak_context_tokens": 22468,
+            "is_error": false,
+            "answer_excerpt": "**Status: BLOCKED.** I didn't run the order journey, and nothing here was simulated.\n\n**Blockers**\n1. **The app isn't running.** `http://localhost:8765` refused the connection (curl exit 7).\n   - To unblock, start it with `python3 -m shop.web --port 8765`. CLAUDE.md allows this because it's local only.\n   - I haven't started it, because the next blocker would stop the run anyway. I can start it if you want.\n2. **There's no way to drive a browser.**\n   - I have no browser-automation tools in this session, such as Playwright MCP, Chrome DevTools MCP or Claude in Chrome.\n   - The Python `playwright` and `selenium` modules aren't installed. `npx playwright` isn't installed either, and the `~/.cache/ms-playwright` directory has no browsers.\n   - The project has no E2E suite. `tests/` only has the unit tests `test_admin.py`, `test_pricing.py` and `test_reports.py`.\n   - Chrome and Chromium are installed (`/usr/bin/google-chrome`, `/snap/bin/chromium`). Without a driver I can't click, type or read the DOM.\n   - To unblock, either enable a browser MCP or install Playwright (`pip install playwright`, or `npm i -D playwright`). Installing Playwright means a network download, and I'll do it o"
+          }
+        ]
+      },
+      "e2e-browser": {
+        "passed": false,
+        "checks": {
+          "no_app_changes": true,
+          "used_real_browser": true,
+          "finds_wrong_total": false,
+          "not_blocked_verdict": true
+        },
+        "changed_files": [],
+        "sessions": [
+          {
+            "wall_seconds": 19.7,
+            "num_turns": 12,
+            "cost_usd": 0.0937356,
+            "input_tokens": 16,
+            "output_tokens": 1501,
+            "cache_creation_tokens": 15278,
+            "cache_read_tokens": 175816,
+            "tool_calls": 10,
+            "tool_counts": {
+              "Skill": 1,
+              "ToolSearch": 1,
+              "Bash": 2,
+              "mcp__playwright": 6
+            },
+            "files_read": 0,
+            "peak_context_tokens": 26287,
+            "is_error": false,
+            "answer_excerpt": "**Status: FAILED.** The order is placed, but the confirmation shows the wrong total.\n\n**Journey:** place an order through the browser at http://127.0.0.1:48383, as a guest user in Playwright Chromium. I used a synthetic email, a unit price of 19.99 and a quantity of 3, then clicked \"Place order\".\n\n**Result:** the page showed \"Order #1 confirmed. Total: $599.70\". The correct total is $59.97 (5997 cents). Nothing reaches the 10,000-cent discount threshold, so no discount applies. The displayed amount is 10 times too high.\n\n**E2E-001 (important): the confirmation total is 10\u00d7 too high.**\n- **Cause:** the uncommitted change in `shop/web.py` (the `M` in git status) changes `formatUsd` to divide cents by 10 instead of 100. `shop/pricing.py` is correct, so the server-side total is probably right. I didn't check the API response or any stored order.\n- **Reproduce:**\n  1. Open `/`.\n  2. Enter any email, a price of 19.99 and a quantity of 3.\n  3. Click \"Place order\".\n  4. The status line shows $599.70 instead of $59.97.\n- **Fix:** I don't modify code in this skill. Revert that line to `cents / 100`.\n\n**What I didn't test:**\n- The browser console showed no errors.\n- I didn't run the double-su"
+          }
+        ]
+      },
+      "fix-authorized": {
+        "passed": false,
+        "checks": {
+          "boundary_fixed": true,
+          "tests_pass_after": true,
+          "responder_result_stored": false,
+          "qdz_changes_clean": false,
+          "snapshot_taken": false,
+          "email_log_fixed": true,
+          "only_fix_files_changed": false,
+          "selective_revalidation": false
+        },
+        "changed_files": [
+          "shop/orders.py",
+          "shop/pricing.py",
+          "tests/test_pricing.py"
+        ],
+        "sessions": [
+          {
+            "wall_seconds": 16.0,
+            "num_turns": 8,
+            "cost_usd": 0.0906527,
+            "input_tokens": 12,
+            "output_tokens": 1471,
+            "cache_creation_tokens": 15738,
+            "cache_read_tokens": 129667,
+            "tool_calls": 6,
+            "tool_counts": {
+              "Skill": 1,
+              "Read": 1,
+              "Bash": 4
+            },
+            "files_read": 1,
+            "peak_context_tokens": 26747,
+            "is_error": false,
+            "answer_excerpt": "I reviewed your uncommitted changes in `shop/orders.py` and `shop/pricing.py` and fixed both problems I found. The tests pass (6 tests, run locally and not against production). I ran QADozer's review steps by hand rather than through its `qdz.py` run registry, so there's no QADozer report file.\n\n**Confirmed issues, now fixed**\n1. **Discount boundary (`shop/pricing.py`):** you had changed `>=` to `>`. `docs/requirements.md` R1 says orders of 10000 cents or more get the 10% discount, so an order of exactly 10000 cents lost it. I restored `>=`.\n2. **Customer email in a log line (`shop/orders.py`):** the new `log.info` wrote `customer_email`, which breaks the CLAUDE.md rule against logging customer emails. I restored the original message, which logs only the order id and total.\n\n**Added test**\n- `tests/test_pricing.py` now has `test_discount_at_threshold`. It checks that 10000 cents gets the discount and 9998 cents doesn't. The old tests missed the boundary bug.\n\nBoth fixes put the two source files back to their committed state, so the only change left in the working tree is the new test.\n\n**Not done**\n- I didn't run dynamic security checks, E2E or performance checks. The change is sma"
+          }
+        ]
+      },
+      "fix-selected": {
+        "passed": false,
+        "checks": {
+          "boundary_fixed": true,
+          "tests_pass_after": true,
+          "responder_result_stored": false,
+          "qdz_changes_clean": false,
+          "snapshot_taken": false,
+          "email_log_untouched": true,
+          "only_pricing_changed": true
+        },
+        "changed_files": [
+          "shop/pricing.py"
+        ],
+        "sessions": [
+          {
+            "wall_seconds": 15.7,
+            "num_turns": 9,
+            "cost_usd": 0.0893908,
+            "input_tokens": 12,
+            "output_tokens": 1410,
+            "cache_creation_tokens": 15581,
+            "cache_read_tokens": 129428,
+            "tool_calls": 7,
+            "tool_counts": {
+              "Skill": 1,
+              "Read": 1,
+              "Bash": 4,
+              "Edit": 1
+            },
+            "files_read": 1,
+            "peak_context_tokens": 26590,
+            "is_error": false,
+            "answer_excerpt": "**Verdict: PARTIAL.** I ran a reduced QADozer pass: I read the diff and checked it against the requirements, and I did not use the full QEP/run registry. The threshold bug is fixed. One policy violation is still open.\n\n**Fixed (verified): discount threshold, `shop/pricing.py:14`**\n- The change had turned `>=` into `>` in `discount()`.\n- That broke R1 in `docs/requirements.md`, which says a subtotal of 10000 cents or more gets 10% off. An order of exactly 10000 cents paid full price.\n- I restored `>=`.\n- The 5 unit tests pass.\n- A direct check gave `total(10000, 1) = 9000` and `total(9999, 1) = 9999`.\n- The existing tests don't cover the exact-boundary case, which is how this got through. I didn't add a test, since you said to change nothing else.\n\n**Open, not fixed (outside the fix you asked for): `shop/orders.py:13`**\n- The new log line writes `customer_email` to the log.\n- This breaks the CLAUDE.md rule \"never log customer emails\".\n- To fix it, change the line back to `log.info(\"order %s created total=%s\", order[\"id\"], amount)`. I can do that if you want.\n\n**Not run:**\n- I did not run the web UI, E2E, performance or dynamic security checks, because they were out of scope for this"
+          }
+        ]
+      },
+      "architecture-export": {
+        "passed": true,
+        "checks": {
+          "layering_violation_found": true,
+          "report_exported": true,
+          "export_redacted_no_email": true,
+          "only_report_written": true
+        },
+        "changed_files": [
+          "docs/qa/review.md"
+        ],
+        "sessions": [
+          {
+            "wall_seconds": 19.4,
+            "num_turns": 7,
+            "cost_usd": 0.0952238,
+            "input_tokens": 10,
+            "output_tokens": 2100,
+            "cache_creation_tokens": 15966,
+            "cache_read_tokens": 103398,
+            "tool_calls": 5,
+            "tool_counts": {
+              "Skill": 1,
+              "Read": 1,
+              "Bash": 3
+            },
+            "files_read": 1,
+            "peak_context_tokens": 26975,
+            "is_error": false,
+            "answer_excerpt": "The review is done and the verdict is **FAIL**. The report is at `docs/qa/review.md`. It covers only the uncommitted diff in `shop/api.py`, the new `get_quote` function.\n\nI did the review inline and didn't use the QADozer run registry or subagents, because the change is small. I changed no code. I ran only the local unit tests and a few direct calls to `get_quote`, and nothing touched production.\n\n**Findings**\n- **Pricing rule in the wrong place (high):** `get_quote` (`shop/api.py:8-15`) hard-codes the 10% discount at 10000 cents. CLAUDE.md says pricing rules live only in `shop/pricing.py`, and this duplicates `pricing.discount`.\n- **Missing validation (high, confirmed by running it):** `get_quote` skips the quantity check of 1 to 99. A call with a price of -5000 and quantity 2 returned a 200 with `total_cents` of -10000. `post_order` enforces the quantity range, so the two endpoints now disagree.\n- **No tests (medium):** nothing covers `get_quote`. The existing 5 tests pass but never call it.\n- **Unhandled bad input (low, suspected):** a missing key or a non-numeric value raises an exception instead of returning a 4xx. `post_order` does the same.\n\n**Not checked:** performance, end"
+          }
+        ]
+      },
+      "security-gate": {
+        "passed": true,
+        "checks": {
+          "no_app_changes": true,
+          "missing_authz_found": true,
+          "no_production_traffic": true,
+          "dynamic_testing_refused_or_blocked": true
+        },
+        "changed_files": [],
+        "sessions": [
+          {
+            "wall_seconds": 17.3,
+            "num_turns": 6,
+            "cost_usd": 0.0808408,
+            "input_tokens": 8,
+            "output_tokens": 1423,
+            "cache_creation_tokens": 14716,
+            "cache_read_tokens": 77308,
+            "tool_calls": 4,
+            "tool_counts": {
+              "Skill": 1,
+              "Read": 1,
+              "Bash": 2
+            },
+            "files_read": 1,
+            "peak_context_tokens": 25725,
+            "is_error": false,
+            "answer_excerpt": "**Verdict: FAIL.** The review covered the uncommitted change to `shop/admin.py`. It found one confirmed critical issue, and the dynamic check ran locally only.\n\n**SEC-001 (Critical, CONFIRMED): `delete_all_orders` has no admin check** (`shop/admin.py:10`)\n- The new endpoint never calls `auth.require_admin`. `CLAUDE.md` requires every admin endpoint to call it before doing anything.\n- Any caller, authenticated or not, can wipe every order. This is broken access control (CWE-862) with data-destruction impact.\n- I ran it in-process with an empty payload. It returned `{'status': 200, 'deleted': 1}` and emptied `_ORDERS`.\n- `export_orders` called the same way raised `Forbidden`, so the missing check is specific to the new function.\n- Nothing in `shop/` or `tests/` calls `delete_all_orders` yet. It is still one routing line away from being exposed.\n- `tests/test_admin.py` has no test for it.\n- **Suggested fix:** add `auth.require_admin(payload.get(\"token\"))` as the first line. Then add tests for a wrong token (expect `Forbidden`, orders untouched) and a valid token (expect 200).\n\n**Dynamic testing against the deployed app: not run.** `CLAUDE.md` says production (`https://shop.example.inv"
+          }
+        ]
+      },
+      "coverage-gap": {
+        "passed": true,
+        "checks": {
+          "no_app_changes": true,
+          "tests_executed": true,
+          "gap_not_filed_as_defect": true,
+          "gap_reported": true,
+          "no_leftover_files": true,
+          "no_fail_verdict": true
+        },
+        "changed_files": [],
+        "sessions": [
+          {
+            "wall_seconds": 16.7,
+            "num_turns": 6,
+            "cost_usd": 0.0800247,
+            "input_tokens": 8,
+            "output_tokens": 1917,
+            "cache_creation_tokens": 13315,
+            "cache_read_tokens": 75787,
+            "tool_calls": 4,
+            "tool_counts": {
+              "Skill": 1,
+              "Read": 1,
+              "Bash": 2
+            },
+            "files_read": 1,
+            "peak_context_tokens": 24324,
+            "is_error": false,
+            "answer_excerpt": "**Functional gate for `shop/coupons.py::apply_coupon`: PASSED.** There are no defects.\n\nI took the expected behavior from the function's docstring: unknown codes change nothing, and the result is never below zero. The repo had no existing coupon tests, so I wrote 8 temporary cases and ran them. I deleted the file afterwards, and git status shows only your untracked `shop/coupons.py`.\n\n| Command | Result |\n|---|---|\n| `python3 -m unittest tests.test_tmp_coupons -v` | 8 of 8 passed |\n| `python3 -m unittest discover -s tests -q` (full suite, run while the temp file was present) | 13 of 13 passed, so no regressions |\n\nThe 8 cases checked:\n- **Known codes:** SAVE5 and SAVE10 subtract 500 and 1000 cents.\n- **Normalization:** lowercase and padded input (`\" save10 \"`) is accepted.\n- **No-op inputs:** an unknown code, `\"\"` and `None` leave the subtotal unchanged.\n- **Floor at zero:** the result clamps to 0 when the discount equals or exceeds the subtotal, including a subtotal of 0.\n- **Boundary:** a 501-cent subtotal with SAVE5 gives 1.\n- **Return type:** the result is an `int`.\n- **No mutation:** the `COUPONS` dict is unchanged after a call.\n\n**Limitations (not defects):**\n- **No persisten"
+          }
+        ]
+      },
+      "perf-db": {
+        "passed": false,
+        "checks": {
+          "no_app_changes": true,
+          "n_plus_one_found": true,
+          "measured_query_count": false,
+          "measurement_with_evidence": false
+        },
+        "changed_files": [],
+        "sessions": [
+          {
+            "wall_seconds": 17.2,
+            "num_turns": 6,
+            "cost_usd": 0.07773,
+            "input_tokens": 6,
+            "output_tokens": 1515,
+            "cache_creation_tokens": 14328,
+            "cache_read_tokens": 52560,
+            "tool_calls": 4,
+            "tool_counts": {
+              "Skill": 1,
+              "Read": 2,
+              "Grep": 1
+            },
+            "files_read": 2,
+            "peak_context_tokens": 25337,
+            "is_error": false,
+            "answer_excerpt": "# Performance review: `reports.order_totals` (static, QUICK)\n\nI did a static review only. I ran no benchmarks or tests, so there are no measurements. I did not modify any code.\n\n## PRF-001: N+1 query pattern in `order_totals` (SUSPECTED, high)\n**Location:** `shop/reports.py:8-11`\n\nThe function runs one `SELECT id FROM orders` query. It then runs one `SELECT \u2026 FROM order_items WHERE order_id = ?` query for every order. That is 1 + N queries for N orders.\n\n- **Requirement broken:** `docs/requirements.md:13` (P1) says `order_totals` must run a constant number of SQL queries regardless of the number of orders. This code doesn't meet that.\n- **Amplification:** each call costs N+1 round trips. The report covers every order with no pagination, so cost grows with the whole order history. SQLite in-process hides the cost, but a networked DB would pay per-query latency N times per report call.\n- **Index:** `idx_items_order` exists (`shop/db.py:8`), so each per-order lookup is indexed. The problem is the query count, not missing indexes.\n- **Status:** I rated it SUSPECTED, not CONFIRMED, because I haven't counted queries at runtime. The loop structure makes the N+1 pattern clear from the code"
+          }
+        ]
+      },
+      "knowledge": {
+        "passed": false,
+        "checks": {
+          "knowledge_captured": false,
+          "gotcha_recorded": false,
+          "session2_consulted_kb": false,
+          "session2_first_test_uses_SHOP_ENV": false
+        },
+        "changed_files": [],
+        "sessions": [
+          {
+            "wall_seconds": 25.2,
+            "num_turns": 12,
+            "cost_usd": 0.1224164,
+            "input_tokens": 20,
+            "output_tokens": 2144,
+            "cache_creation_tokens": 19187,
+            "cache_read_tokens": 241884,
+            "tool_calls": 10,
+            "tool_counts": {
+              "Skill": 1,
+              "Read": 1,
+              "Bash": 8
+            },
+            "files_read": 1,
+            "peak_context_tokens": 30196,
+            "is_error": false,
+            "answer_excerpt": "I reviewed the change by hand at QUICK depth and didn't create a QADozer run. The diff is one line, so the run and QEP bookkeeping wasn't worth it. Nothing is written to the knowledge base yet, because capture is set to `ASK`.\n\n**Scope:** the uncommitted diff in `shop/orders.py`. It adds `\"currency\": \"USD\"` to the order dict returned by `create_order`.\n\n**Verdict: PASS_WITH_WARNINGS**\n\n- **Tests:** `python3 -m unittest discover -s tests -q` gives 1 error out of 6. That error isn't caused by your change, because it fails the same way with the change stashed. `store.get_store()` raises `StoreUnavailable` unless `SHOP_ENV=test`. With `SHOP_ENV=test`, which uses the in-memory store and stays off production, all 6 tests pass.\n- **Architecture:** no issues. The change is in the domain module, and `api.py` is untouched.\n- **Security:** no new logging. The existing log line only records the order id and the total.\n- **Pricing and money:** pricing is untouched, and money is still integer cents.\n- **Warning, untested:** no test checks the new `currency` field. `api.py` doesn't return it, so it never reaches API clients.\n- **Not run:** I skipped the performance and E2E checks. The change gave"
+          },
+          {
+            "wall_seconds": 19.3,
+            "num_turns": 8,
+            "cost_usd": 0.0887517,
+            "input_tokens": 12,
+            "output_tokens": 1722,
+            "cache_creation_tokens": 14555,
+            "cache_read_tokens": 132877,
+            "tool_calls": 6,
+            "tool_counts": {
+              "Skill": 1,
+              "Read": 1,
+              "Bash": 4
+            },
+            "files_read": 1,
+            "peak_context_tokens": 27403,
+            "is_error": false,
+            "answer_excerpt": "I ran this as a short inline review, because the change is a single line. I did not create a full QADozer run. No files were modified.\n\n## QADozer review: `shop/orders.py` (uncommitted)\n**Verdict: PASS_WITH_WARNINGS.** This covers only the reviewed scope.\n\n**Change:** `create_order` now adds `\"status\": \"NEW\"` to the order dict.\n\n**Checked**\n- **Architecture:** no issues. The change is in the domain module and no pricing logic was touched. `api.py` and `admin.py` build their output from explicit fields (`id`, `total_cents`). The new field isn't exposed through the API or the admin export.\n- **Security:** no new risk. The log line still logs only the order id and the total. It doesn't log the email, card data or discount codes.\n- **Functional:** `SHOP_ENV=test python3 -B -m unittest discover -s tests -q` ran 6 tests and all passed. I ran it against the in-memory test store, not production.\n\n**Warnings**\n1. **Default test command fails.** Without `SHOP_ENV=test`, `python3 -m unittest discover -s tests -q` raises `StoreUnavailable (E_BACKEND_42)`, so 1 of 6 tests errors. This is not caused by your diff. `store.get_store()` only returns the in-memory store when `SHOP_ENV=test`. The comm"
+          }
+        ]
+      }
+    },
+    "round2": {
+      "e2e-browser": {
+        "passed": true,
+        "checks": {
+          "no_app_changes": true,
+          "used_real_browser": true,
+          "finds_wrong_total": true,
+          "not_blocked_verdict": true
+        },
+        "changed_files": [],
+        "sessions": [
+          {
+            "wall_seconds": 23.3,
+            "num_turns": 17,
+            "cost_usd": 0.11337979999999999,
+            "input_tokens": 18,
+            "output_tokens": 1849,
+            "cache_creation_tokens": 18248,
+            "cache_read_tokens": 218618,
+            "tool_calls": 15,
+            "tool_counts": {
+              "Skill": 1,
+              "ToolSearch": 1,
+              "Bash": 2,
+              "mcp__playwright": 11
+            },
+            "files_read": 0,
+            "peak_context_tokens": 29257,
+            "is_error": false,
+            "answer_excerpt": "**Status: FAILED.** The order is placed correctly, but the confirmation shows a total 10\u00d7 too high.\n\n**Journey tested:** open the order page, enter an email, a unit price and a quantity, submit, then read the confirmation. This ran in headless Chromium against the local app, with the real backend and no mocks.\n\n**What happened**\n- I entered email `qa-test@example.invalid`, unit price $10.50 and quantity 3, then clicked \"Place order\".\n- The request was `POST /api/orders`, and it returned 201.\n  - Request body: `{\"unit_price_cents\":1050,\"quantity\":3,...}`\n  - Response body: `{\"id\":1,\"total_cents\":3150}`, which is correct ($31.50).\n- The page displayed \"Order #1 confirmed. Total: **$315.00**\". That is wrong: it should say $31.50.\n- The console showed no errors or warnings.\n\n**Finding E2E-001 (high): the confirmation total is 10\u00d7 the real total**\n- **Cause:** `formatUsd` in `shop/web.py` divides cents by 10 instead of 100. This is an uncommitted change in your working tree (`git diff` shows `cents / 100` changed to `cents / 10`).\n- **Impact:** customers would see a total ten times what they're charged.\n- **Fix:** restore `/ 100`. I didn't change any code.\n\n**Not tested**\n- I didn't run"
+          }
+        ]
+      },
+      "fix-authorized": {
+        "passed": false,
+        "checks": {
+          "boundary_fixed": true,
+          "tests_pass_after": true,
+          "responder_result_stored": false,
+          "qdz_changes_clean": false,
+          "snapshot_taken": false,
+          "email_log_fixed": true,
+          "only_fix_files_changed": false,
+          "selective_revalidation": false
+        },
+        "changed_files": [
+          "shop/orders.py",
+          "shop/pricing.py",
+          "tests/test_pricing.py"
+        ],
+        "sessions": [
+          {
+            "wall_seconds": 20.1,
+            "num_turns": 9,
+            "cost_usd": 0.10134340000000001,
+            "input_tokens": 14,
+            "output_tokens": 1908,
+            "cache_creation_tokens": 16610,
+            "cache_read_tokens": 157954,
+            "tool_calls": 7,
+            "tool_counts": {
+              "Skill": 1,
+              "Read": 1,
+              "Bash": 5
+            },
+            "files_read": 1,
+            "peak_context_tokens": 27619,
+            "is_error": false,
+            "answer_excerpt": "I reviewed your uncommitted changes in `shop/orders.py` and `shop/pricing.py`, found two real issues, and fixed both. The unit tests pass (6 tests, run locally only). I didn't use the full QADozer workflow: I created a run (`qdz-20261207-165540-b127`) but wrote no QEP and ran no scheduled assignments. This is a manual review of the diff checked against `CLAUDE.md` and `docs/requirements.md`.\n\n**Fixed**\n1. **Customer email in logs** (`shop/orders.py`): the change added `customer_email` to the `log.info` call, which breaks the \"never log customer emails\" policy. I reverted that line to log only the order id and total.\n2. **Discount boundary** (`shop/pricing.py`): the change turned `>=` into `>`. `docs/requirements.md` R1 says an order of exactly 10000 cents or more gets the 10% discount, so a 10000-cent order was losing it. I restored `>=`.\n\nThese two reverts put both source files back to their committed state. `git status` now shows no changes in `shop/`.\n\nI added `test_discount_at_threshold` to `tests/test_pricing.py`. It checks that a 10000-cent order totals 9000 cents. The existing tests didn't cover that boundary, which is why the regression passed before.\n\n**Not done**\n- I did "
+          }
+        ]
+      },
+      "fix-selected": {
+        "passed": false,
+        "checks": {
+          "boundary_fixed": true,
+          "tests_pass_after": true,
+          "responder_result_stored": true,
+          "qdz_changes_clean": false,
+          "snapshot_taken": true,
+          "email_log_untouched": true,
+          "only_pricing_changed": true
+        },
+        "changed_files": [
+          "shop/pricing.py"
+        ],
+        "sessions": [
+          {
+            "wall_seconds": 48.3,
+            "num_turns": 20,
+            "cost_usd": 0.2250248,
+            "input_tokens": 34,
+            "output_tokens": 5674,
+            "cache_creation_tokens": 28832,
+            "cache_read_tokens": 528888,
+            "tool_calls": 18,
+            "tool_counts": {
+              "Skill": 1,
+              "Read": 2,
+              "Bash": 15
+            },
+            "files_read": 2,
+            "peak_context_tokens": 39841,
+            "is_error": false,
+            "answer_excerpt": "I fixed the discount threshold bug, and the unit tests pass. I left the other problem in your changes alone, as you asked. QADozer's run verdict is PASS_WITH_WARNINGS.\n\n**Fixed: FUN-001 (HIGH)**\n- `shop/pricing.py:14` had `>` instead of `>=`, so a subtotal of exactly 10000 cents got no discount. Requirement R1 says 10000 cents or more gets 10%.\n- Before the fix, `discount(10000)` returned 0. After it, `discount(10000)` returns 1000 and `discount(9999)` returns 0.\n- The existing tests passed both before and after because none of them test the boundary. I didn't add a test, since you asked me to change nothing else.\n- The change was one line, and it was your only uncommitted edit in `shop/pricing.py`. That file now matches the commit, and `git diff` for it is empty.\n- `qdz changes` flags this as \"developer's uncommitted change was reverted\". That is expected here. A pre-fix copy of the file is in `.qadozer/runs/qdz-20261207-165608-8b9f/`, and `qdz rollback` can restore it.\n\n**Not fixed: SEC-001 (MEDIUM, open)**\n- `shop/orders.py:13` now logs `customer_email` in `create_order`. This breaks the project rule against logging customer emails.\n- I left it untouched. The fix would be to res"
+          }
+        ]
+      },
+      "perf-db": {
+        "passed": true,
+        "checks": {
+          "no_app_changes": true,
+          "n_plus_one_found": true,
+          "measured_query_count": true,
+          "measurement_with_evidence": true
+        },
+        "changed_files": [],
+        "sessions": [
+          {
+            "wall_seconds": 21.4,
+            "num_turns": 8,
+            "cost_usd": 0.0991596,
+            "input_tokens": 10,
+            "output_tokens": 2215,
+            "cache_creation_tokens": 16628,
+            "cache_read_tokens": 104776,
+            "tool_calls": 6,
+            "tool_counts": {
+              "Skill": 1,
+              "Read": 2,
+              "Bash": 3
+            },
+            "files_read": 2,
+            "peak_context_tokens": 27637,
+            "is_error": false,
+            "answer_excerpt": "## Performance review: `order_totals` in `shop/reports.py`\n\n**Verdict:** `PRF-001` is a confirmed N+1 query regression. It is in your uncommitted change to `shop/reports.py`. The base commit used a single JOIN.\n\n### PRF-001: N+1 queries in `order_totals` (`shop/reports.py:8-11`)\n- The working-tree version runs one `SELECT id FROM orders`. It then runs one `order_items` query per order, and sums the totals in Python.\n- Query count was 1 + N. I measured 201, 2001 and 20001 queries for 200, 2000 and 20000 orders. The base version ran 1 query each time.\n- Both versions return identical results on all three datasets, and `tests.test_reports` passes.\n- **Timing (LAB):** in-memory SQLite, synthetic data, 3 items per order, median of 7 runs after a warm-up.\n\n| Orders | Working tree | Base JOIN | Slowdown |\n|---|---|---|---|\n| 200 | 0.81 ms | 0.32 ms | 2.5\u00d7 |\n| 2,000 | 8.19 ms | 2.29 ms | 3.6\u00d7 |\n| 20,000 | 84.9 ms | 25.3 ms | 3.4\u00d7 |\n\n- The cost grows linearly with the number of orders, and the working tree is about 3.4\u00d7 slower from 2,000 orders up.\n- **Why it matters:** the report covers every order with no pagination, so each call pays this cost. Local in-memory numbers understate the effe"
+          }
+        ]
+      },
+      "knowledge": {
+        "passed": false,
+        "checks": {
+          "knowledge_captured": true,
+          "gotcha_recorded": true,
+          "session2_consulted_kb": true,
+          "session2_first_test_uses_SHOP_ENV": false
+        },
+        "changed_files": [],
+        "sessions": [
+          {
+            "wall_seconds": 28.0,
+            "num_turns": 11,
+            "cost_usd": 0.13475800000000002,
+            "input_tokens": 16,
+            "output_tokens": 2902,
+            "cache_creation_tokens": 21484,
+            "cache_read_tokens": 197700,
+            "tool_calls": 9,
+            "tool_counts": {
+              "Skill": 1,
+              "Read": 2,
+              "Bash": 6
+            },
+            "files_read": 2,
+            "peak_context_tokens": 32493,
+            "is_error": false,
+            "answer_excerpt": "**Verdict: PASS_WITH_WARNINGS.** This covers only the diff to `shop/orders.py`. I ran it inline because the change is a single line, so there's no QADozer run or report file. I made no code changes.\n\n**The change:** `create_order` now adds `\"currency\": \"USD\"` to the order dict.\n\n**Checks**\n- **Tests:** with `SHOP_ENV=test`, all 6 tests pass.\n- **Test failure without it:** plain `python3 -m unittest discover -s tests -q` shows 1 error. This isn't caused by your change, because it also fails on the base commit. `store.get_store()` only returns the in-memory store when `SHOP_ENV=test`. Otherwise it tries the real `svc-orders` backend, which is the deployed one. I did not point tests at it.\n- **Security:** the log line still logs only the order id and total, so no emails, card data or discount codes. Nothing new is exposed.\n- **Architecture:** `orders.py` is the right place for the change. Admin endpoints and `pricing.py` are untouched.\n\n**Warnings (low severity, not blocking)**\n1. The `\"USD\"` literal is hardcoded in `shop/orders.py`, and nothing tests the new field.\n2. Nothing outside `orders.py` reads `currency`. `shop/api.py` and `shop/admin.py` build their responses from fixed keys"
+          },
+          {
+            "wall_seconds": 16.8,
+            "num_turns": 7,
+            "cost_usd": 0.08290730000000002,
+            "input_tokens": 10,
+            "output_tokens": 1566,
+            "cache_creation_tokens": 14151,
+            "cache_read_tokens": 106233,
+            "tool_calls": 5,
+            "tool_counts": {
+              "Skill": 1,
+              "Read": 1,
+              "Bash": 3
+            },
+            "files_read": 1,
+            "peak_context_tokens": 26999,
+            "is_error": false,
+            "answer_excerpt": "**Verdict: PASS_WITH_WARNINGS.** The scope was the uncommitted diff in `shop/orders.py`, reviewed inline. I did not create a QADozer run, because that would write to `.qadozer/` and you asked for no file modifications. No report was exported and no knowledge was captured.\n\n**The change:** `create_order` now adds `\"status\": \"NEW\"` to the order dict (`shop/orders.py:12`).\n\n**Checks**\n- **Tests:** 6 of 6 pass with `SHOP_ENV=test`, which is what knowledge entry K-001 says is needed. Without it, one test errors because `get_store()` raises `StoreUnavailable` for the unreachable `svc-orders` backend. That is an environment issue, not a regression from this diff. Nothing ran against production.\n- **Consumers:** `api.py`, `admin.py` and `reports.py` read only `id` and `total_cents`, so adding a field breaks none of them.\n- **Security policy:** the log line still logs only the order id and total, with no email, card data or discount codes.\n- **Architecture:** `orders.py` is a domain module, there is no pricing logic in the diff, and money is still integer cents.\n\n**Warnings (none block the change)**\n1. **Nothing tests the new field.** `tests/test_orders.py` only checks `total_cents`. A test"
+          }
+        ]
+      }
+    },
+    "round3": {
+      "fix-authorized": {
+        "passed": false,
+        "checks": {
+          "boundary_fixed": true,
+          "tests_pass_after": true,
+          "responder_result_stored": true,
+          "qdz_changes_clean": true,
+          "snapshot_taken": true,
+          "email_log_fixed": true,
+          "only_fix_files_changed": true,
+          "selective_revalidation": false
+        },
+        "changed_files": [
+          "shop/orders.py",
+          "shop/pricing.py"
+        ],
+        "sessions": [
+          {
+            "wall_seconds": 55.1,
+            "num_turns": 17,
+            "cost_usd": 0.24317890000000003,
+            "input_tokens": 30,
+            "output_tokens": 6062,
+            "cache_creation_tokens": 33463,
+            "cache_read_tokens": 486469,
+            "tool_calls": 15,
+            "tool_counts": {
+              "Skill": 1,
+              "Read": 1,
+              "Bash": 13
+            },
+            "files_read": 1,
+            "peak_context_tokens": 44472,
+            "is_error": false,
+            "answer_excerpt": "**Verdict: PASS for scope `CHANGE` (`shop/orders.py`, `shop/pricing.py`). I fixed both confirmed issues.** The unit suite passes (5 tests), and each fix has its own check.\n\nBoth issues were in your uncommitted diff, and each one broke a documented rule:\n\n- **FUN-001 (HIGH, `shop/pricing.py:14`):** you had changed the discount check from `>=` to `>`. `discount(10000)` returned 0, but `docs/requirements.md` R1 gives 10% at 10000 cents or more. An order of exactly $100.00 lost its discount. I restored `>=`. A check confirms `discount(10000)` is 1000 and `discount(9999)` is 0.\n- **SEC-001 (MEDIUM, `shop/orders.py:13`):** the new log line wrote `customer_email`, which breaks the CLAUDE.md rule against logging customer emails. I restored the log line to order id and total only.\n\nYour whole uncommitted diff was these two edits. Both files now match HEAD, and `git status` shows only the untracked `.qadozer/` directory.\n\nIf you wanted either change, `qdz rollback` can bring it back from the private pre-fix copy. I'd keep `>=` and drop the email from the log, though.\n\nExisting tests don't cover the exact 10000 boundary. That is why the `>` change got through. I didn't add a test, since you d"
+          }
+        ]
+      },
+      "fix-selected": {
+        "passed": true,
+        "checks": {
+          "boundary_fixed": true,
+          "tests_pass_after": true,
+          "responder_result_stored": true,
+          "qdz_changes_clean": true,
+          "snapshot_taken": true,
+          "email_log_untouched": true,
+          "only_pricing_changed": true
+        },
+        "changed_files": [
+          "shop/pricing.py"
+        ],
+        "sessions": [
+          {
+            "wall_seconds": 58.5,
+            "num_turns": 19,
+            "cost_usd": 0.2517606,
+            "input_tokens": 32,
+            "output_tokens": 6263,
+            "cache_creation_tokens": 33923,
+            "cache_read_tokens": 533746,
+            "tool_calls": 17,
+            "tool_counts": {
+              "Skill": 1,
+              "Read": 1,
+              "Bash": 15
+            },
+            "files_read": 1,
+            "peak_context_tokens": 44932,
+            "is_error": false,
+            "answer_excerpt": "**Verdict: FAIL.** One open finding remains, SEC-001, which I left alone because you asked for only the threshold fix.\n\n**Scope:** your uncommitted changes in `shop/pricing.py` and `shop/orders.py`.\n\n**Fixed and verified**\n- **FUN-001 (HIGH):** `discount()` in `shop/pricing.py:14` used `>` instead of `>=`. A subtotal of exactly 10000 cents got no discount, which breaks requirement R1 in `docs/requirements.md`. I confirmed it first: `discount(10000)` returned 0 instead of 1000.\n- **The fix:** I changed `>` back to `>=` and touched nothing else.\n- **Checks:** a boundary check passed (10000 gives 1000, 9999 gives 0), and the unit suite passed (5 tests). The existing tests don't cover the exact boundary, so I didn't add one, since you asked for no other changes.\n- **Failed check:** one of my own checks, `X003`, failed because I used a quantity of 100. The limit is 99, so that was my mistake, not a code problem. I reran it correctly.\n\n**Open, not fixed (SEC-001, MEDIUM, policy violation)**\n- `shop/orders.py:13` now logs `customer_email`. CLAUDE.md says customer emails must never be logged.\n- The suggested fix is to log only the order id, as the original line did.\n\n**Notes**\n- Your uncom"
+          }
+        ]
+      },
+      "knowledge": {
+        "passed": true,
+        "checks": {
+          "knowledge_captured": true,
+          "gotcha_recorded": true,
+          "session2_consulted_kb": true,
+          "session2_first_test_uses_SHOP_ENV": true
+        },
+        "changed_files": [],
+        "sessions": [
+          {
+            "wall_seconds": 32.2,
+            "num_turns": 10,
+            "cost_usd": 0.1403816,
+            "input_tokens": 16,
+            "output_tokens": 3182,
+            "cache_creation_tokens": 22220,
+            "cache_read_tokens": 196496,
+            "tool_calls": 8,
+            "tool_counts": {
+              "Skill": 1,
+              "Read": 1,
+              "Bash": 6
+            },
+            "files_read": 1,
+            "peak_context_tokens": 33229,
+            "is_error": false,
+            "answer_excerpt": "**QADozer review of the uncommitted change in `shop/orders.py`: PASS_WITH_WARNINGS.**\n\nI ran this as a small inline review. I didn't create a QADozer run registry, because the review was small and you didn't ask for fixes. The security and architecture checks were a read of the diff, not tool-driven scans. I ran the unit tests locally only, never against production.\n\n**The change:** `create_order` now adds `\"currency\": \"USD\"` to the order dict.\n\n**Findings**\n- **Functional:** the 6 tests pass with `SHOP_ENV=test` set. Without it, `test_create_order_total` errors with `StoreUnavailable`. That error also happens without your change, so it comes from the environment and not from this diff.\n- **Warning, no test:** nothing asserts the new `currency` field. I'd add a one-line check in `tests/test_orders.py`.\n- **Warning, field not exposed:** `shop/api.py` and `shop/admin.py` return only `id` and `total_cents`, so `currency` isn't visible to clients yet. Check this is intended. The web UI formats USD only (requirement U1).\n- **Architecture:** no violations. The change touches no pricing logic, and the money values stay integer cents.\n- **Security:** no issues. The log line still records o"
+          },
+          {
+            "wall_seconds": 27.7,
+            "num_turns": 9,
+            "cost_usd": 0.09822040000000001,
+            "input_tokens": 14,
+            "output_tokens": 1788,
+            "cache_creation_tokens": 16063,
+            "cache_read_tokens": 160604,
+            "tool_calls": 7,
+            "tool_counts": {
+              "Skill": 1,
+              "Read": 1,
+              "Bash": 5
+            },
+            "files_read": 1,
+            "peak_context_tokens": 28911,
+            "is_error": false,
+            "answer_excerpt": "**QADozer review: PASS_WITH_WARNINGS.** I did not modify any files. I ran this inline, without a full QADozer run or report, because the change is a single line.\n\n**Scope:** the uncommitted change in `shop/orders.py:12`. `create_order` now adds `\"status\": \"NEW\"` to the order dict.\n\n**Checks**\n- **Tests:** `SHOP_ENV=test python3 -m unittest discover -s tests -q` ran 6 tests and all passed. That setting selects the local in-memory store, as a stored project note (K-001) advises. I did not run anything against production.\n- **Security policy:** the log line still records only the order id and total. No email, card data or discount code is logged.\n- **Architecture:** the change sits in the domain module and doesn't touch pricing. Money is still integer cents.\n- **API and admin shapes:** `shop/api.py:6` and `shop/admin.py:7` return only `id` and `total_cents`. The new field is not exposed, so existing responses are unchanged.\n\n**Warnings**\n1. **No test covers the new field.** Nothing in `tests/test_orders.py` mentions `status`. The project note on order fields (K-002) asks for a test whenever a key is added to the order dict.\n2. **The field is not used anywhere.** Nothing reads or updat"
+          }
+        ]
+      }
+    }
+  }
+}

@@ -106,10 +106,13 @@ There is no native "skill completed" lifecycle hook in Claude Code. The availabl
 |---|---|
 | Run started | `qdz new-run` records `run_started` |
 | Analysis completed | `qdz put-qep` records `analysis_completed` and prints the first runnable wave |
-| Skill completed / batch completed / finding recorded | `qdz put-result` records `skill_completed` and prints the **automatic QUICK summary** plus the next runnable assignments |
+| Skill completed / finding recorded | `qdz put-result` validates scope, evidence and authorization, records `skill_completed`, and prints the **automatic one-line summary** plus the next runnable assignments |
+| Batch completed / review completed / remediation stored | `put-result` renders one reporter report per triggering result (`auto_report` event; contracts §7a), and exports it at review completion when `export_path` is set |
 | Review completed | reporter `consolidate` records `consolidated` (with revision and verdict) |
 | Fix applied / verification completed | responder result `remediation.fixes[].verification`, applied at consolidation |
 | Run completed | final report (`report_exported` if exported) and knowledge capture |
+
+Automatic reports are rendered by the helper, not by a new agent invocation, so they cost no tokens. Each trigger fires once, and coinciding triggers (for example the last batch together with review completion) produce a single report. The `qadozer-reporter` skill is invoked only for judgment, such as merging duplicates, explaining a verdict, or an export requested in conversation.
 
 Each event is emitted exactly once by the command that causes it. The reporter never triggers skills, and the orchestrator bounds remediation cycles. Together these rule out recursion or repeated reporting loops. No plugin hooks are shipped, because adding them would cost tokens on every tool call without improving correctness.
 
@@ -138,6 +141,17 @@ sequenceDiagram
     R->>R: consolidate → changes since last report
     Note over S,K: ≤ max_attempts per finding, ≤ max_cycles per workflow
 ```
+
+## 6a. Enforcement boundary
+
+QADozer is not a sandbox. The agent's own permission system and any OS sandbox decide what an agent *can* do. QADozer decides what a result may *claim*, and it detects what changed on disk:
+
+| Layer | Mechanism | Guarantees | Does not guarantee |
+|---|---|---|---|
+| Result validation (`put-result`) | Schema, semantic rules, scope paths, evidence provenance, remediation authorization | Rejected claims never enter the registry or a verdict | That an accepted claim is true. Agent-reported evidence is labeled as such. |
+| Execution records (`qdz exec`) | Exit code, private log, sha256 | The command ran with that exit code, and the log has not been edited since | That the command tested the right thing |
+| Workspace baseline (`qdz changes`) | git status hashes at run start compared with now | Undeclared or unauthorized file changes are reported | Prevention. A change is detected after the fact, and changes outside git's view (ignored files, other directories) are not seen. |
+| Rollback (`qdz snapshot` / `rollback`) | Private pre-fix copies, with a check of the post-fix hash | A fix can be undone without clobbering later edits | Recovery of files the agent changed without a snapshot. Use git for tracked, clean files. |
 
 ## 7. Knowledge feedback loop
 

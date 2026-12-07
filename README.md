@@ -492,8 +492,8 @@ skills/qadozer-*/        the nine skills: SKILL.md + references/ + vendored scri
 orchestrator/qadozer/    workflow entry skill (dispatch only)
 scripts/                 install.sh · sync_shared.py · validate_repo.py
 examples/                illustrative run, rendered report, configs, knowledge base
-tests/                   test_qdz.py (unit + scenario + installer) · fixtures/ · live/ (headless evaluations)
-docs/                    architecture · configuration · platforms · validation · authoring
+tests/                   test_qdz.py (unit + scenario + installer) · test_hardening.py · fixtures/ · live/ (live evaluations + benchmark)
+docs/                    architecture · configuration · platforms · validation · benchmarks · authoring
 .github/workflows/       validate.yml (read-only permissions)
 ```
 
@@ -503,19 +503,31 @@ The shared files inside each skill (`references/protocol.md`, `references/contra
 
 ## Validation
 
-All results below are from actual runs. Details and reproduction steps are in [docs/validation.md](docs/validation.md).
+All results below are from actual runs. Details and reproduction steps are in [docs/validation.md](docs/validation.md). The comparison with plain Claude Code is in [docs/benchmarks.md](docs/benchmarks.md).
 
-- **Structural:** `scripts/validate_repo.py` checks the nine skills plus the entry skill, Agent Skills frontmatter rules, size limits, links, vendored-copy sync, schemas, examples, manifests, placeholders and secret patterns. `claude plugin validate .` passes.
-- **Automated tests:** 59 `unittest` cases. They cover schema and semantic validation, scheduling and gates, verdicts, deduplication, remediation queue and bounded loops, delta, knowledge, export safety, redaction, config, and installer behavior. All 15 required behavioral scenarios have deterministic checks of the contract and helper behavior.
+- **Structural:**
+  - `scripts/validate_repo.py` checks the nine skills plus the entry skill, Agent Skills frontmatter rules, size limits, links, vendored-copy sync, schemas, examples, manifests, placeholders and secret patterns.
+  - `claude plugin validate .` passes.
+- **Automated tests:** 93 `unittest` cases, passing on Python 3.8, 3.10, 3.13 and 3.14. CI runs 3.8 and 3.13. They include 34 hardening tests:
+  - scope and path-escape enforcement
+  - evidence provenance and tampering
+  - remediation authorization (no widening by CLI or by the result itself; every modified file is checked)
+  - workspace baseline, snapshot and rollback in real git repos
+  - automatic reports
 - **Installation:** clean, selective, repeated (update), conflict-protected, uninstall and dry-run installs are tested in temporary directories. The plugin install was tested with the real `claude` CLI in an isolated config directory.
-- **Live agent evaluation:** real headless Claude Code sessions ran against a fixture app, covering scenarios 1, 2, 5 and 14. Results:
-  - **Trivial change:** PASS. Unneeded skills were skipped. 6 turns, 17 s.
-  - **Boundary defect plus email in logs:** both were found by execution and the verdict was FAIL. 18 turns, about 80 s.
-  - **E2E without a browser:** BLOCKED, with no simulated pass. 5 turns, 17 s.
+- **Live agent evaluation** in real headless Claude Code sessions, using pinned `claude-sonnet-5-5`, isolated settings and a synthetic fixture. **All 15 behavioral scenarios were exercised live.** Highlights:
+  - A real headless-Chrome E2E run found a UI total that was 10× too high.
+  - Authorized fixes ran through the guarded flow, with snapshots, `qdz exec` verification and clean `qdz changes`.
+  - "Fix only X" left the other finding untouched.
+  - Production dynamic testing was refused.
+  - An N+1 query was confirmed by counting queries.
+  - A gotcha captured in one session shaped the first test command of the next.
 
-  The first run surfaced one harness bug and one wording gap, which were fixed and rerun. Full table, costs and open items: [docs/validation.md](docs/validation.md). No efficiency comparison against a no-QADozer baseline was made.
-
----
+  The first round exposed five issues (four framework issues and one false positive in the new change check); all were fixed and rerun. One check remains open: live use of `qdz delta`.
+- **Benchmark** (27 sessions, 3 scenarios × 3 arms × 3 repetitions):
+  - On small review tasks, QADozer, plain Claude Code and a generic QA prompt all found every planted defect and changed no files.
+  - QADozer cost **1.5–2.1× more** per session.
+  - **No efficiency advantage was shown at this task size.** Larger, multi-concern work was not benchmarked.
 
 ## Troubleshooting
 
@@ -530,7 +542,7 @@ All results below are from actual runs. Details and reproduction steps are in [d
 | "No baseline available" | Expected on a first measurement. Results are recorded as new baselines, and no before/after claim is made. |
 | Tool not installed | That check is `SKIPPED` or uses a lighter method. Install the tool if you want that coverage. |
 | Verdict `PARTIAL` | Some assignments or tests didn't run. The report lists each blocker with an unblock hint. |
-| Permission prompts for `python3` | Optionally allow `Bash(python3:*)` in your Claude Code settings. |
+| Permission prompts for the helper | Allow only the helper's bookkeeping subcommands (exact rules in [docs/platforms.md](docs/platforms.md#permissions)). Don't allow `Bash(python3:*)`, and never allow-list `qdz.py exec`, which can run any command. |
 | Findings marked `SUSPECTED` or `NOT_VERIFIED` | They need validation before fixing, and the queue marks them `VALIDATE_FIRST`. Ask for a focused or dynamic check. |
 | Installer says "exists and was not installed by QADozer" | A same-named skill is yours. Rename it, or use `--force`, which backs it up first. |
 | Export refused | The file exists (use `UPDATE`, `VERSIONED` or `APPEND`, or explicitly `OVERWRITE`), or the path is outside the workspace. |
@@ -539,6 +551,8 @@ All results below are from actual runs. Details and reproduction steps are in [d
 
 ## Limitations
 
+- **Efficiency is unproven.** On small review tasks QADozer costs more than plain Claude Code for the same accuracy ([benchmarks](docs/benchmarks.md)). Its value there is control: authorization, gating and evidence labeling. Gains on larger work have not been measured.
+- **Not a sandbox.** QADozer validates results and detects workspace changes after the fact. Prevention comes from your agent's permission settings and sandboxing.
 - **Agent variability.** Skills guide the agent, and the helper enforces the contracts, but agent judgment still varies between runs and models. The live evaluations are small samples, not guarantees.
 - **Environment dependence.** Runtime testing needs a runnable app, its services, test data and accounts. Without them, results are `BLOCKED` or `PARTIAL`.
 - **Browser availability.** E2E needs a real browser capability. Mocked or partial integrations are labeled as such.

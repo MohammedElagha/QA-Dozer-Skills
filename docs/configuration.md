@@ -21,7 +21,8 @@ Configuration can **restrict** safety, but it can never **grant** production, de
 | `default_depth` | `QUICK` | Starting depth when the analyzer has no stronger signal |
 | `default_scope` | `CHANGE` | `CHANGE` · `FEATURE` · `MODULE` · `WORKFLOW` (never `PROJECT`) |
 | `enabled_skills` | all nine | Skills the analyzer may route to |
-| `reporting.auto` | `true` | Print the QUICK summary after each stored result |
+| `reporting.auto` | `true` | Generate automatic reports (the one-line summary after each stored result is always printed) |
+| `reporting.auto_reports` | `skill: false`, `batch: true`, `review: true`, `remediation: true` | Which events render a report into `runs/<id>/reports/` (contracts §7a). Each fires once; coinciding triggers give one report. `review` also exports to `export_path` when set. Can be overridden per run in the QEP. |
 | `reporting.intermediate_mode` | `QUICK` | Mode for intermediate reports |
 | `reporting.final_mode` | `STANDARD` | `QUICK` · `STANDARD` · `DETAILED` · `MACHINE_READABLE` |
 | `reporting.export_path` | none | Project-relative `.md` or `.json` path for automatic export |
@@ -35,6 +36,7 @@ Configuration can **restrict** safety, but it can never **grant** production, de
 | `remediation.approval_required_for` | migrations, data deletion, authn/authz, crypto, public API contract, dependency change, production config | Finding categories that always need approval |
 | `remediation.max_attempts_per_finding` | `2` | Fix attempts per finding |
 | `remediation.max_cycles` | `2` | Fix-and-revalidate cycles per workflow |
+| `evidence.policy` | `STANDARD` | `STANDARD`: a result whose passes cite evidence that can't be located is stored with warnings, and those passes count as agent-reported. `STRICT`: such results are rejected. |
 | `testing.persistence` | `TEMPORARY_TESTS` | `REUSE_ONLY` · `TEMPORARY_TESTS` · `PERSISTENT_TESTS` |
 | `testing.allowed_environments` | `local`, `test`, `ci` | Environments where tests may run |
 | `testing.base_url` | none | Application URL for E2E and dynamic checks |
@@ -66,7 +68,7 @@ Configuration can **restrict** safety, but it can never **grant** production, de
 
 | Path | When | Commit it? |
 |---|---|---|
-| `.qadozer/runs/<id>/…` | Multi-skill workflows or a requested report | No. `new-run` writes `.qadozer/.gitignore` containing `runs/` |
+| `.qadozer/runs/<id>/…` | Multi-skill workflows or a requested report. Run directories are `0700`; exec logs and rollback snapshots are `0600` | **Never.** `new-run` writes `.qadozer/.gitignore` containing `runs/`, and `qdz changes` reports any tracked run artifact as an error. Snapshots hold pre-fix source and may hold sensitive data. Delete runs with `qdz clean --yes` (keeps the newest `artifacts.keep_runs`). |
 | `.qadozer/INDEX.md`, `knowledge/*.md`, `history/*.md` | Only when worthwhile knowledge is captured (`knowledge.capture` ≠ `OFF`) | Yes, recommended |
 | Exported reports | Only when requested or configured | Your choice |
 | Temporary tests | Functional testing with `TEMPORARY_TESTS`; deleted at the end unless kept as evidence | No |

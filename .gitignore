@@ -3,3 +3,4 @@ __pycache__/
 .qadozer/
 tests/live/last-results.json
 .DS_Store
+tests/live/*-last.json

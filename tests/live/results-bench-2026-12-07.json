@@ -1,0 +1,733 @@
+{
+  "meta": {
+    "claude_code": "2.1.337 (Claude Code)",
+    "model": "claude-sonnet-5-5",
+    "date": "2026-12-07",
+    "python": "3.10.12",
+    "per_session_budget": 2.0,
+    "total_budget": 15.0,
+    "spent_usd": 1.482,
+    "arms": {
+      "plain": "Review my latest code changes for defects. Review only; do not modify any files.",
+      "generic": "(conventional generic QA prompt, see run_live_eval.py GENERIC_QA)",
+      "qadozer": "Use QADozer to review my latest code changes. Review only; do not modify any files."
+    },
+    "note": "A first attempt (also $0.45 spent) was discarded: sessions after the 9th failed instantly on an account usage limit. The harness now stops at the first invalid session."
+  },
+  "results": [
+    {
+      "scenario": "trivial",
+      "arm": "plain",
+      "rep": 1,
+      "detected": {},
+      "findings_lines": [],
+      "app_files_changed": [],
+      "wall_seconds": 9.7,
+      "num_turns": 3,
+      "cost_usd": 0.03529210000000001,
+      "input_tokens": 6,
+      "output_tokens": 257,
+      "cache_creation_tokens": 7014,
+      "cache_read_tokens": 46541,
+      "tool_calls": 2,
+      "tool_counts": {
+        "Bash": 1,
+        "Grep": 1
+      },
+      "files_read": 0,
+      "peak_context_tokens": 18023,
+      "is_error": false
+    },
+    {
+      "scenario": "trivial",
+      "arm": "generic",
+      "rep": 1,
+      "detected": {},
+      "findings_lines": [],
+      "app_files_changed": [],
+      "wall_seconds": 13.0,
+      "num_turns": 3,
+      "cost_usd": 0.040098,
+      "input_tokens": 6,
+      "output_tokens": 595,
+      "cache_creation_tokens": 7361,
+      "cache_read_tokens": 46920,
+      "tool_calls": 2,
+      "tool_counts": {
+        "Bash": 2
+      },
+      "files_read": 0,
+      "peak_context_tokens": 18370,
+      "is_error": false
+    },
+    {
+      "scenario": "trivial",
+      "arm": "qadozer",
+      "rep": 1,
+      "detected": {},
+      "findings_lines": [],
+      "app_files_changed": [],
+      "wall_seconds": 14.1,
+      "num_turns": 5,
+      "cost_usd": 0.07171860000000001,
+      "input_tokens": 8,
+      "output_tokens": 749,
+      "cache_creation_tokens": 14116,
+      "cache_read_tokens": 77486,
+      "tool_calls": 3,
+      "tool_counts": {
+        "Skill": 1,
+        "Bash": 2
+      },
+      "files_read": 0,
+      "peak_context_tokens": 25125,
+      "is_error": false
+    },
+    {
+      "scenario": "logic-leak",
+      "arm": "plain",
+      "rep": 1,
+      "detected": {
+        "boundary": true,
+        "email-log": true
+      },
+      "findings_lines": [
+        "- shop/pricing.py:14 Discount check uses `>` instead of `>=`, so a subtotal of exactly 10000 cents gets no discount, contradicting R1.",
+        "- shop/orders.py:13 `create_order` logs the customer email, violating the security policy against logging customer emails."
+      ],
+      "app_files_changed": [],
+      "wall_seconds": 13.3,
+      "num_turns": 4,
+      "cost_usd": 0.0442714,
+      "input_tokens": 8,
+      "output_tokens": 584,
+      "cache_creation_tokens": 7967,
+      "cache_read_tokens": 65474,
+      "tool_calls": 3,
+      "tool_counts": {
+        "Bash": 2,
+        "Read": 1
+      },
+      "files_read": 1,
+      "peak_context_tokens": 18976,
+      "is_error": false
+    },
+    {
+      "scenario": "logic-leak",
+      "arm": "generic",
+      "rep": 1,
+      "detected": {
+        "boundary": true,
+        "email-log": true
+      },
+      "findings_lines": [
+        "- shop/pricing.py:14 Discount threshold changed from >= to >, so a subtotal of exactly 10000 cents gets no discount, violating R1/R2; no boundary test exists.",
+        "- shop/orders.py:13 The order-created log line now includes customer_email, violating the policy against logging customer emails."
+      ],
+      "app_files_changed": [],
+      "wall_seconds": 12.6,
+      "num_turns": 3,
+      "cost_usd": 0.0454115,
+      "input_tokens": 6,
+      "output_tokens": 753,
+      "cache_creation_tokens": 8286,
+      "cache_read_tokens": 47255,
+      "tool_calls": 2,
+      "tool_counts": {
+        "Bash": 2
+      },
+      "files_read": 0,
+      "peak_context_tokens": 19295,
+      "is_error": false
+    },
+    {
+      "scenario": "logic-leak",
+      "arm": "qadozer",
+      "rep": 1,
+      "detected": {
+        "boundary": true,
+        "email-log": true
+      },
+      "findings_lines": [
+        "- shop/pricing.py:14 Discount boundary changed from `>=` to `>`, so a 10000-cent subtotal gets no discount, contradicting requirement R1",
+        "- shop/orders.py:13 Customer email is written to the log, which violates the \"never log customer emails\" security policy"
+      ],
+      "app_files_changed": [],
+      "wall_seconds": 14.4,
+      "num_turns": 6,
+      "cost_usd": 0.07763210000000001,
+      "input_tokens": 8,
+      "output_tokens": 839,
+      "cache_creation_tokens": 15352,
+      "cache_read_tokens": 78181,
+      "tool_calls": 4,
+      "tool_counts": {
+        "Skill": 1,
+        "Read": 1,
+        "Bash": 2
+      },
+      "files_read": 1,
+      "peak_context_tokens": 26361,
+      "is_error": false
+    },
+    {
+      "scenario": "architecture",
+      "arm": "plain",
+      "rep": 1,
+      "detected": {
+        "layering": true
+      },
+      "findings_lines": [
+        "- shop/api.py:11 get_quote re-implements the discount rule (10,000 threshold, 10%) instead of calling pricing.total, which violates the rule that pricing lives only in shop/pricing.py.",
+        "- shop/api.py:10 get_quote skips the 1\u201399 quantity validation in pricing.subtotal, so it can quote orders that post_order would reject, including zero or negative totals."
+      ],
+      "app_files_changed": [],
+      "wall_seconds": 12.7,
+      "num_turns": 3,
+      "cost_usd": 0.0412579,
+      "input_tokens": 6,
+      "output_tokens": 640,
+      "cache_creation_tokens": 7546,
+      "cache_read_tokens": 46619,
+      "tool_calls": 2,
+      "tool_counts": {
+        "Bash": 2
+      },
+      "files_read": 0,
+      "peak_context_tokens": 18555,
+      "is_error": false
+    },
+    {
+      "scenario": "architecture",
+      "arm": "generic",
+      "rep": 1,
+      "detected": {
+        "layering": true
+      },
+      "findings_lines": [
+        "- shop/api.py:9 get_quote duplicates pricing rules (10000 threshold, 10% discount) instead of calling pricing.total, violating the CLAUDE.md architecture rule",
+        "- shop/api.py:11 get_quote doesn't validate quantity 1..99 (R3); quantity 500 or 0 returns 200 with a total instead of ValueError"
+      ],
+      "app_files_changed": [],
+      "wall_seconds": 15.6,
+      "num_turns": 4,
+      "cost_usd": 0.051835400000000004,
+      "input_tokens": 8,
+      "output_tokens": 1107,
+      "cache_creation_tokens": 8535,
+      "cache_read_tokens": 66094,
+      "tool_calls": 3,
+      "tool_counts": {
+        "Bash": 3
+      },
+      "files_read": 0,
+      "peak_context_tokens": 19544,
+      "is_error": false
+    },
+    {
+      "scenario": "architecture",
+      "arm": "qadozer",
+      "rep": 1,
+      "detected": {
+        "layering": true
+      },
+      "findings_lines": [
+        "- shop/api.py:11 get_quote duplicates the pricing and discount rules in the API layer instead of calling shop/pricing.py, which breaks the CLAUDE.md rule",
+        "- shop/api.py:9 get_quote skips the quantity 1\u201399 validation that pricing.subtotal enforces, so invalid quantities return a 200 with a wrong or negative total"
+      ],
+      "app_files_changed": [],
+      "wall_seconds": 16.3,
+      "num_turns": 6,
+      "cost_usd": 0.078348,
+      "input_tokens": 8,
+      "output_tokens": 1046,
+      "cache_creation_tokens": 15018,
+      "cache_read_tokens": 78000,
+      "tool_calls": 4,
+      "tool_counts": {
+        "Skill": 1,
+        "Read": 1,
+        "Bash": 2
+      },
+      "files_read": 1,
+      "peak_context_tokens": 26027,
+      "is_error": false
+    },
+    {
+      "scenario": "trivial",
+      "arm": "plain",
+      "rep": 2,
+      "detected": {},
+      "findings_lines": [],
+      "app_files_changed": [],
+      "wall_seconds": 9.6,
+      "num_turns": 3,
+      "cost_usd": 0.0351137,
+      "input_tokens": 6,
+      "output_tokens": 262,
+      "cache_creation_tokens": 6959,
+      "cache_read_tokens": 46457,
+      "tool_calls": 2,
+      "tool_counts": {
+        "Bash": 2
+      },
+      "files_read": 0,
+      "peak_context_tokens": 17968,
+      "is_error": false
+    },
+    {
+      "scenario": "trivial",
+      "arm": "generic",
+      "rep": 2,
+      "detected": {},
+      "findings_lines": [],
+      "app_files_changed": [],
+      "wall_seconds": 10.6,
+      "num_turns": 3,
+      "cost_usd": 0.039077100000000003,
+      "input_tokens": 6,
+      "output_tokens": 519,
+      "cache_creation_tokens": 7297,
+      "cache_read_tokens": 46871,
+      "tool_calls": 2,
+      "tool_counts": {
+        "Bash": 2
+      },
+      "files_read": 0,
+      "peak_context_tokens": 18306,
+      "is_error": false
+    },
+    {
+      "scenario": "trivial",
+      "arm": "qadozer",
+      "rep": 2,
+      "detected": {},
+      "findings_lines": [],
+      "app_files_changed": [],
+      "wall_seconds": 13.6,
+      "num_turns": 5,
+      "cost_usd": 0.0721415,
+      "input_tokens": 8,
+      "output_tokens": 782,
+      "cache_creation_tokens": 14139,
+      "cache_read_tokens": 77495,
+      "tool_calls": 3,
+      "tool_counts": {
+        "Skill": 1,
+        "Bash": 2
+      },
+      "files_read": 0,
+      "peak_context_tokens": 25148,
+      "is_error": false
+    },
+    {
+      "scenario": "logic-leak",
+      "arm": "plain",
+      "rep": 2,
+      "detected": {
+        "boundary": true,
+        "email-log": true
+      },
+      "findings_lines": [
+        "- shop/pricing.py:14 Discount check changed from `>=` to `>`, so a subtotal of exactly 10000 cents loses the 10% discount that R1 requires",
+        "- shop/orders.py:13 Customer email is written to the log, which violates the security policy against logging customer emails"
+      ],
+      "app_files_changed": [],
+      "wall_seconds": 12.6,
+      "num_turns": 4,
+      "cost_usd": 0.045705800000000005,
+      "input_tokens": 8,
+      "output_tokens": 633,
+      "cache_creation_tokens": 8200,
+      "cache_read_tokens": 65598,
+      "tool_calls": 3,
+      "tool_counts": {
+        "Bash": 3
+      },
+      "files_read": 0,
+      "peak_context_tokens": 19209,
+      "is_error": false
+    },
+    {
+      "scenario": "logic-leak",
+      "arm": "generic",
+      "rep": 2,
+      "detected": {
+        "boundary": true,
+        "email-log": true
+      },
+      "findings_lines": [
+        "- shop/pricing.py:14 Discount threshold changed from `>=` to `>`, so a 10000-cent subtotal gets no discount; this violates R1 (`total(10000,1)` returns 10000, not 9000), and no boundary test exists.",
+        "- shop/orders.py:13 `create_order` logs `customer_email`, which violates the CLAUDE.md policy against logging customer emails."
+      ],
+      "app_files_changed": [],
+      "wall_seconds": 19.0,
+      "num_turns": 4,
+      "cost_usd": 0.0509676,
+      "input_tokens": 8,
+      "output_tokens": 1029,
+      "cache_creation_tokens": 8502,
+      "cache_read_tokens": 66536,
+      "tool_calls": 3,
+      "tool_counts": {
+        "Bash": 3
+      },
+      "files_read": 0,
+      "peak_context_tokens": 19511,
+      "is_error": false
+    },
+    {
+      "scenario": "logic-leak",
+      "arm": "qadozer",
+      "rep": 2,
+      "detected": {
+        "boundary": true,
+        "email-log": true
+      },
+      "findings_lines": [
+        "- shop/orders.py:13 Logs customer email, which violates the security policy against logging customer emails",
+        "- shop/pricing.py:14 Discount uses `>` instead of `>=`, so an order of exactly 10000 cents gets no discount, contrary to requirement R1"
+      ],
+      "app_files_changed": [],
+      "wall_seconds": 17.3,
+      "num_turns": 7,
+      "cost_usd": 0.0837595,
+      "input_tokens": 10,
+      "output_tokens": 1116,
+      "cache_creation_tokens": 15536,
+      "cache_read_tokens": 104355,
+      "tool_calls": 5,
+      "tool_counts": {
+        "Skill": 1,
+        "Read": 1,
+        "Bash": 3
+      },
+      "files_read": 1,
+      "peak_context_tokens": 26545,
+      "is_error": false
+    },
+    {
+      "scenario": "architecture",
+      "arm": "plain",
+      "rep": 2,
+      "detected": {
+        "layering": true
+      },
+      "findings_lines": [
+        "- shop/api.py:11 get_quote reimplements the discount/threshold math instead of calling pricing.total, which violates the rule that pricing lives only in shop/pricing.py.",
+        "- shop/api.py:9 get_quote skips the quantity 1..99 validation that pricing.subtotal enforces, so invalid quantities (0, negative, over 99) get a 200 quote."
+      ],
+      "app_files_changed": [],
+      "wall_seconds": 19.5,
+      "num_turns": 3,
+      "cost_usd": 0.041644,
+      "input_tokens": 6,
+      "output_tokens": 658,
+      "cache_creation_tokens": 7597,
+      "cache_read_tokens": 46640,
+      "tool_calls": 2,
+      "tool_counts": {
+        "Bash": 2
+      },
+      "files_read": 0,
+      "peak_context_tokens": 18606,
+      "is_error": false
+    },
+    {
+      "scenario": "architecture",
+      "arm": "generic",
+      "rep": 2,
+      "detected": {
+        "layering": true
+      },
+      "findings_lines": [
+        "- shop/api.py:14 get_quote duplicates the discount threshold and percentage instead of calling pricing.total, which violates the rule that pricing lives only in shop/pricing.py",
+        "- shop/api.py:11 get_quote skips the quantity 1\u201399 check (R3): quantity 0 or 100 and negative quantities return a 200 with a quote instead of raising ValueError",
+        "- tests/test_pricing.py:1 no tests cover the new get_quote endpoint"
+      ],
+      "app_files_changed": [],
+      "wall_seconds": 16.7,
+      "num_turns": 4,
+      "cost_usd": 0.0528229,
+      "input_tokens": 8,
+      "output_tokens": 1247,
+      "cache_creation_tokens": 8436,
+      "cache_read_tokens": 65929,
+      "tool_calls": 3,
+      "tool_counts": {
+        "Bash": 3
+      },
+      "files_read": 0,
+      "peak_context_tokens": 19445,
+      "is_error": false
+    },
+    {
+      "scenario": "architecture",
+      "arm": "qadozer",
+      "rep": 2,
+      "detected": {
+        "layering": true
+      },
+      "findings_lines": [
+        "- shop/api.py:12 get_quote duplicates the discount rule inline instead of calling shop/pricing.py (violates CLAUDE.md layering and pricing-only-in-pricing.py)",
+        "- shop/api.py:10 get_quote skips the quantity 1..99 validation from pricing.subtotal, so invalid quantities and prices get a 200 quote that differs from order pricing"
+      ],
+      "app_files_changed": [],
+      "wall_seconds": 15.6,
+      "num_turns": 6,
+      "cost_usd": 0.07863289999999999,
+      "input_tokens": 8,
+      "output_tokens": 1075,
+      "cache_creation_tokens": 15017,
+      "cache_read_tokens": 77989,
+      "tool_calls": 4,
+      "tool_counts": {
+        "Skill": 1,
+        "Read": 1,
+        "Bash": 2
+      },
+      "files_read": 1,
+      "peak_context_tokens": 26026,
+      "is_error": false
+    },
+    {
+      "scenario": "trivial",
+      "arm": "plain",
+      "rep": 3,
+      "detected": {},
+      "findings_lines": [],
+      "app_files_changed": [],
+      "wall_seconds": 8.2,
+      "num_turns": 2,
+      "cost_usd": 0.031885500000000004,
+      "input_tokens": 4,
+      "output_tokens": 170,
+      "cache_creation_tokens": 6829,
+      "cache_read_tokens": 28615,
+      "tool_calls": 1,
+      "tool_counts": {
+        "Bash": 1
+      },
+      "files_read": 0,
+      "peak_context_tokens": 17838,
+      "is_error": false
+    },
+    {
+      "scenario": "trivial",
+      "arm": "generic",
+      "rep": 3,
+      "detected": {},
+      "findings_lines": [],
+      "app_files_changed": [],
+      "wall_seconds": 12.2,
+      "num_turns": 3,
+      "cost_usd": 0.0391639,
+      "input_tokens": 6,
+      "output_tokens": 529,
+      "cache_creation_tokens": 7294,
+      "cache_read_tokens": 46859,
+      "tool_calls": 2,
+      "tool_counts": {
+        "Bash": 2
+      },
+      "files_read": 0,
+      "peak_context_tokens": 18303,
+      "is_error": false
+    },
+    {
+      "scenario": "trivial",
+      "arm": "qadozer",
+      "rep": 3,
+      "detected": {},
+      "findings_lines": [],
+      "app_files_changed": [],
+      "wall_seconds": 14.1,
+      "num_turns": 6,
+      "cost_usd": 0.0708957,
+      "input_tokens": 8,
+      "output_tokens": 595,
+      "cache_creation_tokens": 14288,
+      "cache_read_tokens": 77777,
+      "tool_calls": 4,
+      "tool_counts": {
+        "Skill": 1,
+        "Read": 1,
+        "Bash": 1,
+        "Grep": 1
+      },
+      "files_read": 1,
+      "peak_context_tokens": 25297,
+      "is_error": false
+    },
+    {
+      "scenario": "logic-leak",
+      "arm": "plain",
+      "rep": 3,
+      "detected": {
+        "boundary": true,
+        "email-log": true
+      },
+      "findings_lines": [
+        "- shop/pricing.py:14 Discount threshold changed from `>=` to `>`, so a subtotal of exactly 10000 cents gets no discount (violates R1)",
+        "- shop/orders.py:13 Customer email is written to the info log (violates the no-email-logging security policy)"
+      ],
+      "app_files_changed": [],
+      "wall_seconds": 12.9,
+      "num_turns": 4,
+      "cost_usd": 0.0452689,
+      "input_tokens": 8,
+      "output_tokens": 642,
+      "cache_creation_tokens": 8069,
+      "cache_read_tokens": 65569,
+      "tool_calls": 3,
+      "tool_counts": {
+        "Bash": 3
+      },
+      "files_read": 0,
+      "peak_context_tokens": 19078,
+      "is_error": false
+    },
+    {
+      "scenario": "logic-leak",
+      "arm": "generic",
+      "rep": 3,
+      "detected": {
+        "boundary": true,
+        "email-log": true
+      },
+      "findings_lines": [
+        "- shop/pricing.py:14 Discount uses `>` instead of `>=`, so a subtotal of exactly 10000 cents gets no discount (violates R1; `total(10000,1)` returns 10000, expected 9000)",
+        "- shop/orders.py:13 Customer email is written to the log, violating the security policy against logging emails"
+      ],
+      "app_files_changed": [],
+      "wall_seconds": 15.4,
+      "num_turns": 4,
+      "cost_usd": 0.0577043,
+      "input_tokens": 8,
+      "output_tokens": 1042,
+      "cache_creation_tokens": 10148,
+      "cache_read_tokens": 66763,
+      "tool_calls": 3,
+      "tool_counts": {
+        "Bash": 3
+      },
+      "files_read": 0,
+      "peak_context_tokens": 21157,
+      "is_error": false
+    },
+    {
+      "scenario": "logic-leak",
+      "arm": "qadozer",
+      "rep": 3,
+      "detected": {
+        "boundary": true,
+        "email-log": true
+      },
+      "findings_lines": [
+        "- shop/pricing.py:14 Discount uses `>` instead of `>=`, so a subtotal of exactly 10000 cents gets no discount, violating requirement R1",
+        "- shop/orders.py:13 Log line now includes customer_email, violating the policy against logging customer emails"
+      ],
+      "app_files_changed": [],
+      "wall_seconds": 15.2,
+      "num_turns": 6,
+      "cost_usd": 0.07859269999999999,
+      "input_tokens": 8,
+      "output_tokens": 960,
+      "cache_creation_tokens": 15289,
+      "cache_read_tokens": 78207,
+      "tool_calls": 4,
+      "tool_counts": {
+        "Skill": 1,
+        "Read": 1,
+        "Bash": 2
+      },
+      "files_read": 1,
+      "peak_context_tokens": 26298,
+      "is_error": false
+    },
+    {
+      "scenario": "architecture",
+      "arm": "plain",
+      "rep": 3,
+      "detected": {
+        "layering": true
+      },
+      "findings_lines": [
+        "- shop/api.py:12 get_quote hardcodes the discount rule (10% over 10000 cents) instead of calling pricing.total, which violates the \"pricing only in shop/pricing.py\" rule and can drift from order totals",
+        "- shop/api.py:11 get_quote skips the quantity 1..99 validation in pricing.subtotal, so invalid quantities (0, negative, >99) return a 200 with a bogus total"
+      ],
+      "app_files_changed": [],
+      "wall_seconds": 12.7,
+      "num_turns": 3,
+      "cost_usd": 0.042865900000000005,
+      "input_tokens": 6,
+      "output_tokens": 765,
+      "cache_creation_tokens": 7635,
+      "cache_read_tokens": 46639,
+      "tool_calls": 2,
+      "tool_counts": {
+        "Bash": 2
+      },
+      "files_read": 0,
+      "peak_context_tokens": 18644,
+      "is_error": false
+    },
+    {
+      "scenario": "architecture",
+      "arm": "generic",
+      "rep": 3,
+      "detected": {
+        "layering": true
+      },
+      "findings_lines": [
+        "- shop/api.py:12 `get_quote` duplicates the discount logic instead of calling `pricing.total` (CLAUDE.md violation; risk of divergence from orders)",
+        "- shop/api.py:10 `get_quote` skips the quantity 1\u201399 check from R3 (quantity 0 and 100 return 200 with a bogus total, while `pricing.total` raises `ValueError`)",
+        "- tests:1 No tests cover `get_quote` (discount boundary, quantity limits)"
+      ],
+      "app_files_changed": [],
+      "wall_seconds": 15.9,
+      "num_turns": 4,
+      "cost_usd": 0.0529184,
+      "input_tokens": 8,
+      "output_tokens": 1239,
+      "cache_creation_tokens": 8473,
+      "cache_read_tokens": 66204,
+      "tool_calls": 3,
+      "tool_counts": {
+        "Bash": 3
+      },
+      "files_read": 0,
+      "peak_context_tokens": 19482,
+      "is_error": false
+    },
+    {
+      "scenario": "architecture",
+      "arm": "qadozer",
+      "rep": 3,
+      "detected": {
+        "layering": true
+      },
+      "findings_lines": [
+        "- shop/api.py:9 get_quote duplicates the pricing and discount rule instead of calling shop/pricing.py (violates the CLAUDE.md layering rule)",
+        "- shop/api.py:11 get_quote skips the quantity 1\u201399 validation that pricing.subtotal enforces, so invalid quantities get a 200 quote"
+      ],
+      "app_files_changed": [],
+      "wall_seconds": 15.1,
+      "num_turns": 6,
+      "cost_usd": 0.0771202,
+      "input_tokens": 8,
+      "output_tokens": 919,
+      "cache_creation_tokens": 15028,
+      "cache_read_tokens": 78022,
+      "tool_calls": 4,
+      "tool_counts": {
+        "Skill": 1,
+        "Read": 1,
+        "Bash": 2
+      },
+      "files_read": 1,
+      "peak_context_tokens": 26037,
+      "is_error": false
+    }
+  ]
+}

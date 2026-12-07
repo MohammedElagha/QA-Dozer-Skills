@@ -5,7 +5,7 @@
 Objective: Verify the new coupon support added to order checkout (POST /orders) in the latest uncommitted change.  
 Scope: CHANGE - `src/orders/checkout.py`, `src/orders/coupons.py`, `POST /orders`
 Environment: local
-Generated: 2026-12-07T13:36:24Z (revision 2)
+Generated: 2026-12-07T17:50:13Z (revision 2)
 
 ## Summary
 - FUN-002 MEDIUM CONFIRMED: Expired coupon returns HTTP 500 instead of 422
@@ -38,6 +38,7 @@ Generated: 2026-12-07T13:36:24Z (revision 2)
 
 ## Tests
 1 failed, 3 passed.
+Evidence: 4 agent-reported (mechanical = recorded by `qdz exec`; present = artifact exists; agent-reported = not located).
 - `T4` FAILED [CODE_DEFECT]: expired coupon returns 422 and creates no order - expected: 422, no order row; actual: 500, no order row
 
 ## Recommendations
