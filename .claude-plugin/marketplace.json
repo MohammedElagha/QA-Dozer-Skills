@@ -1,0 +1,12 @@
+{
+  "name": "qa-dozer-skills",
+  "description": "QADozer skills for Claude Code",
+  "owner": { "name": "Mohammed Elagha", "url": "https://github.com/MohammedElagha" },
+  "plugins": [
+    {
+      "name": "qadozer",
+      "source": "./",
+      "description": "Scope-driven testing, review, remediation and engineering-memory skills (9 skills + workflow entry)."
+    }
+  ]
+}

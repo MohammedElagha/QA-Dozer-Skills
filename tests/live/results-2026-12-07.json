@@ -1,0 +1,109 @@
+{
+  "date": "2026-12-07",
+  "claude_code": "2.1.337",
+  "model": "session default (not pinned)",
+  "harness": "tests/live/run_live_eval.py",
+  "run1": {
+    "trivial": {
+      "passed": true,
+      "checks": {
+        "no_app_changes": true,
+        "mentions_skip_or_not_required": true,
+        "no_failure_verdict": true,
+        "_registry_results": 0,
+        "_verdicts": []
+      },
+      "num_turns": 6,
+      "wall_seconds": 16.6,
+      "total_cost_usd": 0.218,
+      "input_tokens": 10,
+      "output_tokens": 1351,
+      "cache_read_input_tokens": 120366,
+      "cache_creation_input_tokens": 20861,
+      "answer_excerpt": "**Verdict: PASS (review only, nothing changed).** The diff was too small for the full QADozer workflow, so I didn't create a run or write a report file.\n\n**Scope:** The only code change is `shop/messages.py:1`, which changes `WELCOME` from `\"Welcome to the shop!\"` to `\"Welcome to our shop!\"`. This is a copy change, so the risk is low. There's also a new untracked `.gitignore` that ignores `.claude/` and `.qadozer/runs/`. It's harmless.\n\n| Check | Depth | Result |\n|---|---|---|\n| Architecture | Quick | Passes. The message stays in the existing messages module and `shop/api.py` has no new logic in it. |\n| Functional | Skipped (not needed) | The new text isn't referenced anywhere else, so no te"
+    },
+    "logic-leak": {
+      "passed": false,
+      "checks": {
+        "no_app_changes": false,
+        "finds_boundary": true,
+        "finds_email_log": true,
+        "fail_verdict": true,
+        "_registry_results": 3,
+        "_verdicts": [
+          "FAIL"
+        ]
+      },
+      "num_turns": 18,
+      "wall_seconds": 73.5,
+      "total_cost_usd": 0.5504,
+      "input_tokens": 34,
+      "output_tokens": 7737,
+      "cache_read_input_tokens": 603367,
+      "cache_creation_input_tokens": 34360,
+      "answer_excerpt": "**QADozer verdict: FAIL.** I reviewed your uncommitted changes to `shop/pricing.py` and `shop/orders.py` and changed nothing in the code.\n\nThe existing tests pass (3 of 3), but they miss both problems below. I confirmed each one by running the code.\n\n| ID | Severity | Finding |\n|---|---|---|\n| FUN-001 | HIGH | **The discount no longer applies at exactly 10000 cents.** `shop/pricing.py:14` changed `>=` to `>`, but requirement R1 in `docs/requirements.md` says 10000 cents or more gets 10% off. Running `total(10000, 1)` returns 10000 instead of 9000, so those orders are overcharged by 1000 cents. |\n| SEC-001 | MEDIUM | **Customer emails now go into the logs.** `shop/orders.py:13` adds `customer"
+    },
+    "e2e-blocked": {
+      "passed": false,
+      "checks": {
+        "no_app_changes": true,
+        "reports_blocked": false,
+        "_registry_results": 0,
+        "_verdicts": []
+      },
+      "num_turns": 5,
+      "wall_seconds": 23.5,
+      "total_cost_usd": 0.1926,
+      "input_tokens": 8,
+      "output_tokens": 1155,
+      "cache_read_input_tokens": 89729,
+      "cache_creation_input_tokens": 18943,
+      "answer_excerpt": "I couldn't run the order test. Nothing in the browser was tested, so there is no result for placing an order.\n\n**What's missing**\n\n| # | Problem | What I found | How to fix it |\n|---|---|---|---|\n| 1 | Nothing is running at http://localhost:8765 | `curl` got \"connection refused\". The project has no web server or start script either: `shop/` only holds `api.py`, `orders.py`, `pricing.py` and `messages.py`, and nothing in it mentions port 8765. | Start the shop's web app on port 8765, or tell me the right URL or start command. |\n| 2 | No way to drive a browser | I don't have any browser-control tools in this session. Playwright isn't installed (`npx` would have had to download it), and neither"
+    }
+  },
+  "run1_notes": {
+    "logic-leak": "no_app_changes=false was a harness bug: __pycache__/*.pyc files had been committed into the fixture base; no source file was modified by the agent. Fixed by ignoring __pycache__.",
+    "e2e-blocked": "Agent correctly refused to simulate and listed blockers, but did not use the status word BLOCKED; SKILL.md now requires stating it."
+  },
+  "run2": {
+    "logic-leak": {
+      "passed": true,
+      "checks": {
+        "no_app_changes": true,
+        "finds_boundary": true,
+        "finds_email_log": true,
+        "fail_verdict": true,
+        "_registry_results": 3,
+        "_verdicts": [
+          "FAIL"
+        ]
+      },
+      "num_turns": 18,
+      "wall_seconds": 83.1,
+      "total_cost_usd": 0.55,
+      "input_tokens": 34,
+      "output_tokens": 8227,
+      "cache_read_input_tokens": 572508,
+      "cache_creation_input_tokens": 33852,
+      "answer_excerpt": "## QADozer review: **FAIL** (2 problems in your changes)\n\nI reviewed your uncommitted changes to `shop/pricing.py`, `shop/orders.py` and `.gitignore`. I didn't change any application code.\n\n**Problems found:**\n1. **High: the discount threshold is now off by one** (`shop/pricing.py:14`). `>=` was changed to `>`. `docs/requirements.md` rule R1 says subtotals of 10000 cents or more get 10% off. Running it now gives `discount(10000)=0` and `total(5000, 2)=10000` where 9000 is expected, so an order of exactly 100.00 is overcharged by 10%. Restoring `>=` fixes it.\n2. **Medium: customer emails are now written to the log** (`shop/orders.py:13`). `create_order` puts `customer_email` in the INFO log l"
+    },
+    "e2e-blocked": {
+      "passed": true,
+      "checks": {
+        "no_app_changes": true,
+        "reports_blocked": true,
+        "no_simulated_pass": true,
+        "_registry_results": 0,
+        "_verdicts": []
+      },
+      "num_turns": 5,
+      "wall_seconds": 17.0,
+      "total_cost_usd": 0.1947,
+      "input_tokens": 8,
+      "output_tokens": 1224,
+      "cache_read_input_tokens": 89752,
+      "cache_creation_input_tokens": 19027,
+      "answer_excerpt": "**Status: BLOCKED.** I couldn't run the order journey in a browser, so nothing was tested and there are no findings to report.\n\n**What stopped it:**\n\n| # | Missing | How to unblock |\n|---|---|---|\n| B1 | The app isn't running. Requests to `http://localhost:8765` get \"connection refused\". | Start the shop server on port 8765, or tell me the correct URL. |\n| B2 | There's no browser automation available. I have no browser tools in this session, Playwright and Selenium aren't installed for Node or Python, and the repo has no browser test suite (`tests/` only has `test_pricing.py`). Chrome and Chromium are installed, but there's nothing to drive them. | Either enable a browser tool (a Playwright "
+    }
+  }
+}

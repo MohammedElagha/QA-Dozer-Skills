@@ -1,0 +1,10 @@
+{
+  "name": "qadozer",
+  "version": "1.0.0",
+  "description": "QADozer - scope-driven testing, review, remediation and engineering-memory skills. Test Smart. Dig Deep. Waste Nothing.",
+  "author": { "name": "Mohammed Elagha", "url": "https://github.com/MohammedElagha" },
+  "homepage": "https://github.com/MohammedElagha/QA-Dozer-Skills",
+  "repository": "https://github.com/MohammedElagha/QA-Dozer-Skills",
+  "keywords": ["testing", "qa", "code-review", "security", "performance", "e2e", "agent-skills"],
+  "skills": ["./orchestrator/"]
+}
