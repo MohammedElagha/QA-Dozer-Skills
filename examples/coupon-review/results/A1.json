@@ -1,0 +1,21 @@
+{
+  "schema_version": "1.0", "run_id": "qdz-example-coupon", "skill": "qadozer-architecture", "assignment_id": "A1",
+  "status": "COMPLETED", "depth": "QUICK", "completed_at": "2026-12-07T10:02:00Z",
+  "summary": "Placement and layering match gift_cards.py. One minor inconsistency: coupon errors raise ValueError instead of the module's DomainError.",
+  "scope_reviewed": { "refs": ["src/orders/coupons.py", "src/orders/checkout.py:30-80"] },
+  "checks": [ { "name": "file placement", "status": "DONE" }, { "name": "layer boundaries", "status": "DONE" }, { "name": "error-handling pattern", "status": "DONE" } ],
+  "findings": [
+    { "id": "ARC-001", "source_skills": ["qadozer-architecture"], "category": "error-handling-pattern", "title": "Coupon validation raises ValueError instead of DomainError",
+      "severity": "LOW", "confidence": "HIGH", "status": "CONFIRMED", "scope_relation": "IN_SCOPE",
+      "location": { "file": "src/orders/coupons.py", "lines": "18-24", "symbol": "validate_coupon" },
+      "expected": "DomainError subclasses as in src/orders/gift_cards.py:12", "actual": "bare ValueError, mapped to HTTP 500 by the error handler",
+      "impact": "Invalid coupons surface as 500 instead of 422 (see FUN-002).", "evidence": ["E1", "E2"],
+      "recommendation": "Raise InvalidCoupon(DomainError) like InvalidGiftCard.", "fix_risk": "LOW", "fingerprint": "error-mapping|src/orders/coupons.py|validate_coupon" }
+  ],
+  "evidence": [
+    { "id": "E1", "type": "file", "ref": "src/orders/coupons.py:18-24" },
+    { "id": "E2", "type": "file", "ref": "src/orders/gift_cards.py:12-20", "summary": "reference implementation uses InvalidGiftCard(DomainError)" }
+  ],
+  "readiness": [ { "gate": "architecture", "status": "MINOR_INCONSISTENCY" } ],
+  "knowledge_candidates": [ { "type": "CODING_PATTERN", "summary": "Domain validation errors subclass DomainError; the error handler maps them to 422.", "paths": ["src/orders/**"], "evidence": ["E2"] } ]
+}

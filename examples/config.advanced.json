@@ -1,0 +1,31 @@
+{
+  "schema_version": "1.0",
+  "knowledge_dir": ".qadozer",
+  "default_depth": "QUICK",
+  "default_scope": "CHANGE",
+  "reporting": { "auto": true, "intermediate_mode": "QUICK", "final_mode": "STANDARD", "write_mode": "UPDATE", "fail_on_severity": "MEDIUM" },
+  "knowledge": { "capture": "ASK", "max_index_lines": 150, "history_keep": 30 },
+  "remediation": {
+    "mode": "REVIEW_ONLY",
+    "protected_paths": [".git/**", ".env", ".env.*", "database/migrations/**", "config/production/**"],
+    "approval_required_for": ["database-migration", "data-deletion", "authentication", "authorization", "cryptography", "public-api-contract", "dependency-change"],
+    "max_attempts_per_finding": 2,
+    "max_cycles": 2
+  },
+  "testing": {
+    "persistence": "TEMPORARY_TESTS",
+    "allowed_environments": ["local", "test", "ci"],
+    "base_url": "http://localhost:8000",
+    "commands": { "unit": "php artisan test --filter", "e2e": "npx playwright test" }
+  },
+  "browser": { "preferred": "playwright-mcp", "viewport": "1280x800", "extra_viewports": ["390x844"] },
+  "performance": {
+    "workloads": { "checkout": "expected peak 40 concurrent users, ~15 RPS" },
+    "thresholds": { "http_req_duration_p95": "<400ms", "http_req_failed": "<1%" },
+    "max_vus": 50,
+    "max_duration": "5m"
+  },
+  "safety": { "forbid_hosts": ["api.stripe.com", "prod-db.internal"], "allow_load_testing": false, "redact_patterns": ["CUST-[0-9]{8}"] },
+  "parallel": { "enabled": true, "max_agents": 3 },
+  "artifacts": { "keep_runs": 10 }
+}

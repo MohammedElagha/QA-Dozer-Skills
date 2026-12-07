@@ -1,0 +1,22 @@
+{
+  "schema_version": "1.0", "run_id": "qdz-example-coupon", "skill": "qadozer-security", "assignment_id": "A3",
+  "status": "COMPLETED", "depth": "QUICK", "completed_at": "2026-12-07T10:05:00Z",
+  "summary": "Static differential review. Authorization unchanged and enforced (require_user). Coupon code and email written to the INFO log, violating the logging policy.",
+  "scope_reviewed": { "refs": ["src/orders/checkout.py:30-80", "src/orders/coupons.py", "src/auth/middleware.py#require_user"] },
+  "checks": [
+    { "name": "sensitive data in logs", "status": "DONE" }, { "name": "authorization of redemption", "status": "DONE" },
+    { "name": "coupon enumeration / rate limiting", "status": "DONE", "notes": "existing global rate limiter covers POST /orders" },
+    { "name": "dynamic verification", "status": "SKIPPED", "notes": "static evidence sufficient for the policy violation" }
+  ],
+  "findings": [
+    { "id": "SEC-001", "source_skills": ["qadozer-security"], "category": "sensitive-data-logging", "title": "Customer email and coupon code logged at INFO",
+      "severity": "MEDIUM", "confidence": "HIGH", "status": "POLICY_VIOLATION", "scope_relation": "IN_SCOPE", "cwe": "CWE-532",
+      "location": { "file": "src/orders/checkout.py", "lines": "52", "symbol": "apply_coupon" }, "policy": "docs/SECURITY.md#logging",
+      "expected": "No emails or coupon codes in logs", "actual": "log.info(f\"coupon {code} applied for {user.email}\")",
+      "impact": "Personal data and redeemable codes exposed to anyone with log access.", "evidence": ["E1"],
+      "recommendation": "Log order id and coupon id only.", "fix_risk": "LOW" }
+  ],
+  "evidence": [ { "id": "E1", "type": "file", "ref": "src/orders/checkout.py:52" } ],
+  "readiness": [ { "gate": "security_safety", "status": "SAFE", "reason": "no unsafe conditions for browser testing on local env" } ],
+  "skipped": [ { "check": "dependency audit", "reason": "no dependency or lockfile changes" } ]
+}

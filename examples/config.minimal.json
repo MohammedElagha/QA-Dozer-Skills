@@ -1,0 +1,4 @@
+{
+  "reporting": { "export_path": "docs/reports/qadozer-latest.md" },
+  "remediation": { "protected_paths": [".git/**", ".env", ".env.*", "database/migrations/**"] }
+}

@@ -1,0 +1,23 @@
+{
+  "schema_version": "1.0", "run_id": "qdz-example-coupon", "skill": "qadozer-responder", "assignment_id": "R1",
+  "status": "COMPLETED", "completed_at": "2026-12-07T10:15:00Z",
+  "summary": "FIX_SELECTED: fixed FUN-001 (selected). SEC-001, FUN-002 and ARC-001 left as suggestions because they were not selected.",
+  "tests": [
+    { "id": "T3", "name": "retrying POST /orders with same Idempotency-Key redeems coupon once", "kind": "integration", "origin": "TEMPORARY", "command": "pytest .qadozer/runs/qdz-example-coupon/tmp/test_coupon.py::test_retry_single_use -q", "covers": ["src/orders/checkout.py", "src/orders/repository.py"], "status": "PASSED", "evidence": ["E1"] },
+    { "id": "T1", "name": "existing checkout suite", "kind": "regression", "origin": "EXISTING", "command": "pytest tests/test_checkout.py -q", "covers": ["src/orders/checkout.py"], "status": "PASSED", "evidence": ["E2"] }
+  ],
+  "evidence": [
+    { "id": "E1", "type": "test_output", "ref": ".qadozer/runs/qdz-example-coupon/artifacts/pytest-fix-T3.txt", "summary": "1 passed" },
+    { "id": "E2", "type": "test_output", "ref": ".qadozer/runs/qdz-example-coupon/artifacts/pytest-regression.txt", "summary": "12 passed" },
+    { "id": "E3", "type": "diff", "ref": ".qadozer/runs/qdz-example-coupon/artifacts/fix-FUN-001.diff" }
+  ],
+  "remediation": {
+    "mode": "FIX_SELECTED", "cycle": 1,
+    "fixes": [ { "finding_ids": ["FUN-001"], "root_cause": "redemption before idempotency lookup, outside transaction", "attempt": 1,
+      "files": ["src/orders/checkout.py"], "change_summary": "Moved redeem_coupon() into the save_order transaction after the idempotency lookup (9 lines).",
+      "verification": { "method": "rerun T3 + regression T1", "status": "PASSED", "evidence": ["E1", "E2"] } } ],
+    "regression": ["T1"],
+    "rollback": "Revert the hunk in .qadozer/runs/qdz-example-coupon/artifacts/fix-FUN-001.diff (git apply -R)."
+  },
+  "knowledge_candidates": [ { "type": "VERIFIED_FIX", "summary": "Perform single-use redemptions inside save_order's transaction after the idempotency lookup.", "paths": ["src/orders/checkout.py"], "evidence": ["E3"] } ]
+}

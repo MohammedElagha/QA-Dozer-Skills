@@ -1,0 +1,34 @@
+{
+  "schema_version": "1.0", "run_id": "qdz-example-coupon", "skill": "qadozer-functional", "assignment_id": "A2",
+  "status": "COMPLETED", "depth": "FOCUSED", "completed_at": "2026-12-07T10:06:00Z",
+  "summary": "Reused tests/test_checkout.py and added 4 temporary tests. AC1 passes; AC2 fails on client retry (coupon applied to two orders); AC3 returns 500 instead of 422.",
+  "scope_reviewed": { "refs": ["src/orders/checkout.py:30-80", "src/orders/coupons.py", "src/orders/repository.py#save_order"] },
+  "tests": [
+    { "id": "T1", "name": "existing checkout suite", "kind": "integration", "origin": "EXISTING", "command": "pytest tests/test_checkout.py -q", "covers": ["src/orders/checkout.py"], "status": "PASSED", "evidence": ["E1"] },
+    { "id": "T2", "name": "10% coupon on 1999 cents rounds down to 1799", "kind": "unit", "origin": "TEMPORARY", "command": "pytest .qadozer/runs/qdz-example-coupon/tmp/test_coupon.py::test_rounding -q", "covers": ["src/orders/coupons.py"], "status": "PASSED", "evidence": ["E2"] },
+    { "id": "T3", "name": "retrying POST /orders with same Idempotency-Key redeems coupon once", "kind": "integration", "origin": "TEMPORARY", "command": "pytest .qadozer/runs/qdz-example-coupon/tmp/test_coupon.py::test_retry_single_use -q", "covers": ["src/orders/checkout.py", "src/orders/repository.py"], "status": "FAILED", "failure_class": "BUSINESS_LOGIC_VIOLATION", "expected": "1 order, 1 redemption", "actual": "2 orders, 2 redemptions", "evidence": ["E2"] },
+    { "id": "T4", "name": "expired coupon returns 422 and creates no order", "kind": "integration", "origin": "TEMPORARY", "command": "pytest .qadozer/runs/qdz-example-coupon/tmp/test_coupon.py::test_expired -q", "covers": ["src/orders/coupons.py"], "status": "FAILED", "failure_class": "CODE_DEFECT", "expected": "422, no order row", "actual": "500, no order row", "evidence": ["E2"] }
+  ],
+  "findings": [
+    { "id": "FUN-001", "source_skills": ["qadozer-functional"], "category": "idempotency", "title": "Coupon redeemed twice when POST /orders is retried",
+      "severity": "HIGH", "confidence": "HIGH", "status": "CONFIRMED", "scope_relation": "IN_SCOPE",
+      "location": { "file": "src/orders/checkout.py", "lines": "58-66", "symbol": "create_order" },
+      "expected": "AC2: one redemption per user; retries with the same Idempotency-Key return the first order", "actual": "the idempotency check runs after redeem_coupon(), outside the transaction",
+      "impact": "Financial loss: a single-use coupon can discount multiple orders.", "evidence": ["E2", "E3"],
+      "root_cause": { "summary": "redeem_coupon() is called before the idempotency lookup and outside save_order's transaction", "verified": true },
+      "recommendation": "Move redemption inside the save_order transaction, after the idempotency lookup.", "verification_method": "rerun T3", "fix_risk": "MEDIUM",
+      "fingerprint": "idempotency|src/orders/checkout.py|create_order" },
+    { "id": "FUN-002", "source_skills": ["qadozer-functional"], "category": "error-handling", "title": "Expired coupon returns HTTP 500 instead of 422",
+      "severity": "MEDIUM", "confidence": "HIGH", "status": "CONFIRMED", "scope_relation": "IN_SCOPE",
+      "location": { "file": "src/orders/coupons.py", "lines": "18-24", "symbol": "validate_coupon" },
+      "expected": "AC3: 422", "actual": "500", "impact": "Clients cannot distinguish invalid coupons from outages.", "evidence": ["E2"],
+      "recommendation": "Raise a DomainError subclass.", "verification_method": "rerun T4", "fix_risk": "LOW" }
+  ],
+  "evidence": [
+    { "id": "E1", "type": "test_output", "ref": ".qadozer/runs/qdz-example-coupon/artifacts/pytest-existing.txt", "summary": "12 passed in 0.41s" },
+    { "id": "E2", "type": "test_output", "ref": ".qadozer/runs/qdz-example-coupon/artifacts/pytest-coupon.txt", "summary": "2 passed, 2 failed" },
+    { "id": "E3", "type": "file", "ref": "src/orders/checkout.py:58-66" }
+  ],
+  "readiness": [ { "gate": "functional", "target": "POST /orders", "status": "FAILED", "reason": "AC2 and AC3 fail" } ],
+  "knowledge_candidates": [ { "type": "GOTCHA", "summary": "Side effects placed before the idempotency lookup in create_order are repeated on client retry.", "paths": ["src/orders/checkout.py"], "evidence": ["E3"] } ]
+}

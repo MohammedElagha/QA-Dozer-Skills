@@ -1,0 +1,170 @@
+# QADozer architecture
+
+This document describes how the pieces fit and why they are built this way. The binding rules are in [`core/protocol.md`](../core/protocol.md). The data contracts are in [`core/contracts.md`](../core/contracts.md) and [`schemas/`](../schemas/).
+
+## 1. Components
+
+| Layer | Implementation | Notes |
+|---|---|---|
+| Core protocol | `core/protocol.md` | Ten binding rules plus the status vocabulary. Vendored into every skill as `references/protocol.md`. |
+| Contracts | `core/contracts.md`, `schemas/*.schema.json` | One versioned schema family: QEP, unified result, finding, evidence, config. |
+| Mechanical helper | `core/qdz.py` (stdlib Python) | Registry, validation, scheduling, consolidation, verdicts, reports, export safety, redaction, queue, delta, knowledge lookup, tool detection. Vendored as `scripts/qdz.py`. |
+| Specialized skills | `skills/qadozer-*/SKILL.md` (9) | Portable Agent Skills. Each is independently invocable and self-contained. |
+| Workflow entry | `orchestrator/qadozer/SKILL.md` | Dispatches to the skills and never duplicates their logic. |
+| Claude Code packaging | `.claude-plugin/plugin.json`, `marketplace.json` | The repository root is both a plugin and a single-plugin marketplace. |
+| Installer | `scripts/install.sh` | Copies skills into any Agent Skills directory and protects existing skills. |
+
+**Single source of truth.** Shared files are edited only in `core/` and `schemas/`. `scripts/sync_shared.py` copies them into each skill, and `--check` fails CI when a copy goes stale. A skill copied on its own to any agent still has its protocol, contracts, schemas and helper. Nothing references `../`.
+
+## 2. Overall flow
+
+```mermaid
+flowchart TD
+    Dev([Developer request]) --> Orc{qadozer<br/>entry skill}
+    Orc -->|single concern| One[One qadozer-* skill<br/>minimal inline contract]
+    Orc -->|workflow| KB[qadozer-docs READ<br/>kb match]
+    KB --> AN[qadozer-analyzer<br/>QEP = scope contract]
+    AN --> REG[(Run registry<br/>.qadozer/runs/id)]
+    REG --> SCH[qdz schedule<br/>gates + dependencies]
+    SCH --> W1[Wave 1: architecture QUICK · functional · static security · static performance]
+    W1 --> REG
+    SCH --> W2[Gated: dynamic security · runtime performance · E2E]
+    W2 --> REG
+    REG --> REP[qadozer-reporter<br/>consolidate · verdict · report · export]
+    REP -->|authorized| RSP[qadozer-responder<br/>minimal fix + immediate verification]
+    RSP --> DEL[qdz delta → analyzer delta → selective reruns]
+    DEL --> REG
+    REP --> CAP[qadozer-docs CAPTURE]
+    CAP --> KB
+```
+
+## 3. Dependency-aware execution
+
+Each QEP assignment can declare `depends_on: [{assignment, gate?, targets?}]`. `qdz.py schedule` evaluates every assignment to one of these states:
+
+| State | Meaning |
+|---|---|
+| `READY` | All dependencies are satisfied. |
+| `READY_PARTIAL` | The gate passed for only some targets. The assignment runs for `allowed_targets` only. |
+| `WAITING` | A dependency has not produced a result yet. |
+| `BLOCKED` | A dependency is blocked or failed, or its gate status doesn't pass. The reason is recorded. |
+| `DONE` / `SKIPPED` / `FAILED` | Terminal. |
+
+Gate pass sets:
+
+| Gate | Passes on |
+|---|---|
+| `functional` | `PASSED`, `NOT_REQUIRED` |
+| `architecture` | every status except `BLOCKING_VIOLATION` |
+| `security_safety` | `SAFE` |
+
+A skipped dependency counts as satisfied. A dependency that reports no readiness for the required gate blocks its dependents, which prevents silent passes.
+
+```mermaid
+flowchart LR
+    A1[architecture QUICK] --> R[(report)]
+    A2[functional] -->|gate functional per target| A5[e2e]
+    A2 -->|gate functional| A7[performance BENCHMARK<br/>parallel_safe: false]
+    A3[security STATIC] -->|gate security_safety| A6[security DYNAMIC]
+    A2 -->|gate functional| A6
+    A3 --> R
+    A5 --> R
+    A6 --> R
+    A7 --> R
+```
+
+The ordering rules are: correctness before optimization, security throughout, and parallelism where activities are independent. Architecture and static reviews never wait on functional results. Runtime measurements and E2E do wait on them. A `BLOCKING_VIOLATION` or `UNSAFE` gate stops only the assignments that declared that gate, never the whole run.
+
+**Parallelism.**
+- In Claude Code, the orchestrator may dispatch `parallel_safe` READY assignments to subagents, passing only a compact hand-off packet (contracts §8).
+- Each assignment writes only `results/<assignment>.json`, using an atomic write, and events are appended with `O_APPEND`. Parallel writers therefore never touch the same file.
+- On agents without subagents, the same plan runs sequentially.
+
+## 4. Context flow
+
+```mermaid
+flowchart LR
+    Repo[(Repository)] -->|diff stat + targeted hunks| AN[Analyzer]
+    KB[(INDEX.md)] -->|kb match: matched lines only| AN
+    AN -->|refs: file lines, symbols, routes| QEP[QEP]
+    QEP -->|hand-off packet per assignment| S[Skill]
+    S -->|reads only referenced ranges + its own references/*.md section| S
+    S -->|result JSON: summaries + evidence refs| REG[(Registry)]
+    REG -->|structured results only| REP[Reporter]
+```
+
+- The QEP carries **references**, never copied source. Large outputs live in `runs/<id>/artifacts/`, and results carry one-line summaries plus paths.
+- SKILL.md files are operational and short (60–85 lines, roughly 1.1k–1.8k tokens each; estimated as characters ÷ 4). Detailed guidance sits in each skill's `references/` and is loaded by section.
+- The reporter never re-reads code. The responder reuses verified root causes. Delta analysis re-plans only what changed.
+- A skill can escalate its context when evidence is insufficient, but it must record why. Scope expansion beyond the contract goes back to the developer as a `scope_expansion_request`.
+
+## 5. Results flow and automatic reporting
+
+There is no native "skill completed" lifecycle hook in Claude Code. The available hook events are tool, session, subagent and prompt events. QADozer therefore performs orchestration-level dispatch:
+
+| Lifecycle event | Mechanism |
+|---|---|
+| Run started | `qdz new-run` records `run_started` |
+| Analysis completed | `qdz put-qep` records `analysis_completed` and prints the first runnable wave |
+| Skill completed / batch completed / finding recorded | `qdz put-result` records `skill_completed` and prints the **automatic QUICK summary** plus the next runnable assignments |
+| Review completed | reporter `consolidate` records `consolidated` (with revision and verdict) |
+| Fix applied / verification completed | responder result `remediation.fixes[].verification`, applied at consolidation |
+| Run completed | final report (`report_exported` if exported) and knowledge capture |
+
+Each event is emitted exactly once by the command that causes it. The reporter never triggers skills, and the orchestrator bounds remediation cycles. Together these rule out recursion or repeated reporting loops. No plugin hooks are shipped, because adding them would cost tokens on every tool call without improving correctness.
+
+## 6. Findings, verdicts and remediation
+
+- **Statuses are kept separate.** Execution status, test status, finding status, remediation status and report verdict are separate fields with separate vocabularies (protocol §Status vocabulary).
+- **Merging.** Consolidation merges findings only when their fingerprints are equal, or on an explicit reporter judgment (`--merge`, persisted in `merges.json`). Same-location findings are listed as `possible_duplicates` and never auto-merged.
+- **Verdict.** Verdicts are computed deterministically and apply to the scope only (contracts §7).
+- **Remediation lifecycle.** `DETECTED → VALIDATED → AUTHORIZED → FIX_APPLIED → VERIFYING → CLOSED`. `CLOSED` requires `verification_status: PASSED` with evidence. The validator rejects `FIX_*` or `CLOSED` statuses set by any skill other than the responder.
+- **Queue.** `qdz queue` assigns `FIX`, `NEEDS_APPROVAL`, `SUGGEST`, `VALIDATE_FIRST`, `REPORT_ONLY` or `EXHAUSTED` according to the mode, scope relation, protected and allowed paths, approval categories, fix risk, attempts per finding and cycles per workflow.
+
+```mermaid
+sequenceDiagram
+    participant R as Reporter
+    participant Q as qdz queue
+    participant S as Responder
+    participant D as qdz delta / Analyzer
+    participant K as Skills (rerun)
+    R->>Q: consolidated findings + mode
+    Q-->>S: FIX / NEEDS_APPROVAL / SUGGEST items
+    S->>S: root cause → minimal fix → immediate verification
+    S->>R: result (fixes, evidence, rollback)
+    S->>D: changed files
+    D-->>K: only affected assignments/tests/findings
+    K->>R: rerun results (same assignment ids)
+    R->>R: consolidate → changes since last report
+    Note over S,K: ≤ max_attempts per finding, ≤ max_cycles per workflow
+```
+
+## 7. Knowledge feedback loop
+
+```mermaid
+flowchart LR
+    RUN[Run results<br/>knowledge_candidates] --> F{Value filter:<br/>reusable · verified · non-obvious · durable}
+    F -->|no| X[discard]
+    F -->|yes| M{Existing entry?<br/>kb match}
+    M -->|yes| U[Update entry · add evidence · count distinct occurrence]
+    M -->|no| N[New K-id · lazy document creation · INDEX line]
+    U --> L[kb lint: ids, links, size, secrets]
+    N --> L
+    L --> IDX[(INDEX.md)]
+    IDX -->|next task: path/tag match only| AN[Analyzer]
+```
+
+- Knowledge improves test selection, but it never widens scope by itself.
+- Entries carry their provenance (origin, evidence, date, commit) and a freshness status: `ACTIVE`, `NEEDS_VALIDATION`, `OUTDATED`, `SUPERSEDED` or `CONFLICTED`.
+- VALIDATE re-checks only the entries whose paths intersect the current change.
+
+## 8. Design decisions
+
+| Decision | Reason |
+|---|---|
+| Portable frontmatter only (`name`, `description`, `compatibility`, `metadata`) | Claude Code-only keys are hard errors on other Agent Skills surfaces (claude.ai uploads, the Skills API). Safety comes from the protocol and the validator instead of `disable-model-invocation`. |
+| Vendored shared files instead of `../core` links | Skills must work when installed individually or copied to other agents. |
+| Stdlib Python helper | Runs anywhere Python 3.8+ exists, with no dependency installation. Deterministic work is cheaper and more reliable in a script than in model reasoning. |
+| JSON for contracts, Markdown for knowledge and reports | JSON is machine-validated. Markdown is read by humans and selectively by agents. |
+| No hooks, no agents directory, no server | Hooks have no skill-level lifecycle events. Subagents are created on demand by the orchestrator with compact prompts. Nothing runs persistently. |
+| Run registry inside `.qadozer/runs/` (gitignored) | It is transient state, created only for multi-skill or reported work. Knowledge sits next to it and is meant to be committed. |

@@ -1,0 +1,67 @@
+{
+  "schema_version": "1.0",
+  "run_id": "qdz-example-coupon",
+  "objective": "Verify the new coupon support added to order checkout (POST /orders) in the latest uncommitted change.",
+  "base_ref": "HEAD",
+  "scope": {
+    "type": "CHANGE",
+    "in": [
+      { "ref": "src/orders/checkout.py", "kind": "file", "reason": "modified: apply_coupon() and create_order()" },
+      { "ref": "src/orders/coupons.py", "kind": "file", "reason": "new file" },
+      { "ref": "POST /orders", "kind": "endpoint" }
+    ],
+    "dependencies": [
+      { "ref": "src/orders/repository.py#save_order", "kind": "symbol", "reason": "transaction boundary used by create_order" },
+      { "ref": "src/auth/middleware.py#require_user", "kind": "symbol", "reason": "authorization of the changed endpoint" }
+    ],
+    "impacted": [ { "ref": "checkout journey", "kind": "journey", "reason": "UI submits coupon field" } ],
+    "out": [ { "ref": "src/admin/**", "kind": "glob", "reason": "untouched admin module" } ]
+  },
+  "context": {
+    "summary": "Flask-style service. Checkout computes totals in services, persists through repository layer. Coupons are single-use per user.",
+    "policies": [
+      { "text": "Business logic lives in src/*/service or module functions, never in route handlers.", "origin": "EXPLICIT_POLICY", "source": "CLAUDE.md" },
+      { "text": "Never log customer emails or coupon codes.", "origin": "EXPLICIT_POLICY", "source": "docs/SECURITY.md" },
+      { "text": "Money is handled as integer cents.", "origin": "OBSERVED_PATTERN", "source": "src/orders/pricing.py" }
+    ],
+    "docs": ["docs/SECURITY.md#logging"],
+    "knowledge": ["K-003"],
+    "reference_implementations": [ { "ref": "src/orders/gift_cards.py", "kind": "file", "reason": "closest existing single-use redemption" } ],
+    "existing_tests": ["tests/test_checkout.py"]
+  },
+  "impact": [
+    { "area": "business logic", "effect": "order total now depends on coupon rules", "refs": ["src/orders/coupons.py"] },
+    { "area": "database", "effect": "coupon redemption row written in the order transaction", "refs": ["src/orders/repository.py"] }
+  ],
+  "risk": { "level": "MEDIUM", "factors": ["financial calculation", "single-use redemption under retries", "watchpoint K-003: idempotency of order creation"] },
+  "suspected_issues": [
+    { "text": "Coupon redemption may not be idempotent when the client retries", "route_to": "qadozer-functional", "refs": ["src/orders/checkout.py:40-71"] },
+    { "text": "New log line in apply_coupon may include coupon code", "route_to": "qadozer-security", "refs": ["src/orders/checkout.py:52"] }
+  ],
+  "acceptance_criteria": [
+    { "id": "AC1", "text": "A valid coupon reduces the total by its percentage, rounded down to the cent.", "source": "ticket SHOP-142" },
+    { "id": "AC2", "text": "A coupon can be redeemed once per user.", "source": "ticket SHOP-142" },
+    { "id": "AC3", "text": "Expired or unknown coupons return 422 and do not create an order.", "source": "docs/api/orders.md" }
+  ],
+  "oracle": { "sources": ["ticket SHOP-142", "docs/api/orders.md"], "ambiguities": [] },
+  "environment": {
+    "name": "local",
+    "base_url": "http://localhost:5000",
+    "test_frameworks": ["pytest"],
+    "browser": "playwright-mcp",
+    "accounts": ["TEST_USER_EMAIL / TEST_USER_PASSWORD env vars"],
+    "blockers": []
+  },
+  "permissions": { "test_persistence": "TEMPORARY_TESTS", "network": "LOCAL_ONLY", "browser": true, "production": false, "destructive": false, "load_testing": false },
+  "assignments": [
+    { "id": "A1", "skill": "qadozer-architecture", "action": "RUN", "depth": "QUICK", "reason": "new module file; check placement against gift_cards.py", "scope_refs": ["src/orders/coupons.py", "src/orders/checkout.py"], "context_refs": ["src/orders/gift_cards.py"], "budget": { "max_tool_calls": 8 } },
+    { "id": "A2", "skill": "qadozer-functional", "action": "RUN", "depth": "FOCUSED", "reason": "financial calculation and single-use rule", "targets": ["POST /orders"], "scope_refs": ["src/orders/checkout.py", "src/orders/coupons.py"], "focus": ["AC1 boundaries", "AC2 retry idempotency", "AC3 rollback"], "evidence_required": ["pytest output"], "parallel_safe": true, "stop_when": ["AC1-AC3 each have an executed test"] },
+    { "id": "A3", "skill": "qadozer-security", "action": "RUN", "depth": "QUICK", "mode": "STATIC", "reason": "auth path and logging touched", "scope_refs": ["src/orders/checkout.py", "src/orders/coupons.py"], "context_refs": ["src/auth/middleware.py#require_user"], "focus": ["logging of sensitive data", "authorization of redemption", "coupon enumeration"] },
+    { "id": "A4", "skill": "qadozer-performance", "action": "SKIP", "depth": "SKIP", "reason": "one extra indexed lookup per order; no loops or new queries in hot paths" },
+    { "id": "A5", "skill": "qadozer-e2e", "action": "RUN", "depth": "QUICK", "reason": "UI coupon field on checkout page", "targets": ["checkout journey"], "depends_on": [ { "assignment": "A2", "gate": "functional", "targets": ["POST /orders"] } ], "parallel_safe": false, "budget": { "max_interactions": 25 } }
+  ],
+  "remediation": { "mode": "FIX_SELECTED", "selected": ["FUN-001"], "allowed_paths": ["src/orders/**"], "max_attempts_per_finding": 2, "max_cycles": 2 },
+  "reporting": { "auto": true, "intermediate_mode": "QUICK", "final_mode": "STANDARD", "fail_on_severity": "MEDIUM" },
+  "knowledge": { "dir": ".qadozer", "capture": "ASK" },
+  "stop_conditions": ["all RUN assignments done or blocked", "scope expansion needed beyond src/orders/**"]
+}
