@@ -1,0 +1,103 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/MohammedElagha/QA-Dozer-Skills/schemas/config.schema.json",
+  "title": "QADozer project configuration (.qadozer/config.json). All keys optional.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "type": "string" },
+    "schema_version": { "$ref": "common.schema.json#/$defs/schema_version" },
+    "knowledge_dir": { "type": "string", "description": "Project-relative. Default .qadozer" },
+    "default_depth": { "$ref": "common.schema.json#/$defs/depth" },
+    "default_scope": { "type": "string", "enum": ["CHANGE", "FEATURE", "MODULE", "WORKFLOW"], "description": "PROJECT can never be a default" },
+    "enabled_skills": { "type": "array", "items": { "$ref": "common.schema.json#/$defs/skill" } },
+    "reporting": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "auto": { "type": "boolean" },
+        "intermediate_mode": { "$ref": "common.schema.json#/$defs/report_mode" },
+        "final_mode": { "$ref": "common.schema.json#/$defs/report_mode" },
+        "export_path": { "type": "string" },
+        "write_mode": { "$ref": "common.schema.json#/$defs/write_mode" },
+        "fail_on_severity": { "$ref": "common.schema.json#/$defs/severity" }
+      }
+    },
+    "knowledge": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "capture": { "type": "string", "enum": ["OFF", "ASK", "AUTO"] },
+        "max_index_lines": { "type": "integer", "minimum": 20 },
+        "history_keep": { "type": "integer", "minimum": 5 }
+      }
+    },
+    "remediation": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "mode": { "$ref": "common.schema.json#/$defs/remediation_mode" },
+        "protected_paths": { "$ref": "common.schema.json#/$defs/string_list" },
+        "approval_required_for": { "$ref": "common.schema.json#/$defs/string_list" },
+        "max_attempts_per_finding": { "type": "integer", "minimum": 1, "maximum": 10 },
+        "max_cycles": { "type": "integer", "minimum": 1, "maximum": 10 }
+      }
+    },
+    "testing": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "persistence": { "$ref": "common.schema.json#/$defs/test_persistence" },
+        "allowed_environments": { "$ref": "common.schema.json#/$defs/string_list" },
+        "base_url": { "type": "string" },
+        "commands": { "type": "object", "additionalProperties": { "type": "string" }, "description": "Named test commands, e.g. {\"unit\": \"npm test --\"}" }
+      }
+    },
+    "browser": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "preferred": { "type": "string", "description": "e.g. playwright-mcp, chrome-devtools-mcp, claude-in-chrome, playwright-cli" },
+        "viewport": { "type": "string", "pattern": "^[0-9]+x[0-9]+$" },
+        "extra_viewports": { "$ref": "common.schema.json#/$defs/string_list" }
+      }
+    },
+    "performance": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "workloads": { "type": "object", "additionalProperties": { "type": "string" } },
+        "thresholds": { "type": "object", "additionalProperties": { "type": "string" }, "description": "e.g. {\"http_req_duration_p95\": \"<300ms\"}" },
+        "max_vus": { "type": "integer", "minimum": 1 },
+        "max_duration": { "type": "string" },
+        "baselines_dir": { "type": "string" }
+      }
+    },
+    "safety": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Restrictive only. Production, destructive, and external-traffic testing always also need explicit per-run developer authorization.",
+      "properties": {
+        "forbid_hosts": { "$ref": "common.schema.json#/$defs/string_list" },
+        "forbid_paths": { "$ref": "common.schema.json#/$defs/string_list" },
+        "allow_load_testing": { "type": "boolean" },
+        "redact_patterns": { "$ref": "common.schema.json#/$defs/string_list" }
+      }
+    },
+    "parallel": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "max_agents": { "type": "integer", "minimum": 1, "maximum": 8 }
+      }
+    },
+    "artifacts": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "keep_runs": { "type": "integer", "minimum": 1 }
+      }
+    }
+  }
+}

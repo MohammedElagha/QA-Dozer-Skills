@@ -1,0 +1,189 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/MohammedElagha/QA-Dozer-Skills/schemas/result.schema.json",
+  "title": "QADozer Unified Skill Result",
+  "type": "object",
+  "required": ["schema_version", "run_id", "skill", "assignment_id", "status", "summary"],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": { "$ref": "common.schema.json#/$defs/schema_version" },
+    "run_id": { "$ref": "common.schema.json#/$defs/run_id" },
+    "skill": { "$ref": "common.schema.json#/$defs/skill" },
+    "assignment_id": { "$ref": "common.schema.json#/$defs/id" },
+    "status": { "$ref": "common.schema.json#/$defs/execution_status" },
+    "depth": { "$ref": "common.schema.json#/$defs/depth" },
+    "started_at": { "type": "string" },
+    "completed_at": { "type": "string" },
+    "code_version": { "type": "string" },
+    "summary": { "type": "string", "minLength": 3, "maxLength": 1200 },
+    "scope_reviewed": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "refs": { "$ref": "common.schema.json#/$defs/string_list" },
+        "expanded": { "type": "array", "items": { "$ref": "common.schema.json#/$defs/scope_ref" } }
+      }
+    },
+    "checks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["name", "status"],
+        "additionalProperties": false,
+        "properties": {
+          "name": { "type": "string" },
+          "status": { "type": "string", "enum": ["DONE", "SKIPPED", "BLOCKED", "NOT_APPLICABLE"] },
+          "notes": { "type": "string" }
+        }
+      }
+    },
+    "tests": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "name", "status"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "$ref": "common.schema.json#/$defs/id" },
+          "name": { "type": "string" },
+          "kind": { "type": "string", "description": "unit | integration | contract | e2e | security | benchmark | load | regression | other" },
+          "origin": { "type": "string", "enum": ["EXISTING", "TEMPORARY", "PERSISTENT_NEW"] },
+          "command": { "type": "string" },
+          "target": { "type": "string" },
+          "covers": { "$ref": "common.schema.json#/$defs/string_list", "description": "Files/symbols this test exercises; used by delta revalidation" },
+          "status": { "$ref": "common.schema.json#/$defs/test_status" },
+          "failure_class": { "$ref": "common.schema.json#/$defs/failure_class" },
+          "expected": { "type": "string" },
+          "actual": { "type": "string" },
+          "evidence": { "$ref": "common.schema.json#/$defs/string_list" }
+        }
+      }
+    },
+    "findings": { "type": "array", "items": { "$ref": "common.schema.json#/$defs/finding" } },
+    "measurements": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "metric", "value", "unit", "environment"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "$ref": "common.schema.json#/$defs/id" },
+          "metric": { "type": "string" },
+          "target": { "type": "string" },
+          "value": { "type": "number" },
+          "unit": { "type": "string" },
+          "samples": { "type": "integer", "minimum": 1 },
+          "baseline": { "type": "number" },
+          "baseline_ref": { "type": "string" },
+          "environment": { "type": "string" },
+          "lab_or_field": { "type": "string", "enum": ["LAB", "FIELD"] },
+          "evidence": { "$ref": "common.schema.json#/$defs/string_list" }
+        }
+      }
+    },
+    "evidence": { "type": "array", "items": { "$ref": "common.schema.json#/$defs/evidence" } },
+    "readiness": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["gate", "status"],
+        "additionalProperties": false,
+        "properties": {
+          "gate": { "type": "string", "enum": ["functional", "architecture", "security_safety"] },
+          "target": { "type": "string", "description": "Operation/component; omit for the whole assignment" },
+          "status": {
+            "type": "string",
+            "enum": ["PASSED", "PARTIALLY_PASSED", "FAILED", "BLOCKED", "NOT_REQUIRED", "COMPATIBLE", "MINOR_INCONSISTENCY", "SIGNIFICANT_VIOLATION", "BLOCKING_VIOLATION", "NOT_VERIFIED", "SAFE", "UNSAFE"]
+          },
+          "reason": { "type": "string" }
+        }
+      }
+    },
+    "blockers": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["what", "reason"],
+        "additionalProperties": false,
+        "properties": {
+          "what": { "type": "string" },
+          "reason": { "type": "string" },
+          "unblock": { "type": "string" }
+        }
+      }
+    },
+    "skipped": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["check", "reason"],
+        "additionalProperties": false,
+        "properties": { "check": { "type": "string" }, "reason": { "type": "string" } }
+      }
+    },
+    "scope_expansion_requests": { "type": "array", "items": { "$ref": "common.schema.json#/$defs/scope_ref" } },
+    "knowledge_candidates": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["type", "summary"],
+        "additionalProperties": false,
+        "properties": {
+          "type": { "type": "string", "enum": ["ARCHITECTURE", "CODING_PATTERN", "DEVELOPER_PREFERENCE", "GOTCHA", "RECURRING_ISSUE", "WATCHPOINT", "TESTING", "SECURITY", "PERFORMANCE", "VERIFIED_FIX"] },
+          "summary": { "type": "string" },
+          "paths": { "$ref": "common.schema.json#/$defs/string_list" },
+          "evidence": { "$ref": "common.schema.json#/$defs/string_list" }
+        }
+      }
+    },
+    "limitations": { "$ref": "common.schema.json#/$defs/string_list" },
+    "remediation": {
+      "description": "qadozer-responder only",
+      "type": "object",
+      "required": ["mode"],
+      "additionalProperties": false,
+      "properties": {
+        "mode": { "$ref": "common.schema.json#/$defs/remediation_mode" },
+        "cycle": { "type": "integer", "minimum": 1 },
+        "fixes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["finding_ids", "attempt", "files", "change_summary", "verification"],
+            "additionalProperties": false,
+            "properties": {
+              "finding_ids": { "type": "array", "minItems": 1, "items": { "type": "string" } },
+              "root_cause": { "type": "string" },
+              "attempt": { "type": "integer", "minimum": 1 },
+              "files": { "$ref": "common.schema.json#/$defs/string_list" },
+              "change_summary": { "type": "string" },
+              "verification": {
+                "type": "object",
+                "required": ["method", "status"],
+                "additionalProperties": false,
+                "properties": {
+                  "method": { "type": "string" },
+                  "status": { "$ref": "common.schema.json#/$defs/verification_status" },
+                  "evidence": { "$ref": "common.schema.json#/$defs/string_list" }
+                }
+              }
+            }
+          }
+        },
+        "approval_requests": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["finding_id", "reason"],
+            "additionalProperties": false,
+            "properties": { "finding_id": { "type": "string" }, "reason": { "type": "string" }, "proposed_change": { "type": "string" } }
+          }
+        },
+        "deferred": { "$ref": "common.schema.json#/$defs/string_list" },
+        "unresolved": { "$ref": "common.schema.json#/$defs/string_list" },
+        "regression": { "$ref": "common.schema.json#/$defs/string_list", "description": "Test ids rerun as regression (defined in tests[])" },
+        "rollback": { "type": "string", "description": "How to revert: files touched and the pre-fix state reference (e.g. git diff saved at path)" }
+      }
+    }
+  }
+}

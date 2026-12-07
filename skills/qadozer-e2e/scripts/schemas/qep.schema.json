@@ -1,0 +1,217 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/MohammedElagha/QA-Dozer-Skills/schemas/qep.schema.json",
+  "title": "QADozer Execution Plan (QEP)",
+  "type": "object",
+  "required": ["schema_version", "run_id", "objective", "scope", "assignments"],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": { "$ref": "common.schema.json#/$defs/schema_version" },
+    "run_id": { "$ref": "common.schema.json#/$defs/run_id" },
+    "created_at": { "type": "string" },
+    "revision": { "type": "integer", "minimum": 1, "description": "Incremented by delta analysis" },
+    "objective": { "type": "string", "minLength": 3 },
+    "base_ref": { "type": "string", "description": "git ref the change is compared against" },
+    "scope": {
+      "type": "object",
+      "required": ["type", "in"],
+      "additionalProperties": false,
+      "properties": {
+        "type": { "$ref": "common.schema.json#/$defs/scope_type" },
+        "authorized_by": { "type": "string", "description": "Required for PROJECT scope: quote of the explicit developer request" },
+        "in": { "type": "array", "items": { "$ref": "common.schema.json#/$defs/scope_ref" } },
+        "dependencies": { "type": "array", "items": { "$ref": "common.schema.json#/$defs/scope_ref" } },
+        "impacted": { "type": "array", "items": { "$ref": "common.schema.json#/$defs/scope_ref" } },
+        "out": { "type": "array", "items": { "$ref": "common.schema.json#/$defs/scope_ref" } }
+      }
+    },
+    "context": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "summary": { "type": "string", "maxLength": 2000 },
+        "policies": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["text", "origin"],
+            "additionalProperties": false,
+            "properties": {
+              "text": { "type": "string" },
+              "origin": { "type": "string", "enum": ["EXPLICIT_POLICY", "OBSERVED_PATTERN", "INFERRED_PREFERENCE"] },
+              "source": { "type": "string" }
+            }
+          }
+        },
+        "docs": { "$ref": "common.schema.json#/$defs/string_list" },
+        "knowledge": { "$ref": "common.schema.json#/$defs/string_list", "description": "Matching knowledge entry ids (from qdz.py kb match)" },
+        "reference_implementations": { "type": "array", "items": { "$ref": "common.schema.json#/$defs/scope_ref" } },
+        "existing_tests": { "$ref": "common.schema.json#/$defs/string_list" }
+      }
+    },
+    "impact": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["area", "effect"],
+        "additionalProperties": false,
+        "properties": {
+          "area": { "type": "string" },
+          "effect": { "type": "string" },
+          "refs": { "$ref": "common.schema.json#/$defs/string_list" }
+        }
+      }
+    },
+    "risk": {
+      "type": "object",
+      "required": ["level"],
+      "additionalProperties": false,
+      "properties": {
+        "level": { "type": "string", "enum": ["LOW", "MEDIUM", "HIGH", "CRITICAL"] },
+        "factors": { "$ref": "common.schema.json#/$defs/string_list" }
+      }
+    },
+    "suspected_issues": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["text", "route_to"],
+        "additionalProperties": false,
+        "properties": {
+          "text": { "type": "string" },
+          "route_to": { "$ref": "common.schema.json#/$defs/skill" },
+          "refs": { "$ref": "common.schema.json#/$defs/string_list" }
+        }
+      }
+    },
+    "acceptance_criteria": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "text", "source"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "$ref": "common.schema.json#/$defs/id" },
+          "text": { "type": "string" },
+          "source": { "type": "string", "description": "requirement doc, ticket, API contract, developer statement, or 'ASSUMED' (must be flagged)" }
+        }
+      }
+    },
+    "oracle": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "sources": { "$ref": "common.schema.json#/$defs/string_list" },
+        "ambiguities": { "$ref": "common.schema.json#/$defs/string_list" }
+      }
+    },
+    "environment": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "name": { "type": "string", "description": "local | ci | staging ... never production unless explicitly authorized for this run" },
+        "base_url": { "type": "string" },
+        "test_frameworks": { "$ref": "common.schema.json#/$defs/string_list" },
+        "tools": { "$ref": "common.schema.json#/$defs/string_list" },
+        "browser": { "type": "string" },
+        "accounts": { "$ref": "common.schema.json#/$defs/string_list", "description": "References only (env var names, fixture names). Never values." },
+        "services": { "$ref": "common.schema.json#/$defs/string_list" },
+        "baselines": { "$ref": "common.schema.json#/$defs/string_list" },
+        "blockers": { "$ref": "common.schema.json#/$defs/string_list" }
+      }
+    },
+    "permissions": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "test_persistence": { "$ref": "common.schema.json#/$defs/test_persistence" },
+        "network": { "type": "string", "enum": ["NONE", "LOCAL_ONLY", "AUTHORIZED_HOSTS"] },
+        "authorized_hosts": { "$ref": "common.schema.json#/$defs/string_list" },
+        "browser": { "type": "boolean" },
+        "production": { "type": "boolean", "description": "true only with explicit per-run developer authorization" },
+        "destructive": { "type": "boolean" },
+        "load_testing": { "type": "boolean" }
+      }
+    },
+    "assignments": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "skill", "action", "reason"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "$ref": "common.schema.json#/$defs/id" },
+          "skill": { "$ref": "common.schema.json#/$defs/skill" },
+          "action": { "type": "string", "enum": ["RUN", "SKIP"] },
+          "reason": { "type": "string", "minLength": 3 },
+          "depth": { "$ref": "common.schema.json#/$defs/depth" },
+          "mode": { "type": "string", "description": "Skill-specific mode, e.g. STATIC, DYNAMIC, BENCHMARK, LOAD, REVALIDATE" },
+          "targets": { "$ref": "common.schema.json#/$defs/string_list", "description": "Operations/components/journeys this assignment covers" },
+          "scope_refs": { "$ref": "common.schema.json#/$defs/string_list" },
+          "context_refs": { "$ref": "common.schema.json#/$defs/string_list" },
+          "focus": { "$ref": "common.schema.json#/$defs/string_list" },
+          "evidence_required": { "$ref": "common.schema.json#/$defs/string_list" },
+          "depends_on": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["assignment"],
+              "additionalProperties": false,
+              "properties": {
+                "assignment": { "$ref": "common.schema.json#/$defs/id" },
+                "gate": { "type": "string", "enum": ["functional", "architecture", "security_safety"] },
+                "targets": { "$ref": "common.schema.json#/$defs/string_list" }
+              }
+            }
+          },
+          "parallel_safe": { "type": "boolean", "description": "false if it shares mutable state, browser sessions, or measurement conditions" },
+          "budget": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "max_tool_calls": { "type": "integer", "minimum": 1 },
+              "max_minutes": { "type": "integer", "minimum": 1 },
+              "max_interactions": { "type": "integer", "minimum": 1 }
+            }
+          },
+          "safety": { "$ref": "common.schema.json#/$defs/string_list" },
+          "stop_when": { "$ref": "common.schema.json#/$defs/string_list" }
+        }
+      }
+    },
+    "remediation": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "mode": { "$ref": "common.schema.json#/$defs/remediation_mode" },
+        "selected": { "$ref": "common.schema.json#/$defs/string_list" },
+        "allowed_paths": { "$ref": "common.schema.json#/$defs/string_list" },
+        "protected_paths": { "$ref": "common.schema.json#/$defs/string_list" },
+        "approval_required_for": { "$ref": "common.schema.json#/$defs/string_list" },
+        "max_attempts_per_finding": { "type": "integer", "minimum": 1 },
+        "max_cycles": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "reporting": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "auto": { "type": "boolean" },
+        "intermediate_mode": { "$ref": "common.schema.json#/$defs/report_mode" },
+        "final_mode": { "$ref": "common.schema.json#/$defs/report_mode" },
+        "export_path": { "type": "string" },
+        "write_mode": { "$ref": "common.schema.json#/$defs/write_mode" },
+        "fail_on_severity": { "$ref": "common.schema.json#/$defs/severity" }
+      }
+    },
+    "knowledge": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "dir": { "type": "string" },
+        "capture": { "type": "string", "enum": ["OFF", "ASK", "AUTO"] }
+      }
+    },
+    "stop_conditions": { "$ref": "common.schema.json#/$defs/string_list" }
+  }
+}

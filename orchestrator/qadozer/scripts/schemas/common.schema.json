@@ -1,0 +1,119 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/MohammedElagha/QA-Dozer-Skills/schemas/common.schema.json",
+  "title": "QADozer shared definitions",
+  "$defs": {
+    "schema_version": { "type": "string", "const": "1.0" },
+    "id": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$" },
+    "run_id": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{2,63}$" },
+    "skill": {
+      "type": "string",
+      "enum": ["qadozer-analyzer", "qadozer-architecture", "qadozer-functional", "qadozer-security", "qadozer-performance", "qadozer-e2e", "qadozer-reporter", "qadozer-responder", "qadozer-docs"]
+    },
+    "depth": { "type": "string", "enum": ["SKIP", "QUICK", "FOCUSED", "DEEP"] },
+    "scope_type": { "type": "string", "enum": ["CHANGE", "FEATURE", "MODULE", "WORKFLOW", "PROJECT"] },
+    "scope_relation": { "type": "string", "enum": ["IN_SCOPE", "DEPENDENCY", "IMPACTED", "OUT_OF_SCOPE"] },
+    "severity": { "type": "string", "enum": ["CRITICAL", "HIGH", "MEDIUM", "LOW", "INFO"] },
+    "confidence": { "type": "string", "enum": ["HIGH", "MEDIUM", "LOW"] },
+    "finding_status": { "type": "string", "enum": ["CONFIRMED", "SUSPECTED", "POLICY_VIOLATION", "HARDENING", "FALSE_POSITIVE", "NOT_VERIFIED"] },
+    "remediation_status": {
+      "type": "string",
+      "enum": ["DETECTED", "VALIDATED", "AUTHORIZED", "FIX_APPLIED", "VERIFYING", "CLOSED", "DEFERRED", "DISMISSED", "BLOCKED", "FIX_FAILED", "UNRESOLVED"]
+    },
+    "verification_status": { "type": "string", "enum": ["NOT_APPLICABLE", "PENDING", "PASSED", "FAILED"] },
+    "execution_status": { "type": "string", "enum": ["COMPLETED", "PARTIAL", "BLOCKED", "SKIPPED", "FAILED"] },
+    "test_status": { "type": "string", "enum": ["PASSED", "FAILED", "ERROR", "SKIPPED", "BLOCKED", "NOT_RUN"] },
+    "failure_class": {
+      "type": "string",
+      "enum": ["CODE_DEFECT", "BUSINESS_LOGIC_VIOLATION", "REGRESSION", "TEST_DEFECT", "ENVIRONMENT_FAILURE", "DEPENDENCY_FAILURE", "REQUIREMENT_AMBIGUITY", "PRE_EXISTING_FAILURE", "FLAKY_TEST"]
+    },
+    "verdict": { "type": "string", "enum": ["PASS", "PASS_WITH_WARNINGS", "FAIL", "PARTIAL", "BLOCKED", "NOT_TESTED"] },
+    "remediation_mode": { "type": "string", "enum": ["REVIEW_ONLY", "SUGGEST_FIXES", "FIX_SELECTED", "SAFE_AUTO_FIX", "FULL_REMEDIATION"] },
+    "report_mode": { "type": "string", "enum": ["QUICK", "STANDARD", "DETAILED", "MACHINE_READABLE"] },
+    "write_mode": { "type": "string", "enum": ["CREATE", "UPDATE", "OVERWRITE", "APPEND", "VERSIONED"] },
+    "test_persistence": { "type": "string", "enum": ["REUSE_ONLY", "TEMPORARY_TESTS", "PERSISTENT_TESTS"] },
+    "string_list": { "type": "array", "items": { "type": "string" } },
+
+    "scope_ref": {
+      "description": "A file, glob, symbol, endpoint, or component reference, optionally with line range: path/to/file.py:10-42#symbol",
+      "type": "object",
+      "required": ["ref"],
+      "additionalProperties": false,
+      "properties": {
+        "ref": { "type": "string", "minLength": 1 },
+        "kind": { "type": "string", "enum": ["file", "glob", "symbol", "endpoint", "component", "journey", "table", "config", "dependency", "other"] },
+        "reason": { "type": "string" }
+      }
+    },
+
+    "evidence": {
+      "type": "object",
+      "required": ["id", "type", "ref"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "type": {
+          "type": "string",
+          "enum": ["file", "diff", "test_output", "command", "benchmark", "plan", "screenshot", "browser_trace", "network_trace", "log_excerpt", "monitoring", "knowledge", "report", "other"]
+        },
+        "ref": { "type": "string", "minLength": 1, "description": "Path (optionally :line-range), artifact path, or knowledge id. Never inline large or secret content." },
+        "summary": { "type": "string", "maxLength": 600 },
+        "collected_at": { "type": "string" },
+        "environment": { "type": "string" },
+        "code_version": { "type": "string", "description": "git commit or 'worktree' if uncommitted" },
+        "redacted": { "type": "boolean" }
+      }
+    },
+
+    "location": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "file": { "type": "string" },
+        "lines": { "type": "string", "pattern": "^[0-9]+(-[0-9]+)?$" },
+        "symbol": { "type": "string" },
+        "endpoint": { "type": "string" },
+        "ui": { "type": "string" }
+      }
+    },
+
+    "finding": {
+      "type": "object",
+      "required": ["id", "source_skills", "category", "title", "severity", "confidence", "status", "scope_relation"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string", "pattern": "^[A-Z][A-Z0-9]{1,4}-[0-9]{3,}$", "description": "Stable within a run, e.g. SEC-001. Prefix by source: ARC FUN SEC PRF E2E RSP" },
+        "fingerprint": { "type": "string", "description": "Deterministic equivalence key: category|file|symbol|root-cause-slug. Equal fingerprints are merged." },
+        "source_skills": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/skill" } },
+        "category": { "type": "string", "minLength": 1 },
+        "title": { "type": "string", "minLength": 3, "maxLength": 160 },
+        "severity": { "$ref": "#/$defs/severity" },
+        "confidence": { "$ref": "#/$defs/confidence" },
+        "status": { "$ref": "#/$defs/finding_status" },
+        "scope_relation": { "$ref": "#/$defs/scope_relation" },
+        "pre_existing": { "type": "boolean" },
+        "location": { "$ref": "#/$defs/location" },
+        "expected": { "type": "string" },
+        "actual": { "type": "string" },
+        "impact": { "type": "string" },
+        "evidence": { "$ref": "#/$defs/string_list", "description": "Evidence ids defined in the result's evidence[]" },
+        "root_cause": {
+          "type": "object",
+          "required": ["summary", "verified"],
+          "additionalProperties": false,
+          "properties": { "summary": { "type": "string" }, "verified": { "type": "boolean" } }
+        },
+        "recommendation": { "type": "string" },
+        "verification_method": { "type": "string" },
+        "fix_risk": { "type": "string", "enum": ["LOW", "MEDIUM", "HIGH"] },
+        "remediation_status": { "$ref": "#/$defs/remediation_status" },
+        "verification_status": { "$ref": "#/$defs/verification_status" },
+        "related": { "$ref": "#/$defs/string_list" },
+        "policy": { "type": "string", "description": "Violated explicit policy reference" },
+        "cwe": { "type": "string", "pattern": "^CWE-[0-9]+$" },
+        "merged_from": { "$ref": "#/$defs/string_list" },
+        "impacts": { "$ref": "#/$defs/string_list" }
+      }
+    }
+  }
+}
