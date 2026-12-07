@@ -19,6 +19,10 @@ engineering judgment, not on file shuffling:
   config       print effective configuration (defaults < .qadozer/config.json)
   status       compact run status
   clean        list/remove old run directories (never knowledge or exported reports)
+  exec         run a command and record exit code, output log and hash (mechanical evidence)
+  snapshot     keep a private pre-fix copy of files before the responder edits them
+  rollback     restore pre-fix snapshots (refuses if the file changed after the fix)
+  changes      compare the workspace with the run baseline: undeclared or unauthorized edits
 
 Exit codes: 0 ok, 1 validation/gate failure, 2 usage or environment error.
 """
@@ -36,7 +40,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-VERSION = "1.0.0"
+VERSION = "1.1.0"
 SCHEMA_VERSION = "1.0"
 HERE = Path(__file__).resolve().parent
 
@@ -70,7 +74,9 @@ DEFAULT_CONFIG = {
     "default_scope": "CHANGE",
     "enabled_skills": list(SKILLS),
     "reporting": {"auto": True, "intermediate_mode": "QUICK", "final_mode": "STANDARD",
-                  "export_path": None, "write_mode": "CREATE", "fail_on_severity": "MEDIUM"},
+                  "export_path": None, "write_mode": "CREATE", "fail_on_severity": "MEDIUM",
+                  "auto_reports": {"skill": False, "batch": True, "review": True, "remediation": True}},
+    "evidence": {"policy": "STANDARD"},
     "knowledge": {"capture": "ASK", "max_index_lines": 150, "history_keep": 30},
     "remediation": {"mode": "REVIEW_ONLY", "protected_paths": [".git/**", ".env", ".env.*"],
                     "approval_required_for": ["database-migration", "data-deletion", "authentication",
@@ -656,11 +662,15 @@ def _open(f) -> bool:
     return f.get("status") != "FALSE_POSITIVE" and f.get("remediation_status") not in CLOSED_REMEDIATION
 
 
-def consolidate_run(run_dir: Path, cfg: dict, extra_merges=None) -> dict:
+def consolidate_run(run_dir: Path, cfg: dict, extra_merges=None, root: Path | None = None, write: bool = True,
+                    exclude: str | None = None) -> dict:
     qep, results = load_run(run_dir)
+    results = [r for r in results if r["assignment_id"] != exclude]
+    root = root or run_dir.parents[2]
+    execs = load_execs(run_dir)
     merges_file = run_dir / "merges.json"
     merges = load_json(merges_file).get("merges", []) if merges_file.is_file() else []
-    if extra_merges:
+    if extra_merges and write:
         for m in extra_merges:
             ids = [x.strip() for x in m.split(",") if x.strip()]
             if len(ids) >= 2 and ids not in merges:
@@ -674,7 +684,8 @@ def consolidate_run(run_dir: Path, cfg: dict, extra_merges=None) -> dict:
     for r in results:
         aid = r["assignment_id"]
         for e in r.get("evidence", []):
-            evidence[f"{aid}/{e['id']}"] = e
+            prov, why = classify_evidence(e, root, execs)
+            evidence[f"{aid}/{e['id']}"] = dict(e, provenance=prov, **({"provenance_note": why} if why else {}))
         for f in r.get("findings", []):
             f = dict(f)
             f["evidence"] = [f"{aid}/{e}" for e in f.get("evidence", [])]
@@ -768,6 +779,13 @@ def consolidate_run(run_dir: Path, cfg: dict, extra_merges=None) -> dict:
             if la.get("file") and la.get("file") == lb.get("file") and _lines_overlap(la.get("lines"), lb.get("lines")):
                 possible.append([a["id"], b["id"]])
 
+    for t in tests.values():
+        provs = [evidence.get(e, {}).get("provenance") for e in t.get("evidence", [])]
+        t["evidence_level"] = ("MECHANICAL" if "MECHANICAL" in provs else "PRESENT" if "PRESENT" in provs
+                               else "AGENT_REPORTED")
+    ev_counts = {}
+    for e in evidence.values():
+        ev_counts[e["provenance"]] = ev_counts.get(e["provenance"], 0) + 1
     schedule = compute_schedule(qep, results)
     threshold = (qep or {}).get("reporting", {}).get("fail_on_severity") or cfg["reporting"]["fail_on_severity"]
     verdict, reasons = compute_verdict(schedule, flist, list(tests.values()), readiness, qep, threshold)
@@ -779,7 +797,8 @@ def consolidate_run(run_dir: Path, cfg: dict, extra_merges=None) -> dict:
         prev = load_json(prev_path)
         revision = prev.get("revision", 0) + 1
         changes = diff_consolidated(prev, flist, verdict)
-        atomic_write(run_dir / "consolidated.prev.json", prev_path.read_text(encoding="utf-8"))
+        if write:
+            atomic_write(run_dir / "consolidated.prev.json", prev_path.read_text(encoding="utf-8"))
 
     counts = {}
     for t in tests.values():
@@ -795,9 +814,11 @@ def consolidate_run(run_dir: Path, cfg: dict, extra_merges=None) -> dict:
         "tests": sorted(tests.values(), key=lambda t: t["id"]), "test_counts": counts,
         "measurements": measurements, "readiness": readiness, "blockers": blockers, "skipped": skipped,
         "limitations": limitations, "knowledge_candidates": knowledge, "remediation_attempts": attempts,
-        "remediation_cycles": len(cycles), "evidence": evidence, "changes": changes,
+        "remediation_cycles": len(cycles), "evidence": evidence, "evidence_counts": ev_counts, "changes": changes,
     }
     out = redact_obj(out, cfg["safety"].get("redact_patterns"))
+    if not write:
+        return out
     atomic_write(prev_path, dump(out))
     append_event(run_dir, {"event": "consolidated", "revision": revision, "verdict": verdict})
     return out
@@ -854,6 +875,8 @@ def compute_verdict(schedule, findings, tests, readiness, qep, threshold):
     if partial:
         return "PARTIAL", partial
     warn = [f"{f['id']} {f['severity']} {f['status']}: {f['title']}" for f in findings if _open(f)]
+    warn += [f"test {t['id']} PASSED per agent report only (no evidence artifact located)" for t in tests
+             if t["status"] == "PASSED" and t.get("evidence_level") == "AGENT_REPORTED"]
     warn += [f"architecture {x['status']}" for x in latest_ready.values()
              if x["status"] in ("MINOR_INCONSISTENCY", "SIGNIFICANT_VIOLATION")]
     amb = ((qep or {}).get("oracle") or {}).get("ambiguities") or []
@@ -960,8 +983,15 @@ def render(c: dict, mode: str) -> str:
         L.append("")
         L.append("## Tests")
         L.append(f"{tc}.")
+        lv = {}
+        for t in c["tests"]:
+            lv[t.get("evidence_level", "AGENT_REPORTED")] = lv.get(t.get("evidence_level", "AGENT_REPORTED"), 0) + 1
+        L.append("Evidence: " + ", ".join(f"{n} {k.lower().replace('_', '-')}" for k, n in sorted(lv.items()))
+                 + " (mechanical = recorded by `qdz exec`; present = artifact exists; agent-reported = not located).")
         for t in (c["tests"] if mode == "DETAILED" else failed):
             line = f"- `{t['id']}` {t['status']}"
+            if t.get("evidence_level") == "AGENT_REPORTED" and t["status"] == "PASSED":
+                line += " (agent-reported)"
             if t.get("failure_class"):
                 line += f" [{t['failure_class']}]"
             line += f": {t['name']}"
@@ -1065,6 +1095,7 @@ def build_queue(c: dict, qep: dict | None, cfg: dict, mode: str | None, selected
     rem = deep_merge(cfg["remediation"], (qep or {}).get("remediation", {}))
     mode = mode or rem.get("mode", "REVIEW_ONLY")
     selected = selected or rem.get("selected", []) or []
+    approved = set(rem.get("approved", []))
     protected = rem.get("protected_paths", [])
     allowed = rem.get("allowed_paths", [])
     approval_cats = [x.lower() for x in rem.get("approval_required_for", [])]
@@ -1104,12 +1135,17 @@ def build_queue(c: dict, qep: dict | None, cfg: dict, mode: str | None, selected
                 why.append("high fix risk")
             if f.get("needs_approval"):
                 why.append(f"approval requested: {f['needs_approval']}")
+            if why and f["id"] in approved:
+                why = [f"approved by developer ({'; '.join(why)})"]
+                approved_now = True
+            else:
+                approved_now = False
             if mode == "REVIEW_ONLY":
                 it["action"] = "REPORT_ONLY"
                 why.insert(0, "mode REVIEW_ONLY")
             elif mode == "SUGGEST_FIXES":
                 it["action"] = "SUGGEST"
-            elif why:
+            elif why and not approved_now:
                 it["action"] = "NEEDS_APPROVAL"
             elif mode == "FIX_SELECTED":
                 it["action"] = "FIX" if f["id"] in selected else "SUGGEST"
@@ -1305,6 +1341,480 @@ def detect_tools(root: Path) -> dict:
     return out
 
 
+# --------------------------------------------------------------------------- evidence provenance
+
+ARTIFACT_TYPES = {"file", "diff", "test_output", "command", "benchmark", "screenshot", "browser_trace",
+                  "network_trace", "log_excerpt", "report"}
+PROVENANCE_OK = {"MECHANICAL", "PRESENT"}
+
+
+def sha256_file(path: Path) -> str:
+    import hashlib
+    h = hashlib.sha256()
+    with open(path, "rb") as fh:
+        for chunk in iter(lambda: fh.read(65536), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def is_path_like(ref: str) -> bool:
+    if not ref or " " in ref.strip() or re.match(r"^[A-Za-z][A-Za-z0-9+.-]*://", ref) or ref.startswith("#"):
+        return False
+    return True
+
+
+def local_path(root: Path, ref: str):
+    """Return (resolved Path | None, problem | None) for a project-relative reference."""
+    p = ref_path(ref)
+    if not is_path_like(p):
+        return None, None
+    if os.path.isabs(p) or p.startswith("~") or ".." in Path(p).parts:
+        return None, "absolute or parent-relative path"
+    full = root / p
+    try:
+        resolved = full.resolve()
+    except (OSError, RuntimeError):
+        return None, "unresolvable path"
+    if resolved != root and root not in resolved.parents:
+        return None, "path resolves outside the workspace (symlink escape)"
+    return resolved, None
+
+
+def load_execs(run_dir: Path) -> dict:
+    out = {}
+    f = run_dir / "executions.jsonl"
+    if f.is_file():
+        for line in f.read_text(encoding="utf-8").splitlines():
+            try:
+                rec = json.loads(line)
+                out[rec["exec_id"]] = rec
+            except (ValueError, KeyError):
+                continue
+    return out
+
+
+def classify_evidence(e: dict, root: Path, execs: dict) -> tuple:
+    """MECHANICAL (qdz exec record + matching hash) | PRESENT (artifact exists, agent-reported) |
+    MISSING | INVALID | TAMPERED | UNCHECKED (non-local evidence such as knowledge ids or URLs)."""
+    if e.get("exec_id"):
+        rec = execs.get(e["exec_id"])
+        if not rec:
+            return "MISSING", f"unknown exec_id {e['exec_id']}"
+        log = root / rec["log"]
+        if not log.is_file():
+            return "MISSING", "execution log missing"
+        if sha256_file(log) != rec["sha256"]:
+            return "TAMPERED", "execution log changed after recording"
+        return "MECHANICAL", f"exit {rec['exit_code']}"
+    if e["type"] not in ARTIFACT_TYPES:
+        return "UNCHECKED", ""
+    path, problem = local_path(root, e["ref"])
+    if problem:
+        return "INVALID", problem
+    if path is None:
+        return "UNCHECKED", ""
+    if not path.exists():
+        return "MISSING", "referenced artifact does not exist"
+    m = re.search(r":(\d+)(?:-(\d+))?(?:#|$)", e["ref"])
+    if m and path.is_file():
+        end = int(m.group(2) or m.group(1))
+        with open(path, "rb") as fh:
+            n = sum(1 for _ in fh)
+        if end > n:
+            return "INVALID", f"line {end} beyond end of file ({n} lines)"
+    if e.get("sha256") and path.is_file() and sha256_file(path) != e["sha256"]:
+        return "TAMPERED", "artifact hash differs from the recorded sha256"
+    return "PRESENT", ""
+
+
+def check_evidence(r: dict, root: Path, run_dir: Path, policy: str) -> tuple:
+    errs, warns = [], []
+    execs = load_execs(run_dir)
+    status = {}
+    for e in r.get("evidence", []):
+        prov, why = classify_evidence(e, root, execs)
+        status[e["id"]] = prov
+        if prov in ("INVALID", "TAMPERED"):
+            errs.append(f"evidence {e['id']} ({e['ref']}): {prov} - {why}")
+        elif prov == "MISSING" and e.get("exec_id"):
+            errs.append(f"evidence {e['id']}: {why}")
+    for t in r.get("tests", []):
+        ids = t.get("evidence", [])
+        if t["status"] in ("PASSED", "FAILED", "ERROR") and ids and not any(status.get(i) in PROVENANCE_OK for i in ids):
+            msg = f"test {t['id']} {t['status']}: no evidence could be located (agent-reported only)"
+            (errs if policy == "STRICT" else warns).append(msg)
+        linked = [execs[ev["exec_id"]] for ev in r.get("evidence", []) if ev["id"] in ids and ev.get("exec_id") in execs]
+        if "exit_code" in t and linked and all(x["exit_code"] != t["exit_code"] for x in linked):
+            errs.append(f"test {t['id']}: exit_code {t['exit_code']} contradicts the recorded execution")
+        if t["status"] == "PASSED" and linked and len(linked) == 1 and linked[0]["exit_code"] != 0 and "exit_code" not in t:
+            warns.append(f"test {t['id']} PASSED but its recorded execution exited {linked[0]['exit_code']}")
+    for m in r.get("measurements", []):
+        if not any(status.get(i) in PROVENANCE_OK for i in m.get("evidence", [])):
+            msg = f"measurement {m['id']}: raw output could not be located"
+            (errs if policy == "STRICT" else warns).append(msg)
+    for fx in (r.get("remediation") or {}).get("fixes", []):
+        v = fx["verification"]
+        if v["status"] == "PASSED" and not any(status.get(i) in PROVENANCE_OK for i in v.get("evidence", [])):
+            msg = f"fix {fx['finding_ids']}: verification PASSED but its evidence could not be located"
+            (errs if policy == "STRICT" else warns).append(msg)
+    return errs, warns
+
+
+# --------------------------------------------------------------------------- scope enforcement (result validation, not a sandbox)
+
+
+def _scope_lists(qep: dict, aid: str) -> dict:
+    sc = qep.get("scope") or {}
+    a = next((x for x in qep.get("assignments", []) if x["id"] == aid), {})
+    ctx = qep.get("context") or {}
+    return {
+        "in": [x["ref"] for x in sc.get("in", [])] + a.get("scope_refs", []) + a.get("targets", []),
+        "authorized": [x["ref"] for x in sc.get("dependencies", []) + sc.get("impacted", [])]
+                      + a.get("context_refs", []) + [x["ref"] for x in ctx.get("reference_implementations", [])],
+        "dependencies": [x["ref"] for x in sc.get("dependencies", []) + sc.get("impacted", [])],
+        "out": [x["ref"] for x in sc.get("out", [])],
+        "project": sc.get("type") == "PROJECT",
+    }
+
+
+def _matches_any(path: str, refs: list) -> bool:
+    return any(path_matches(path, r) for r in refs if is_path_like(ref_path(r)))
+
+
+def result_paths(r: dict) -> list:
+    out = []
+    for f in r.get("findings", []):
+        if (f.get("location") or {}).get("file"):
+            out.append(("finding " + f["id"], f["location"]["file"]))
+    for ref in (r.get("scope_reviewed") or {}).get("refs", []):
+        out.append(("scope_reviewed", ref))
+    for x in (r.get("scope_reviewed") or {}).get("expanded", []):
+        out.append(("expanded", x["ref"]))
+    for t in r.get("tests", []):
+        out += [("test " + t["id"] + " covers", c) for c in t.get("covers", [])]
+    for e in r.get("evidence", []):
+        if e["type"] in ARTIFACT_TYPES:
+            out.append(("evidence " + e["id"], e["ref"]))
+    for w in r.get("files_written", []):
+        out.append(("files_written", w["path"]))
+    for fx in (r.get("remediation") or {}).get("fixes", []):
+        out += [("fix files", f) for f in fx["files"]]
+    return [(w, p) for w, p in out if is_path_like(ref_path(p))]
+
+
+def check_scope(r: dict, qep: dict | None, root: Path, cfg: dict) -> tuple:
+    errs, warns = [], []
+    for where, ref in result_paths(r):
+        _, problem = local_path(root, ref)
+        if problem:
+            errs.append(f"{where}: '{ref}' {problem}")
+    if not qep or errs:
+        return errs, warns
+    lists = _scope_lists(qep, r["assignment_id"])
+    if lists["project"]:
+        return errs, warns
+    kdir = cfg["knowledge_dir"].rstrip("/")
+    expanded = (r.get("scope_reviewed") or {}).get("expanded", [])
+    for x in expanded:
+        if not x.get("reason"):
+            errs.append(f"expanded '{x['ref']}' has no reason")
+        elif not _matches_any(ref_path(x["ref"]), lists["in"] + lists["authorized"]):
+            warns.append(f"scope expansion beyond the authorized dependencies (recorded): {x['ref']} - {x['reason']}")
+    exp_refs = [x["ref"] for x in expanded]
+    allowed = lists["in"] + lists["authorized"] + exp_refs
+
+    def inside(path):
+        path = ref_path(path)
+        return path.startswith(kdir + "/") or _matches_any(path, allowed)
+
+    for ref in (r.get("scope_reviewed") or {}).get("refs", []):
+        if not inside(ref):
+            errs.append(f"scope_reviewed '{ref}' is outside the scope contract: record it in scope_reviewed.expanded "
+                        "with a reason, or return a scope_expansion_request")
+    for f in r.get("findings", []):
+        file = (f.get("location") or {}).get("file")
+        if not file or f["scope_relation"] == "OUT_OF_SCOPE":
+            continue
+        if f["scope_relation"] == "IN_SCOPE" and not _matches_any(file, lists["in"] + exp_refs):
+            if _matches_any(file, lists["authorized"]):
+                warns.append(f"finding {f['id']}: '{file}' is an authorized dependency - scope_relation should be DEPENDENCY")
+            else:
+                errs.append(f"finding {f['id']}: claims IN_SCOPE but '{file}' is outside the scope contract")
+        elif f["scope_relation"] in ("DEPENDENCY", "IMPACTED") and not inside(file):
+            errs.append(f"finding {f['id']}: '{file}' is not an authorized dependency and was not recorded as an expansion")
+    for t in r.get("tests", []):
+        for c in t.get("covers", []):
+            if not inside(c):
+                warns.append(f"test {t['id']} covers '{c}' outside the scope contract (regression coverage?)")
+    persistence = (qep.get("permissions") or {}).get("test_persistence") or cfg["testing"]["persistence"]
+    for w in r.get("files_written", []):
+        if w["purpose"] == "APPLICATION_FIX" and r["skill"] != "qadozer-responder":
+            errs.append(f"files_written '{w['path']}': only qadozer-responder may modify application code")
+        if w["purpose"] in ("TEST", "FIXTURE") and persistence == "REUSE_ONLY" and not w["path"].startswith(kdir + "/"):
+            errs.append(f"files_written '{w['path']}': test persistence is REUSE_ONLY")
+    return errs, warns
+
+
+# --------------------------------------------------------------------------- remediation authorization
+
+MODE_RANK = {"REVIEW_ONLY": 0, "SUGGEST_FIXES": 1, "FIX_SELECTED": 2, "SAFE_AUTO_FIX": 2, "FULL_REMEDIATION": 3}
+FIX_MODES = {"FIX_SELECTED", "SAFE_AUTO_FIX", "FULL_REMEDIATION"}
+
+
+def authorized_remediation(qep: dict | None, cfg: dict) -> dict:
+    return deep_merge(cfg["remediation"], (qep or {}).get("remediation", {}))
+
+
+def check_mode_override(auth: dict, mode: str | None, selected: list) -> list:
+    """A requested mode may narrow, never widen, the authorized remediation contract."""
+    am = auth.get("mode", "REVIEW_ONLY")
+    mode = mode or am
+    allowed = {"REVIEW_ONLY": {"REVIEW_ONLY", "SUGGEST_FIXES"},
+               "SUGGEST_FIXES": {"REVIEW_ONLY", "SUGGEST_FIXES"},
+               "FIX_SELECTED": {"REVIEW_ONLY", "SUGGEST_FIXES", "FIX_SELECTED"},
+               "SAFE_AUTO_FIX": {"REVIEW_ONLY", "SUGGEST_FIXES", "SAFE_AUTO_FIX"},
+               "FULL_REMEDIATION": set(MODE_RANK)}[am]
+    errs = []
+    if mode not in allowed:
+        errs.append(f"mode {mode} exceeds the authorized remediation mode {am}; "
+                    "only the developer can widen it (QEP remediation.mode)")
+    elif mode == "FIX_SELECTED" and am == "FIX_SELECTED" and selected:
+        extra = sorted(set(selected) - set(auth.get("selected", [])))
+        if extra:
+            errs.append(f"findings {extra} are not in the authorized selection {auth.get('selected', [])}")
+    return errs
+
+
+def check_remediation(r: dict, qep: dict | None, cfg: dict, run_dir: Path, root: Path) -> list:
+    rem = r.get("remediation")
+    if not rem:
+        return []
+    auth = authorized_remediation(qep, cfg)
+    errs = check_mode_override(auth, rem["mode"], [])
+    if rem["mode"] not in FIX_MODES and rem.get("fixes"):
+        errs.append(f"mode {rem['mode']} does not allow applying fixes")
+    if rem.get("cycle", 1) > auth.get("max_cycles", 2):
+        errs.append(f"cycle {rem.get('cycle')} exceeds max_cycles {auth.get('max_cycles', 2)}")
+    if errs or not rem.get("fixes"):
+        return errs
+    fixed_ids = [fid for fx in rem["fixes"] for fid in fx["finding_ids"]]
+    errs += check_mode_override(auth, rem["mode"], fixed_ids)
+    if errs:
+        return errs
+    sel = fixed_ids if auth.get("mode") == "FULL_REMEDIATION" else auth.get("selected", [])
+    current = consolidate_run(run_dir, cfg, root=root, write=False, exclude=r["assignment_id"])
+    queue = build_queue(current, qep, cfg, rem["mode"], sel)
+    base = load_json(run_dir / "baseline.json") if (run_dir / "baseline.json").is_file() else {"dirty": {}}
+    snaps = load_json(run_dir / "rollback" / "manifest.json").get("files", {}) \
+        if (run_dir / "rollback" / "manifest.json").is_file() else {}
+    actions = {i["id"]: i for i in queue["items"]}
+    approved = set(auth.get("approved", []))
+    lists = _scope_lists(qep, r["assignment_id"]) if qep else None
+    for fx in rem["fixes"]:
+        for fid in fx["finding_ids"]:
+            it = actions.get(fid)
+            if not it or it["action"] != "FIX":
+                why = f"{it['action']}: {'; '.join(it['why'])}" if it else "not an open finding of this run"
+                errs.append(f"fix for {fid} is not authorized ({why})")
+            if fx["attempt"] > auth.get("max_attempts_per_finding", 2):
+                errs.append(f"fix for {fid}: attempt {fx['attempt']} exceeds max_attempts_per_finding")
+        all_approved = all(fid in approved for fid in fx["finding_ids"])
+        for f in fx["files"]:
+            if any(path_matches(f, pp) for pp in auth.get("protected_paths", [])) and not all_approved:
+                errs.append(f"fix modifies protected path '{f}' without approval")
+            if auth.get("allowed_paths") and not any(path_matches(f, ap) for ap in auth["allowed_paths"]) and not all_approved:
+                errs.append(f"fix modifies '{f}' outside allowed_paths")
+            if lists and not lists["project"] and not all_approved and \
+                    not _matches_any(f, lists["in"] + lists["dependencies"] + auth.get("allowed_paths", [])):
+                errs.append(f"fix modifies '{f}', which is outside the scope contract")
+            if ref_path(f) in base["dirty"] and ref_path(f) not in snaps:
+                errs.append(f"'{f}' had uncommitted developer changes; take `qdz snapshot` before editing it")
+    return errs
+
+
+# --------------------------------------------------------------------------- workspace baseline, change detection, rollback
+
+
+def git_dirty(root: Path, exclude: str) -> dict | None:
+    try:
+        out = subprocess.run(["git", "status", "--porcelain=v1", "-z", "-uall"], cwd=root, capture_output=True, timeout=60)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    if out.returncode != 0:
+        return None
+    tokens = out.stdout.decode("utf-8", "replace").split("\0")
+    files, i = {}, 0
+    while i < len(tokens):
+        tok = tokens[i]
+        i += 1
+        if len(tok) < 4:
+            continue
+        st, path = tok[:2], tok[3:]
+        if "R" in st or "C" in st:
+            i += 1
+        if path == exclude or path.startswith(exclude.rstrip("/") + "/"):
+            continue
+        full = root / path
+        files[path] = sha256_file(full) if full.is_file() else None
+    return files
+
+
+def git_head(root: Path) -> str | None:
+    try:
+        out = subprocess.run(["git", "rev-parse", "HEAD"], cwd=root, capture_output=True, text=True, timeout=30)
+        return out.stdout.strip() if out.returncode == 0 else None
+    except (OSError, subprocess.SubprocessError):
+        return None
+
+
+def private_write(path: Path, data: bytes) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, "wb") as fh:
+        fh.write(data)
+    os.chmod(path, 0o600)
+
+
+def declared_changes(run_dir: Path) -> dict:
+    """path -> list of (skill, purpose) declared by stored results and exported reports."""
+    _, results = load_run(run_dir)
+    out = {}
+    for r in results:
+        for w in r.get("files_written", []):
+            out.setdefault(ref_path(w["path"]), []).append((r["skill"], w["purpose"]))
+        for fx in (r.get("remediation") or {}).get("fixes", []):
+            for f in fx["files"]:
+                out.setdefault(ref_path(f), []).append((r["skill"], "APPLICATION_FIX"))
+    ev = run_dir / "events.jsonl"
+    if ev.is_file():
+        for line in ev.read_text(encoding="utf-8").splitlines():
+            try:
+                e = json.loads(line)
+            except ValueError:
+                continue
+            if e.get("event") == "report_exported":
+                out.setdefault(e["path"], []).append(("qadozer-reporter", "REPORT"))
+    return out
+
+
+def check_changes(run_dir: Path, root: Path, cfg: dict) -> dict:
+    base_f = run_dir / "baseline.json"
+    if not base_f.is_file():
+        raise QdzError("no baseline.json for this run (not a git workspace when the run started?)")
+    base = load_json(base_f)
+    current = git_dirty(root, cfg["knowledge_dir"])
+    if current is None:
+        raise QdzError("git status failed")
+    qep = load_json(run_dir / "qep.json") if (run_dir / "qep.json").is_file() else None
+    auth = authorized_remediation(qep, cfg)
+    declared = declared_changes(run_dir)
+    mf = run_dir / "rollback" / "manifest.json"
+    snapshots = load_json(mf).get("files", {}) if mf.is_file() else {}
+    items, errs, warns = [], [], []
+    for path in sorted(set(current) | set(base["dirty"])):
+        before, after = base["dirty"].get(path, "CLEAN"), current.get(path, "CLEAN")
+        if before == after:
+            continue
+        decl = declared.get(path, [])
+        kind = "MODIFIED_DEVELOPER_CHANGE" if before != "CLEAN" and after != "CLEAN" else \
+            "REVERTED_DEVELOPER_CHANGE" if before != "CLEAN" else "NEW_CHANGE"
+        item = {"path": path, "kind": kind, "declared_by": [f"{s}:{p}" for s, p in decl]}
+        if not decl:
+            item["problem"] = "undeclared modification"
+        elif any(p == "APPLICATION_FIX" and s != "qadozer-responder" for s, p in decl):
+            item["problem"] = "application change declared by a skill other than qadozer-responder"
+        elif any(p == "APPLICATION_FIX" for s, p in decl):
+            if any(path_matches(path, pp) for pp in auth.get("protected_paths", [])) and \
+                    not auth.get("approved"):
+                item["problem"] = "protected path modified"
+            elif kind == "REVERTED_DEVELOPER_CHANGE":
+                if path in snapshots:
+                    warns.append(f"{path}: the fix restored the committed version, undoing the developer's uncommitted "
+                                 "edit; the pre-fix copy is kept (qdz rollback)")
+                else:
+                    item["problem"] = "developer's uncommitted change was reverted without a snapshot"
+        if kind == "MODIFIED_DEVELOPER_CHANGE" and "problem" not in item:
+            warns.append(f"{path}: file with uncommitted developer changes was modified (declared) - review the diff")
+        if "problem" in item:
+            errs.append(f"{path}: {item['problem']} ({kind})")
+        items.append(item)
+    head = git_head(root)
+    if head and base.get("head") and head != base["head"]:
+        warns.append(f"HEAD moved during the run ({base['head'][:8]} -> {head[:8]}); QADozer never commits by itself")
+    try:
+        tracked = subprocess.run(["git", "ls-files", "--", f"{cfg['knowledge_dir'].rstrip('/')}/runs"], cwd=root,
+                                 capture_output=True, text=True, timeout=30).stdout.split()
+    except (OSError, subprocess.SubprocessError):
+        tracked = []
+    if tracked:
+        errs.append(f"{len(tracked)} runtime artifact(s) under {cfg['knowledge_dir']}/runs are tracked by git - untrack them")
+    return {"run_id": run_dir.name, "changes": items, "errors": errs, "warnings": warns,
+            "note": "Detection only: this compares the workspace with the run baseline; it is not a sandbox."}
+
+
+# --------------------------------------------------------------------------- automatic reporting triggers
+
+
+def _state(run_dir: Path) -> dict:
+    f = run_dir / "state.json"
+    return load_json(f) if f.is_file() else {"wave": [], "emitted": [], "batch": 0}
+
+
+def _save_state(run_dir: Path, st: dict) -> None:
+    atomic_write(run_dir / "state.json", dump(st))
+
+
+def auto_report(run_dir: Path, root: Path, cfg: dict, r: dict) -> list:
+    """Deterministic reporter invocation after skills, batches, reviews and remediation. Each trigger fires once."""
+    qep = load_json(run_dir / "qep.json") if (run_dir / "qep.json").is_file() else None
+    triggers = deep_merge(cfg["reporting"]["auto_reports"], ((qep or {}).get("reporting") or {}).get("auto_reports") or {})
+    if not cfg["reporting"].get("auto", True):
+        return []
+    st = _state(run_dir)
+    _, results = load_run(run_dir)
+    done = {x["assignment_id"] for x in results}
+    sched = compute_schedule(qep, results)
+    pending = [s for s in sched if s["state"] in ("READY", "READY_PARTIAL", "WAITING")]
+    msgs, fire = [], []
+    if st["wave"] and all(w in done for w in st["wave"]):
+        st["batch"] += 1
+        if triggers.get("batch"):
+            fire.append((f"batch:{st['batch']}", "QUICK", False))
+        st["wave"] = [s["id"] for s in sched if s["state"] in ("READY", "READY_PARTIAL")]
+    n_resp = sum(1 for x in results if x["skill"] == "qadozer-responder")
+    if triggers.get("skill"):
+        fire.append((f"skill:{r['assignment_id']}:{r.get('completed_at')}", cfg["reporting"].get("intermediate_mode", "QUICK"), False))
+    if r["skill"] == "qadozer-responder" and triggers.get("remediation"):
+        fire.append((f"remediation:{r['assignment_id']}:{r.get('completed_at')}", "STANDARD", False))
+    if qep and not pending and triggers.get("review"):
+        fire.append((f"review:r{qep.get('revision', 1)}:c{n_resp}:n{len(results)}", "STANDARD", True))
+    fire = [x for x in fire if x[0] not in st["emitted"]]
+    if fire:  # one report per stored result, however many triggers coincide
+        st["emitted"] += [k for k, _, _ in fire]
+        trig = "+".join(k.split(":")[0] for k, _, _ in fire)
+        mode = "STANDARD" if any(m == "STANDARD" for _, m, _ in fire) else cfg["reporting"].get("intermediate_mode", "QUICK")
+        final = any(f for _, _, f in fire)
+        c = consolidate_run(run_dir, cfg, root=root)
+        text = redact_text(render(c, mode), extra=cfg["safety"].get("redact_patterns"))[0]
+        out = run_dir / "reports" / f"report-r{c['revision']}.md"
+        atomic_write(out, text)
+        append_event(run_dir, {"event": "auto_report", "trigger": trig, "revision": c["revision"], "verdict": c["verdict"]})
+        line = f"[qadozer] auto-report ({trig}): {c['verdict']} -> {out.relative_to(root)}"
+        export = ((qep or {}).get("reporting") or {}).get("export_path") or cfg["reporting"].get("export_path")
+        if final and export:
+            exists = (root / export).exists()
+            try:
+                p = export_report(root, export, text, c["run_id"], "UPDATE" if exists else "CREATE")
+                append_event(run_dir, {"event": "report_exported", "path": str(p.relative_to(root)), "mode": mode,
+                                       "write_mode": "UPDATE" if exists else "CREATE"})
+                line += f"; exported {p.relative_to(root)}"
+            except QdzError as exc:
+                line += f"; export skipped: {exc}"
+        msgs.append(line)
+    _save_state(run_dir, st)
+    return msgs
+
+
 # --------------------------------------------------------------------------- commands
 
 
@@ -1320,8 +1830,14 @@ def cmd_new_run(a, root, cfg):
     gi = base / ".gitignore"
     if not gi.exists():
         atomic_write(gi, "# QADozer transient run state\nruns/\n")
+    os.chmod(runs_dir(root, cfg), 0o700)
+    os.chmod(d, 0o700)
+    dirty = git_dirty(root, cfg["knowledge_dir"])
+    if dirty is not None:
+        atomic_write(d / "baseline.json", dump({"head": git_head(root), "dirty": dirty, "taken_at": now_iso()}))
     append_event(d, {"event": "run_started", "objective": a.objective or ""})
-    print(dump({"run_id": rid, "run_dir": str(d.relative_to(root))}), end="")
+    print(dump({"run_id": rid, "run_dir": str(d.relative_to(root)),
+                "baseline": "git" if dirty is not None else "none (not a git workspace)"}), end="")
     return 0
 
 
@@ -1361,6 +1877,9 @@ def cmd_put_qep(a, root, cfg):
     q.setdefault("created_at", now_iso())
     atomic_write(target, dump(q))
     append_event(d, {"event": "analysis_completed", "revision": q["revision"]})
+    st = _state(d)
+    st["wave"] = [x["id"] for x in compute_schedule(q, load_run(d)[1]) if x["state"] in ("READY", "READY_PARTIAL")]
+    _save_state(d, st)
     print(f"stored qep revision {q['revision']} -> {target.relative_to(root)}")
     _print_ready(d)
     return 0
@@ -1403,6 +1922,13 @@ def cmd_put_result(a, root, cfg):
             raise QdzError(f"assignment {r['assignment_id']} is not in the QEP (use --allow-unplanned for revalidation results)")
         if asg and asg["skill"] != r["skill"]:
             raise QdzError(f"assignment {r['assignment_id']} belongs to {asg['skill']}, not {r['skill']}")
+    e1, w1 = check_scope(r, qep, root, cfg)
+    e2, w2 = check_evidence(r, root, d, ((qep or {}).get("evidence") or {}).get("policy") or cfg["evidence"]["policy"])
+    e3 = check_remediation(r, qep, cfg, d, root)
+    _print_issues(e1 + e2 + e3, w1 + w2, "result")
+    if e1 + e2 + e3:
+        append_event(d, {"event": "result_rejected", "assignment": r["assignment_id"], "errors": len(e1 + e2 + e3)})
+        return 1
     r.setdefault("completed_at", now_iso())
     target = d / "results" / f"{r['assignment_id']}.json"
     if target.exists():
@@ -1413,6 +1939,9 @@ def cmd_put_result(a, root, cfg):
         os.replace(target, d / "results" / "history" / f"{r['assignment_id']}.{n}.json")
     atomic_write(target, dump(r))
     append_event(d, {"event": "skill_completed", "assignment": r["assignment_id"], "skill": r["skill"], "status": r["status"]})
+    if r.get("remediation"):
+        record_post_fix(d, root, r)
+    reports = auto_report(d, root, cfg, r)
     if a.quiet:
         return 0
     fc = {}
@@ -1433,6 +1962,8 @@ def cmd_put_result(a, root, cfg):
         parts.append(f"{len(r['blockers'])} blocker(s)")
     print(" · ".join(parts))
     _print_ready(d)
+    for line in reports:
+        print(line)
     return 0
 
 
@@ -1446,7 +1977,7 @@ def cmd_schedule(a, root, cfg):
 
 def cmd_consolidate(a, root, cfg):
     d = resolve_run(root, cfg, a.run)
-    c = consolidate_run(d, cfg, a.merge)
+    c = consolidate_run(d, cfg, a.merge, root=root)
     if a.json:
         print(dump(c), end="")
     else:
@@ -1457,7 +1988,7 @@ def cmd_consolidate(a, root, cfg):
 
 def cmd_report(a, root, cfg):
     d = resolve_run(root, cfg, a.run)
-    c = consolidate_run(d, cfg) if (a.refresh or not (d / "consolidated.json").is_file()) else load_json(d / "consolidated.json")
+    c = consolidate_run(d, cfg, root=root) if (a.refresh or not (d / "consolidated.json").is_file()) else load_json(d / "consolidated.json")
     mode = a.mode or cfg["reporting"]["final_mode"]
     text = render(c, mode)
     text = redact_text(text, extra=cfg["safety"].get("redact_patterns"))[0]
@@ -1476,9 +2007,14 @@ def cmd_report(a, root, cfg):
 
 def cmd_queue(a, root, cfg):
     d = resolve_run(root, cfg, a.run)
-    c = consolidate_run(d, cfg)
+    c = consolidate_run(d, cfg, root=root)
     qep = load_json(d / "qep.json") if (d / "qep.json").is_file() else None
-    q = build_queue(c, qep, cfg, a.mode, [x.strip() for x in (a.select or "").split(",") if x.strip()])
+    sel = [x.strip() for x in (a.select or "").split(",") if x.strip()]
+    errs = check_mode_override(authorized_remediation(qep, cfg), a.mode, sel)
+    if errs:
+        _print_issues(errs, [], "queue")
+        return 1
+    q = build_queue(c, qep, cfg, a.mode, sel)
     print(dump(q), end="")
     return 0
 
@@ -1564,6 +2100,134 @@ def cmd_clean(a, root, cfg):
     return 0
 
 
+def record_post_fix(d: Path, root: Path, r: dict) -> None:
+    mf = d / "rollback" / "manifest.json"
+    if not mf.is_file():
+        return
+    man = load_json(mf)
+    for fx in r["remediation"].get("fixes", []):
+        for f in fx["files"]:
+            ent = man["files"].get(ref_path(f))
+            if ent is not None:
+                full = root / ref_path(f)
+                ent["post_fix_sha256"] = sha256_file(full) if full.is_file() else None
+                ent["finding_ids"] = sorted(set(ent.get("finding_ids", []) + fx["finding_ids"]))
+    private_write(mf, dump(man).encode("utf-8"))
+
+
+def cmd_exec(a, root, cfg):
+    d = resolve_run(root, cfg, a.run)
+    argv = a.argv[1:] if a.argv and a.argv[0] == "--" else a.argv
+    if not argv:
+        raise QdzError("usage: qdz exec --run R -- <command> [args...]")
+    n = sum(1 for _ in open(d / "executions.jsonl")) + 1 if (d / "executions.jsonl").is_file() else 1
+    xid = f"X{n:03d}-{secrets.token_hex(2)}"
+    start = _dt.datetime.now(_dt.timezone.utc)
+    try:
+        p = subprocess.run(argv, cwd=root, capture_output=True, timeout=a.timeout)
+        code, out = p.returncode, p.stdout + (b"\n--- stderr ---\n" + p.stderr if p.stderr else b"")
+    except subprocess.TimeoutExpired as exc:
+        code, out = 124, (exc.stdout or b"") + b"\n[qadozer] TIMEOUT"
+    except OSError as exc:
+        code, out = 127, f"[qadozer] could not start: {exc}".encode()
+    dur = int((_dt.datetime.now(_dt.timezone.utc) - start).total_seconds() * 1000)
+    text = redact_text(out.decode("utf-8", "replace"), extra=cfg["safety"].get("redact_patterns"))[0]
+    header = f"$ {' '.join(argv)}\n[qadozer] exec {xid} exit={code} duration_ms={dur}\n\n"
+    log = d / "artifacts" / f"exec-{xid}.log"
+    private_write(log, (header + text).encode("utf-8"))
+    rec = {"exec_id": xid, "argv": argv, "exit_code": code, "started_at": start.replace(microsecond=0).isoformat(),
+           "duration_ms": dur, "log": str(log.relative_to(root)), "sha256": sha256_file(log)}
+    append_jsonl(d / "executions.jsonl", rec)
+    tail = text.strip().splitlines()[-a.tail:] if a.tail else []
+    for line in tail:
+        print(line)
+    print(f"[qadozer] exec {xid} exit={code} duration_ms={dur} log={rec['log']}")
+    print(f'[qadozer] cite as evidence: {{"id": "...", "type": "test_output", "ref": "{rec["log"]}", "exec_id": "{xid}", "summary": "..."}}')
+    return 0
+
+
+def append_jsonl(path: Path, rec: dict) -> None:
+    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_APPEND, 0o600)
+    with os.fdopen(fd, "a", encoding="utf-8") as fh:
+        fh.write(json.dumps(rec, ensure_ascii=False) + "\n")
+
+
+def cmd_snapshot(a, root, cfg):
+    d = resolve_run(root, cfg, a.run)
+    mf = d / "rollback" / "manifest.json"
+    man = load_json(mf) if mf.is_file() else {"files": {}}
+    for f in a.files:
+        full, problem = local_path(root, f)
+        if problem or full is None:
+            raise QdzError(f"cannot snapshot '{f}': {problem or 'not a local path'}")
+        rel = str(full.relative_to(root))
+        if rel in man["files"]:
+            print(f"kept existing snapshot for {rel} (the first pre-fix copy is never overwritten)")
+            continue
+        ent = {"existed": full.is_file(), "taken_at": now_iso()}
+        if full.is_file():
+            data = full.read_bytes()
+            snap = d / "rollback" / "files" / (rel + ".orig")
+            private_write(snap, data)
+            ent.update({"snapshot": str(snap.relative_to(root)), "pre_fix_sha256": sha256_file(full),
+                        "mode": full.stat().st_mode & 0o777})
+        man["files"][rel] = ent
+        print(f"snapshot {rel}" + ("" if ent["existed"] else " (new file: rollback deletes it)"))
+    private_write(mf, dump(man).encode("utf-8"))
+    return 0
+
+
+def cmd_rollback(a, root, cfg):
+    d = resolve_run(root, cfg, a.run)
+    mf = d / "rollback" / "manifest.json"
+    if not mf.is_file():
+        raise QdzError("no rollback snapshots in this run")
+    man = load_json(mf)
+    targets = {k: v for k, v in man["files"].items()
+               if (not a.files or k in [ref_path(x) for x in a.files])
+               and (not a.finding or a.finding in v.get("finding_ids", []))}
+    if not targets:
+        raise QdzError("no snapshot matches")
+    rc = 0
+    for rel, ent in sorted(targets.items()):
+        full = root / rel
+        cur = sha256_file(full) if full.is_file() else None
+        if ent.get("post_fix_sha256", "unset") not in ("unset", cur) and not a.force:
+            print(f"refused {rel}: changed after the fix was recorded (use --force after reviewing)")
+            rc = 1
+            continue
+        action = "restore" if ent["existed"] else "delete (created by the fix)"
+        if not a.yes:
+            print(f"would {action} {rel}")
+            continue
+        if ent["existed"]:
+            data = (root / ent["snapshot"]).read_bytes()
+            atomic_write_bytes(full, data, ent.get("mode", 0o644))
+        elif full.is_file():
+            full.unlink()
+        append_event(d, {"event": "rolled_back", "path": rel})
+        print(f"{action}: {rel}")
+    if not a.yes:
+        print("dry run: pass --yes to apply")
+    return rc
+
+
+def atomic_write_bytes(path: Path, data: bytes, mode: int) -> None:
+    tmp = path.with_name(f".{path.name}.{os.getpid()}.{secrets.token_hex(3)}.tmp")
+    with open(tmp, "wb") as fh:
+        fh.write(data)
+    os.chmod(tmp, mode)
+    os.replace(tmp, path)
+
+
+def cmd_changes(a, root, cfg):
+    d = resolve_run(root, cfg, a.run)
+    out = check_changes(d, root, cfg)
+    append_event(d, {"event": "changes_checked", "errors": len(out["errors"])})
+    print(dump(out), end="")
+    return 1 if out["errors"] else 0
+
+
 def build_parser():
     p = argparse.ArgumentParser(prog="qdz.py", description="QADozer mechanical helper")
     p.add_argument("--root", help="workspace root (default: git toplevel or cwd)")
@@ -1601,6 +2265,15 @@ def build_parser():
     s = sub.add_parser("status"); s.add_argument("--run", default="latest"); s.set_defaults(fn=cmd_status)
     s = sub.add_parser("clean"); s.add_argument("--keep", type=int); s.add_argument("--yes", action="store_true")
     s.set_defaults(fn=cmd_clean)
+    s = sub.add_parser("exec"); s.add_argument("--run", default="latest"); s.add_argument("--timeout", type=int, default=900)
+    s.add_argument("--tail", type=int, default=15, help="print the last N output lines")
+    s.add_argument("argv", nargs=argparse.REMAINDER); s.set_defaults(fn=cmd_exec)
+    s = sub.add_parser("snapshot"); s.add_argument("--run", default="latest"); s.add_argument("files", nargs="+")
+    s.set_defaults(fn=cmd_snapshot)
+    s = sub.add_parser("rollback"); s.add_argument("--run", default="latest"); s.add_argument("--files", nargs="*")
+    s.add_argument("--finding"); s.add_argument("--yes", action="store_true"); s.add_argument("--force", action="store_true")
+    s.set_defaults(fn=cmd_rollback)
+    s = sub.add_parser("changes"); s.add_argument("--run", default="latest"); s.set_defaults(fn=cmd_changes)
     return p
 
 

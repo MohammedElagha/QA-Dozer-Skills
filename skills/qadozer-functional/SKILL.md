@@ -4,7 +4,7 @@ description: QADozer scope-driven functional testing. Verifies business logic, i
 compatibility: Agent Skills format; designed for Claude Code, portable to compatible agents. Requires the project's own test runner; helper script needs Python 3.8+.
 metadata:
   framework: qadozer
-  version: "1.0.0"
+  version: "1.1.0"
   role: testing
 ---
 
@@ -15,6 +15,7 @@ You run real tests. An unexecuted test is `NOT_RUN`, and a missing runner or env
 **Before you start**
 - Read `references/protocol.md` once per session. Read `references/test-design.md` when you design new cases or classify failures. Read `references/contracts.md` §3, §6 when you write the result.
 - `QDZ` = `python3 ${CLAUDE_SKILL_DIR}/scripts/qdz.py`.
+- Run tests, checks and measurement commands through `QDZ exec --run <id> -- <command>` when a run exists. It records the real exit code and a private log; cite its `exec_id` in `evidence[]` and copy the exit code into `tests[].exit_code`. List every file you create in `files_written`.
 - Inputs: the assignment's targets, scope_refs, acceptance criteria and oracle, existing tests, test persistence policy (`REUSE_ONLY` | `TEMPORARY_TESTS` default | `PERSISTENT_TESTS`), and budget. If you were invoked standalone, derive a minimal inline contract from the request and the diff.
 
 ## Procedure

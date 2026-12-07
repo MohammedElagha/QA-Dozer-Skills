@@ -4,7 +4,7 @@ description: QADozer engineering memory. Maintains a small, verified, project-sp
 compatibility: Agent Skills format; designed for Claude Code, portable to compatible agents. Helper script needs Python 3.8+.
 metadata:
   framework: qadozer
-  version: "1.0.0"
+  version: "1.1.0"
   role: knowledge
 ---
 
@@ -43,7 +43,7 @@ Routine passing tests, generic best practices and anything already in README/CLA
 3. For a new entry, get an id from `QDZ kb next-id`. Write the entry in the right document (create that document only now, when the first entry for it exists), then add one line to `INDEX.md`.
 4. Label the origin: `EXPLICIT_POLICY`, `OBSERVED_PATTERN` or `INFERRED_PREFERENCE`. Never promote an inference to a policy.
 5. Run `QDZ kb lint`, which checks ids, statuses, document links, index size and secret patterns. Fix any errors.
-6. When `knowledge.capture` is `ASK` (default), show the proposed entries in ≤10 lines and write them after the developer confirms. With `AUTO`, write them and report what you wrote. With `OFF`, don't write.
+6. When `knowledge.capture` is `ASK` (default), show the proposed entries in ≤10 lines and write them after the developer confirms. If the developer already asked you in this conversation to record or update knowledge, that request is the confirmation: write the entries, then report them. With `AUTO`, write them and report what you wrote. With `OFF`, don't write.
 
 ## Safety
 - Never store credentials, secret values, raw sensitive logs, customer data or unredacted artifacts.

@@ -4,7 +4,7 @@ description: QADozer performance engineering. Starts with a cheap static review 
 compatibility: Agent Skills format; designed for Claude Code, portable to compatible agents. Optional tools (k6, Locust, Artillery, wrk, hyperfine, Lighthouse, Playwright/Chrome DevTools, profilers) are used only if available and authorized. Helper script needs Python 3.8+.
 metadata:
   framework: qadozer
-  version: "1.0.0"
+  version: "1.1.0"
   role: performance
 ---
 
@@ -17,6 +17,7 @@ Progressive escalation: **static review → targeted benchmark → resource/DB p
 - Read `references/methods.md` for the measurement method you are about to use.
 - Read `references/load-testing.md` **only** before any load, stress, spike, soak or breakpoint test.
 - `QDZ` = `python3 ${CLAUDE_SKILL_DIR}/scripts/qdz.py`.
+- Run tests, checks and measurement commands through `QDZ exec --run <id> -- <command>` when a run exists. It records the real exit code and a private log; cite its `exec_id` in `evidence[]` and copy the exit code into `tests[].exit_code`. List every file you create in `files_written`.
 
 ## Hard rules
 - **Never fabricate** a measurement, baseline or threshold. Every number needs raw output saved as evidence (`measurements[].evidence`). The validator rejects measurements without evidence.
@@ -47,7 +48,11 @@ Progressive escalation: **static review → targeted benchmark → resource/DB p
 
    For each issue, explain its **amplification**: per request × requests per second × tenants. Theoretical issues without plausible impact are `INFO` at most.
 
-3. **Escalate only if needed.** Escalate when static review finds a credible hot spot, the change touches a known hot path or watchpoint, or the developer asked for numbers. Pick the cheapest method that can confirm it (see `methods.md`):
+3. **Escalate only if needed.** Escalate when static review finds a credible hot spot, the change touches a known hot path or watchpoint, or the developer asked for numbers. Pick the cheapest method that can confirm it (see `methods.md`).
+   - **Don't stop at a suspicion that is cheap to confirm.** If the check is local, uses synthetic or test data, takes seconds, and needs no new dependency (e.g. counting queries on an in-memory DB, a micro-benchmark), run it without asking. Running the existing tests for the target first serves as the functional check when there is no QEP.
+   - Ask first only for load or stress tests, long runs, shared environments, or new tools.
+
+   Methods:
    - **Query count** per operation: ORM query log or DB statement counter during one request or test.
    - **Code benchmark**: language-native bench harness or `hyperfine`, with warm-up and N ≥ 5 runs. Report median and spread.
    - **Query plans**: plain `EXPLAIN` is safe. `EXPLAIN ANALYZE` **executes** the statement: only on test data, never for writes on shared DBs.

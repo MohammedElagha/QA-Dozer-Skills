@@ -415,6 +415,7 @@ class TestVerdicts(Workspace):
 class TestRemediation(Workspace):
     def setup_findings(self, rid, rem):
         plan = qep(rid, [asg("A1", "qadozer-functional")], remediation=rem)
+        plan["scope"]["in"] += [{"ref": "src/**", "kind": "glob"}, {"ref": "db/**", "kind": "glob"}, {"ref": ".env", "kind": "file"}]
         self.new_run(rid, plan)
         self.put(rid, result(rid, "qadozer-functional", "A1", evidence=EV, findings=[
             finding("FUN-001", "qadozer-functional", severity="HIGH", fix_risk="LOW", location={"file": "src/a.py"}),
@@ -451,7 +452,7 @@ class TestRemediation(Workspace):
 
     def test_fix_verified_closes_and_attempts_bounded(self):  # scenario 9 + bounded loop
         rid = "run-r3"
-        self.setup_findings(rid, {"mode": "FULL_REMEDIATION", "max_attempts_per_finding": 2})
+        self.setup_findings(rid, {"mode": "FULL_REMEDIATION", "max_attempts_per_finding": 2, "approved": ["FUN-002"]})
         fix = lambda attempt, status, cycle: result(rid, "qadozer-responder", f"R{cycle}", evidence=EV, remediation={
             "mode": "FULL_REMEDIATION", "cycle": cycle, "fixes": [{
                 "finding_ids": ["FUN-002"], "attempt": attempt, "files": ["src/b.py"], "change_summary": "x",
@@ -481,11 +482,13 @@ class TestRemediation(Workspace):
         st = {s["id"]: s["state"] for s in c1["assignments"]}
         self.assertEqual(st["A5"], "BLOCKED")
         self.assertEqual(st["A4"], "SKIPPED")
-        run_cli(self.root, "put-result", str(EXAMPLE / "results" / "R1.json"), "--run", "qdz-example-coupon", "--allow-unplanned")
+        rc, _, err = run_cli(self.root, "put-result", str(EXAMPLE / "results" / "R1.json"), "--run", "qdz-example-coupon", "--allow-unplanned")
+        self.assertEqual(rc, 0, err)
+        auto = json.loads((self.root / ".qadozer/runs/qdz-example-coupon/consolidated.json").read_text())
+        self.assertIn("FUN-001 remediation_status: VALIDATED -> CLOSED", auto["changes"])  # automatic report after remediation
         c2 = self.consolidate("qdz-example-coupon")
         fun1 = next(f for f in c2["findings"] if f["id"] == "FUN-001")
         self.assertEqual(fun1["remediation_status"], "CLOSED")
-        self.assertIn("FUN-001 remediation_status: VALIDATED -> CLOSED", c2["changes"])
         self.assertEqual(c2["test_counts"].get("FAILED"), 1)  # T3 rerun passed; T4 still failing
 
 

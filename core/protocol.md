@@ -62,6 +62,7 @@ Every skill can run without the full workflow:
 1. If a QEP exists for the current task (`.qadozer/runs/<run>/qep.json` or provided inline), use it.
 2. Otherwise create a **minimal inline contract**: objective, scope type and refs (usually the git diff or the named feature), depth, oracle source, and permissions. Do not run the full analyzer for a small standalone request.
 3. Persist results to the registry only when more than one skill is involved or a report is requested. Otherwise answer inline using the same result shape.
+4. **Exception: any change to application code always uses a run**, however small the fix. Without a run there is no baseline, no snapshot and no authorization check, so there are no edits.
 
 ## Status vocabulary (do not mix these up)
 | Concept | Values |

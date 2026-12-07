@@ -4,7 +4,7 @@ description: QADozer rapid architecture and coding-pattern review. Checks a chan
 compatibility: Agent Skills format; designed for Claude Code, portable to compatible agents. Helper script needs Python 3.8+.
 metadata:
   framework: qadozer
-  version: "1.0.0"
+  version: "1.1.0"
   role: review
 ---
 

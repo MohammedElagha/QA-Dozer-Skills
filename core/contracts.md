@@ -14,9 +14,14 @@ The JSON Schemas are in `scripts/schemas/` (`qep`, `result`, `config`, and `comm
     results/<assignment_id>.json   # one file per assignment; reruns move the old file to results/history/
     events.jsonl        # append-only lifecycle events
     consolidated.json   # reporter input/output (previous: consolidated.prev.json)
-    reports/            # rendered reports
-    artifacts/, tmp/    # raw outputs, temporary tests (by convention)
+    reports/            # rendered reports (automatic and on demand)
+    artifacts/, tmp/    # raw outputs (exec logs are 0600), temporary tests, result drafts
+    executions.jsonl    # commands recorded by `qdz exec`: exit code, log path, sha256
+    baseline.json       # git HEAD + uncommitted files at run start (for `qdz changes`)
+    rollback/           # private pre-fix snapshots (0600 files, 0700 dir); never commit
 ```
+
+Run directories are created `0700` and ignored by git (`runs/`). Write result drafts to `runs/<id>/tmp/`, never into the project tree.
 
 Each assignment writes **only its own result file**, so parallel skills never conflict. Always write through `qdz.py put-result`. It validates the file, writes it atomically, records an event, and prints a quick summary plus the next runnable assignments.
 
@@ -30,6 +35,9 @@ Each assignment writes **only its own result file**, so parallel skills never co
 | Report | `qdz.py report --run <id> --mode QUICK\|STANDARD\|DETAILED\|MACHINE_READABLE [--out docs/reports/x.md --write-mode CREATE\|UPDATE\|OVERWRITE\|APPEND\|VERSIONED]` |
 | Remediation queue | `qdz.py queue --run <id> [--mode ...] [--select ids]` |
 | Revalidation | `qdz.py delta --run <id> [--changed files...]` (defaults to the git diff) |
+| Run a test/check with recorded evidence | `qdz.py exec --run <id> -- <command> [args]` → prints `exec_id`, real exit code and log path |
+| Pre-fix copy (responder) | `qdz.py snapshot --run <id> <files>`; undo with `qdz.py rollback --run <id> [--finding ID] --yes` |
+| Workspace check | `qdz.py changes --run <id>`: files changed since the run started that no result declared, or that broke the remediation contract |
 
 ## 2. QEP (QADozer Execution Plan), written by the analyzer
 
@@ -48,7 +56,7 @@ Each assignment has `{id, skill, action: RUN|SKIP, reason, depth, mode?, targets
 ## 3. Unified skill result, written by every skill
 
 Required: `schema_version`, `run_id`, `skill`, `assignment_id`, `status`, `summary` (at most 1200 chars).
-Optional: `depth`, `scope_reviewed{refs, expanded[{ref,reason}]}`, `checks[]`, `tests[]`, `findings[]`, `measurements[]`, `evidence[]`, `readiness[]`, `blockers[]`, `skipped[]`, `scope_expansion_requests[]`, `knowledge_candidates[]`, `limitations[]`, and `remediation{}` (responder only).
+Optional: `depth`, `scope_reviewed{refs, expanded[{ref,reason}]}`, `checks[]`, `tests[]` (add `exit_code` when known), `findings[]`, `measurements[]`, `evidence[]`, `readiness[]`, `blockers[]`, `skipped[]`, `scope_expansion_requests[]`, `knowledge_candidates[]`, `limitations[]`, `files_written[{path, purpose: TEST|FIXTURE|ARTIFACT|REPORT|KNOWLEDGE|APPLICATION_FIX, kept}]` (every workspace file you created or changed), and `remediation{}` (responder only).
 
 Standalone run without a registry: use the same fields inline in your answer, or create a run if a report is wanted. The `run_id` may be any slug, and `assignment_id` defaults to the skill name.
 
@@ -60,6 +68,13 @@ Standalone run without a registry: use the same fields inline in your answer, or
 - `BLOCKED` needs blockers.
 - No secret-looking values may appear anywhere.
 
+**Checks `put-result` runs against the run (a result that fails them is rejected, exit 1):**
+- **Scope.** Every path must be project-relative and resolve inside the workspace (no `..`, absolute paths or symlink escapes). With a non-`PROJECT` QEP: `IN_SCOPE` findings must sit in `scope.in` (or the assignment's targets); `DEPENDENCY`/`IMPACTED` findings in the declared dependencies, `context_refs`, or a recorded `scope_reviewed.expanded` entry with a reason; `scope_reviewed.refs` likewise. `OUT_OF_SCOPE` findings may point anywhere inside the workspace.
+- **Writes.** Only the responder may declare `APPLICATION_FIX`; `REUSE_ONLY` forbids new tests.
+- **Evidence.** Referenced local artifacts must exist and cited lines must exist; an `exec_id` must match a `qdz exec` record whose log is unchanged, and a test's `exit_code` must agree with it.
+- **Remediation.** See §4a.
+
+These checks validate what a result *claims* and what changed on disk. They are not a sandbox, and passing them does not prove an agent behaved truthfully.
 ## 4. Finding
 
 ```json
@@ -85,10 +100,19 @@ Standalone run without a registry: use the same fields inline in your answer, or
 - **Remediation lifecycle**: `DETECTED` → `VALIDATED` → `AUTHORIZED` → `FIX_APPLIED` → `VERIFYING` → `CLOSED`. Side states are `DEFERRED`, `DISMISSED`, `BLOCKED`, `FIX_FAILED` and `UNRESOLVED`. Only the responder sets `FIX_APPLIED`, `VERIFYING`, `CLOSED` and `FIX_FAILED`, and consolidation derives them from its `fixes[].verification`.
 - **Fingerprints**: set `fingerprint` only when you can name the equivalence key. Equal fingerprints are merged at consolidation, keeping every original ID (`merged_from`), source skill, evidence item and distinct impact. Same-location findings without a fingerprint are listed as `possible_duplicates` for the reporter to judge. They are never auto-merged.
 
+## 4a. Remediation authorization
+
+- The authorized contract is `config.remediation` merged with `qep.remediation` (`mode`, `selected`, `approved`, `allowed_paths`, `protected_paths`, limits). Only the developer widens it.
+- `queue --mode/--select` and a responder result's `remediation.mode` may **narrow** it (e.g. FULL → SUGGEST) but never widen it; widening is rejected.
+- Each fix is re-checked at `put-result`: its findings must be `FIX` in the queue (approval items need their id in `remediation.approved`); **every** file in `fixes[].files` must be inside the scope contract and `allowed_paths`, outside `protected_paths` unless approved; attempts and cycles must be within limits; files with uncommitted developer edits at run start need a `qdz snapshot` first.
+- `qdz changes` then compares the workspace with `baseline.json` and flags undeclared edits, reverted developer changes, protected paths and tracked runtime artifacts.
+
 ## 5. Evidence
 
-`{id, type, ref, summary?, collected_at?, environment?, code_version?, redacted?}`, where `type` is one of `file`, `diff`, `test_output`, `command`, `benchmark`, `plan`, `screenshot`, `browser_trace`, `network_trace`, `log_excerpt`, `monitoring`, `knowledge`, `report`, `other`.
+`{id, type, ref, summary?, exec_id?, sha256?, collected_at?, environment?, code_version?, redacted?}`, where `type` is one of `file`, `diff`, `test_output`, `command`, `benchmark`, `plan`, `screenshot`, `browser_trace`, `network_trace`, `log_excerpt`, `monitoring`, `knowledge`, `report`, `other`.
 
+- **Prefer `qdz exec`** for every test, check or measurement command: it runs the command, stores the redacted output privately and records the real exit code. Cite the printed `exec_id`. A command string in `tests[].command` alone is only a claim.
+- Provenance is assigned at consolidation, never by the agent: `MECHANICAL` (exec record, hash matches), `PRESENT` (artifact exists, agent-reported), `MISSING`, `INVALID`, `TAMPERED`, `UNCHECKED` (URLs, knowledge ids). Reports show it per test. A run whose passes are all agent-reported can be at best `PASS_WITH_WARNINGS`. Set `evidence.policy: STRICT` in config to reject passes whose evidence can't be located.
 - Put large outputs in `runs/<id>/artifacts/` and reference them. Put a one-line `summary` in the result (e.g. "12 passed in 0.41s").
 - Redact before storing anything: `qdz.py redact file > artifacts/x.txt`.
 - Never truncate evidence in a way that changes its meaning.
@@ -115,8 +139,21 @@ Report readiness per `target` (operation, endpoint or journey) where it matters.
    - a RUN assignment did not complete
    - a test is `BLOCKED`, `NOT_RUN` or `ERROR`
    - readiness is `PARTIALLY_PASSED` or `BLOCKED`
-4. **`PASS_WITH_WARNINGS`**: open findings remain (suspected, hardening, low severity, pre-existing), there is an architecture inconsistency, or an oracle ambiguity exists.
+4. **`PASS_WITH_WARNINGS`**: open findings remain (suspected, hardening, low severity, pre-existing), there is an architecture inconsistency, an oracle ambiguity exists, or a passed test has only agent-reported evidence.
 5. **`PASS`**: none of the above.
+
+## 7a. Automatic reports
+
+`put-result` always prints a one-line summary. It also renders a reporter report into `runs/<id>/reports/` when a trigger fires (`reporting.auto_reports` in config or QEP):
+
+| Trigger | Default | Fires when |
+|---|---|---|
+| `skill` | off | any result is stored |
+| `batch` | on | every assignment of the current runnable wave has a result |
+| `review` | on | no assignment is READY or WAITING any more; also exports to `reporting.export_path` if set |
+| `remediation` | on | a responder result is stored |
+
+Each trigger fires once, and coinciding triggers produce **one** report. No agent call is needed; invoke `qadozer-reporter` only for judgment (merges, explanations) or a custom export.
 
 ## 8. Hand-off packet (orchestrator → skill or subagent)
 

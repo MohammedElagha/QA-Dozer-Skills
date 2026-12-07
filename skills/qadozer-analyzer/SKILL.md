@@ -4,7 +4,7 @@ description: QADozer planning intelligence. Decides what to test, why, how deepl
 compatibility: Agent Skills format; designed for Claude Code, portable to compatible agents. Helper script needs Python 3.8+ and git (optional).
 metadata:
   framework: qadozer
-  version: "1.0.0"
+  version: "1.1.0"
   role: planning
 ---
 

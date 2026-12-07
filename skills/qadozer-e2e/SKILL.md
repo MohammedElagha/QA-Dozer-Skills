@@ -4,7 +4,7 @@ description: QADozer real-user end-to-end testing. Drives the actual application
 compatibility: Agent Skills format; designed for Claude Code, portable to compatible agents. Needs a real browser automation capability (browser MCP server or an installed Playwright/Cypress/Selenium) and a running application; otherwise results are BLOCKED. Helper script needs Python 3.8+.
 metadata:
   framework: qadozer
-  version: "1.0.0"
+  version: "1.1.0"
   role: e2e
 ---
 
@@ -17,6 +17,7 @@ Test the journey **through the interface**. API calls are allowed only for autho
 - Read `references/browser-tooling.md` to choose a driver.
 - Read `references/journeys.md` when selecting realistic-behavior scenarios.
 - `QDZ` = `python3 ${CLAUDE_SKILL_DIR}/scripts/qdz.py`.
+- Run tests, checks and measurement commands through `QDZ exec --run <id> -- <command>` when a run exists. It records the real exit code and a private log; cite its `exec_id` in `evidence[]` and copy the exit code into `tests[].exit_code`. List every file you create in `files_written`.
 
 ## Inputs
 - From the assignment or contract: the journeys and targets, base URL, entry points, roles, test account **references** (env var names), expected outcomes, authorized operations, safety restrictions and interaction budget.

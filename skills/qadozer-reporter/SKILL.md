@@ -4,7 +4,7 @@ description: QADozer evidence-based reporting. Consolidates QADozer skill result
 compatibility: Agent Skills format; designed for Claude Code, portable to compatible agents. Requires Python 3.8+ for the bundled helper.
 metadata:
   framework: qadozer
-  version: "1.0.0"
+  version: "1.1.0"
   role: reporting
 ---
 
@@ -32,7 +32,7 @@ You work only from structured results and evidence references. You do **not** re
 3. **Judge the possible duplicates.** For each pair, merge only when the evidence shows the **same root cause and location**: `QDZ consolidate --run <id> --merge A,B`. Similar titles alone are never enough. Different impacts of one root cause stay listed under `impacts`.
 
 4. **Render**: `QDZ report --run <id> --mode <mode>`.
-   - Intermediate updates use `QUICK`. A one-line summary is already printed automatically by `put-result`, so don't add a separate report per test.
+   - Intermediate updates use `QUICK`. `put-result` already prints a one-line summary and renders automatic reports after batches, review completion and remediation (contracts §7a), so don't add a separate report per test or re-render one that was just generated.
    - Final reports use `STANDARD`.
    - Use `DETAILED` on request or for audits.
    - Use `MACHINE_READABLE` (JSON) for CI or for responder and docs consumption.
@@ -55,6 +55,7 @@ You work only from structured results and evidence references. You do **not** re
 
 ## Verdict rules (enforced by the script; don't override silently)
 - Verdicts are **scope-specific**. Never state that the application is secure or bug-free.
+- Report evidence strength as the script shows it (mechanical, present, agent-reported). Never describe an agent-reported pass as verified.
 - Unexecuted tests are never counted as passed. `BLOCKED` and `NOT_RUN` lead to a `PARTIAL` verdict, or `BLOCKED` if nothing ran.
 - If you believe the computed verdict is wrong, e.g. a severity misjudged by a skill, say so explicitly and explain why. Don't edit the numbers.
 

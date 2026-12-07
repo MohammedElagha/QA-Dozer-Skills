@@ -55,6 +55,7 @@
           "failure_class": { "$ref": "common.schema.json#/$defs/failure_class" },
           "expected": { "type": "string" },
           "actual": { "type": "string" },
+          "exit_code": { "type": "integer", "description": "Actual exit code of the command that produced this status" },
           "evidence": { "$ref": "common.schema.json#/$defs/string_list" }
         }
       }
@@ -137,6 +138,20 @@
       }
     },
     "limitations": { "$ref": "common.schema.json#/$defs/string_list" },
+    "files_written": {
+      "description": "Every file this assignment created or modified in the workspace (tests, fixtures, reports, fixes)",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["path", "purpose"],
+        "additionalProperties": false,
+        "properties": {
+          "path": { "type": "string" },
+          "purpose": { "type": "string", "enum": ["TEST", "FIXTURE", "ARTIFACT", "REPORT", "KNOWLEDGE", "APPLICATION_FIX"] },
+          "kept": { "type": "boolean", "description": "false = removed again before the result was stored" }
+        }
+      }
+    },
     "remediation": {
       "description": "qadozer-responder only",
       "type": "object",

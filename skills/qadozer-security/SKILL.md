@@ -4,7 +4,7 @@ description: QADozer scope-driven security review, verification and audit. Diffe
 compatibility: Agent Skills format; designed for Claude Code, portable to compatible agents. Optional tools (semgrep, gitleaks, osv-scanner, trivy, native audits) are used only if already available. Helper script needs Python 3.8+.
 metadata:
   framework: qadozer
-  version: "1.0.0"
+  version: "1.1.0"
   role: security
 ---
 
@@ -18,6 +18,7 @@ The default scope is **CHANGE** and the default depth is **QUICK**. Go deeper on
 - Load `references/ai-agent-security.md` only if the target software includes LLM, agent or MCP features.
 - Load `references/tools.md` only when choosing a scanner.
 - `QDZ` = `python3 ${CLAUDE_SKILL_DIR}/scripts/qdz.py`.
+- Run tests, checks and measurement commands through `QDZ exec --run <id> -- <command>` when a run exists. It records the real exit code and a private log; cite its `exec_id` in `evidence[]` and copy the exit code into `tests[].exit_code`. List every file you create in `files_written`.
 
 ## Non-negotiables
 - **Never print secret values.** Report them as `file:line` plus type plus `[REDACTED]`. Pipe excerpts through `QDZ redact`. Don't open whole secret-bearing files (`.env`, key stores). Grep for patterns or names with `-l` / `-n`, and cut the values out.

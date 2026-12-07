@@ -20,7 +20,18 @@
         "final_mode": { "$ref": "common.schema.json#/$defs/report_mode" },
         "export_path": { "type": "string" },
         "write_mode": { "$ref": "common.schema.json#/$defs/write_mode" },
-        "fail_on_severity": { "$ref": "common.schema.json#/$defs/severity" }
+        "fail_on_severity": { "$ref": "common.schema.json#/$defs/severity" },
+        "auto_reports": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "When qadozer-reporter output is generated automatically (each trigger fires once)",
+          "properties": {
+            "skill": { "type": "boolean" },
+            "batch": { "type": "boolean" },
+            "review": { "type": "boolean" },
+            "remediation": { "type": "boolean" }
+          }
+        }
       }
     },
     "knowledge": {
@@ -82,6 +93,13 @@
         "forbid_paths": { "$ref": "common.schema.json#/$defs/string_list" },
         "allow_load_testing": { "type": "boolean" },
         "redact_patterns": { "$ref": "common.schema.json#/$defs/string_list" }
+      }
+    },
+    "evidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "policy": { "type": "string", "enum": ["STANDARD", "STRICT"], "description": "STANDARD warns, STRICT rejects results whose passes cannot be located" }
       }
     },
     "parallel": {

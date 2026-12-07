@@ -189,7 +189,8 @@
         "protected_paths": { "$ref": "common.schema.json#/$defs/string_list" },
         "approval_required_for": { "$ref": "common.schema.json#/$defs/string_list" },
         "max_attempts_per_finding": { "type": "integer", "minimum": 1 },
-        "max_cycles": { "type": "integer", "minimum": 1 }
+        "max_cycles": { "type": "integer", "minimum": 1 },
+        "approved": { "$ref": "common.schema.json#/$defs/string_list", "description": "Finding ids the developer explicitly approved (protected paths, approval categories)" }
       }
     },
     "reporting": {
@@ -201,7 +202,18 @@
         "final_mode": { "$ref": "common.schema.json#/$defs/report_mode" },
         "export_path": { "type": "string" },
         "write_mode": { "$ref": "common.schema.json#/$defs/write_mode" },
-        "fail_on_severity": { "$ref": "common.schema.json#/$defs/severity" }
+        "fail_on_severity": { "$ref": "common.schema.json#/$defs/severity" },
+        "auto_reports": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "When qadozer-reporter output is generated automatically (each trigger fires once)",
+          "properties": {
+            "skill": { "type": "boolean" },
+            "batch": { "type": "boolean" },
+            "review": { "type": "boolean" },
+            "remediation": { "type": "boolean" }
+          }
+        }
       }
     },
     "knowledge": {
