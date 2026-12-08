@@ -2,6 +2,25 @@
 
 All notable changes to this project are documented here. The project uses [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+Cross-platform compatibility: one skill tree for Claude Code, OpenAI Codex and Cursor. Skills, contracts, schemas, safety controls and execution paths are unchanged.
+
+### Added
+- `install.sh --agent claude|codex|cursor` chooses the project or personal skills directory: `.claude/skills`, `.agents/skills` (Codex) or `.cursor/skills` (Cursor), each also under `~`. Works with `--project`, `--user`, `--skills`, `--uninstall`, `--list` and `--dry-run`.
+- `install.sh --update` refreshes only QADozer-managed skills already at the target and installs nothing new.
+- Installer tests for each agent target and for `--update`, plus a check that shared SKILL.md files have no mandatory Claude-only paths.
+- Codex and Cursor sections and a verification-status table in [docs/platforms.md](docs/platforms.md).
+
+### Changed
+- SKILL.md files define the helper as `<skill-dir>/scripts/qdz.py`. `${CLAUDE_SKILL_DIR}` is used only when the agent substitutes it.
+- The orchestrator loads sibling skills through the agent's native skill mechanism, or by reading their SKILL.md (installed copy or plugin layout).
+- Parallel dispatch uses the agent's native subagents when it has them, and runs sequentially otherwise. Claude-specific wording was removed from `compatibility` fields.
+
+### Verification
+- Claude Code 2.1.339: installer tests, a live headless smoke test of copy-installed skills, and `claude plugin validate .`.
+- Codex and Cursor: installer tests only. **Live behavior is unverified** (Codex CLI not available; `cursor-agent` not logged in).
+
 ## [1.2.0] - 2026-12-08
 
 Efficiency and context release. The nine skills, contracts (schema 1.0; new fields are optional), security controls and the knowledge system are unchanged in purpose; small tasks no longer pay for the full workflow. Measured results are in [docs/benchmarks.md](docs/benchmarks.md).

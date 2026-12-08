@@ -1,7 +1,7 @@
 ---
 name: qadozer
 description: QADozer entry point. Routes a review, test or fix request to a FAST, STANDARD or FULL path and dispatches to the qadozer-* skills (scope, functional, security, performance, E2E, architecture, reports, guarded fixes, knowledge). Use for "use QADozer to review my changes", "run QADozer", "QADozer review and fix safe issues", "full QADozer audit".
-compatibility: Agent Skills format; designed for Claude Code (uses subagents for parallel work when available), portable to agents that support Agent Skills with sequential execution. Requires the qadozer-* skills installed alongside; helper script needs Python 3.8+.
+compatibility: Agent Skills format; works with Claude Code, OpenAI Codex and Cursor; uses the agent's subagents for parallel work when available, otherwise runs sequentially. Requires the qadozer-* skills installed alongside; helper script needs Python 3.8+.
 metadata:
   framework: qadozer
   version: "1.2.0"
@@ -14,7 +14,9 @@ Spend effort on the developer's software, not on QADozer. Each verification step
 
 **You never edit application code yourself.** Any authorized fix ("fix …") goes through **qadozer-responder** inside a run (snapshot, `exec` verification, `put-result`, `changes`), even a one-line revert.
 
-`QDZ` = `python3 ${CLAUDE_SKILL_DIR}/scripts/qdz.py`
+`QDZ` = `python3 <skill-dir>/scripts/qdz.py`, where `<skill-dir>` is this skill's directory: `${CLAUDE_SKILL_DIR}` if your agent substituted it, otherwise the absolute path of the folder containing this SKILL.md
+
+To load a `qadozer-*` skill, use the agent's native skill mechanism when it has one. Otherwise read its SKILL.md directly: installed copies sit beside this skill (`<skill-dir>/../qadozer-<name>/`), and in the Claude Code plugin they are in `<skill-dir>/../../skills/qadozer-<name>/`.
 
 ## 1. Route (one tool call)
 Run `QDZ route; git diff` (for committed work add `--base <ref>` and diff against it; for a named target that is not a diff, read that target instead). `route` writes nothing. It prints a FAST, STANDARD or FULL suggestion derived from the change, the related tests, and matching knowledge entries. If it lists entries, read only those sections before your first test command.
@@ -31,7 +33,7 @@ State the path and the reason in one line. Escalate if evidence shows more risk.
 
 ## 2. FAST path
 Work inline. There is no run, registry, subagent, report file or reference read. Use at most **one more tool call** before you answer:
-- In a single Bash call, read only what the diff needs: callers, plus the requirement, policy or CLAUDE.md rule the change touches.
+- In a single shell call, read only what the diff needs: callers, plus the requirement, policy or project-instruction (CLAUDE.md, AGENTS.md) rule the change touches.
 - When the change alters behavior, run the related tests that `route` listed in that same call. Run nothing for copy, comment or docs changes.
 
 Check:

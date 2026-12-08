@@ -1,7 +1,7 @@
 ---
 name: qadozer-architecture
 description: QADozer architecture and coding-pattern review - checks a change against the project's own layering, file placement, dependency direction, naming, data-access and API patterns and reusable components, and reports violations, duplication and overengineering with evidence. Use for "architecture review", "does this follow our patterns", "is this in the right place". Never modifies code.
-compatibility: Agent Skills format; designed for Claude Code, portable to compatible agents. Helper script needs Python 3.8+.
+compatibility: Agent Skills format; works with Claude Code, OpenAI Codex, Cursor and other compatible agents. Helper script needs Python 3.8+.
 metadata:
   framework: qadozer
   version: "1.2.0"
@@ -14,7 +14,7 @@ Default depth is **QUICK**. Judge the change against **this project's** conventi
 
 **Before you start**
 - Read `references/protocol.md` once per session, unless a QADozer `protocol.md` is already in this conversation (every skill's copy is identical). Read `references/contracts.md` §3–4 only if `QDZ template result` and the put-result errors leave a question.
-- `QDZ` = `python3 ${CLAUDE_SKILL_DIR}/scripts/qdz.py`.
+- `QDZ` = `python3 <skill-dir>/scripts/qdz.py`, where `<skill-dir>` is this skill's directory: `${CLAUDE_SKILL_DIR}` if your agent substituted it, otherwise the absolute path of the folder containing this SKILL.md.
 - Inputs come from the QEP assignment: `scope_refs`, `context_refs` (reference implementations), policies and matched knowledge. If you were invoked standalone, the scope is the current diff or the named files, plus a minimal inline contract (see the protocol).
 
 ## Procedure (QUICK: aim for 8 tool calls or fewer)

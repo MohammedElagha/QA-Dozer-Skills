@@ -6,20 +6,22 @@ QADozer separates the following layers:
 - **platform-specific packaging**: the Claude Code plugin and marketplace manifests
 - **platform features used opportunistically**: subagents and browser tools
 
+One canonical skill tree serves every platform; the installer only chooses the destination directory.
+
 ## Compatibility matrix
 
-| Capability | Claude Code | Other Agent Skills–compatible agents | Agents without Agent Skills support |
+| Capability | Claude Code | OpenAI Codex / Cursor / other Agent Skills–compatible agents | Agents without Agent Skills support |
 |---|---|---|---|
-| Skill format (SKILL.md, portable frontmatter only) | **Native.** Verified with `claude plugin validate` and a real plugin install | **Native format.** Frontmatter follows the agentskills.io spec. Individual agents are **untested** | Manual: paste or point the agent at a SKILL.md |
-| Installation | **Native.** Plugin marketplace, or `install.sh --project` / `--user` (tested) | **Adapter.** `install.sh --dest <agent skills dir>` (copy mechanics tested; agent loading untested) | Manual |
+| Skill format (SKILL.md, portable frontmatter only) | **Native.** Verified with `claude plugin validate` and a real plugin install | **Native format.** Frontmatter follows the agentskills.io spec. Codex and Cursor: **unverified live** (see below) | Manual: paste or point the agent at a SKILL.md |
+| Installation | **Native.** Plugin marketplace, or `install.sh --project` / `--user` (tested) | `install.sh --agent codex\|cursor --project\|--user`, or `--dest <dir>` for others (copy mechanics tested; agent loading untested) | Manual |
 | Automatic skill selection from description | Native | Depends on the agent | Manual |
-| Explicit invocation | `/qadozer:<skill>` (plugin) or `/<skill>` (installed copy) | The agent's own mechanism | Manual |
-| `${CLAUDE_SKILL_DIR}` path substitution in instructions | Native | **Limited.** Not substituted; SKILL.md says to use the skill's own `scripts/` path instead | Same |
+| Explicit invocation | `/qadozer:<skill>` (plugin) or `/<skill>` (installed copy) | Codex: `$qadozer` or `/skills`; Cursor: `/qadozer`; otherwise the agent's own mechanism. Natural-language requests work where the agent selects skills by description | Manual |
+| `${CLAUDE_SKILL_DIR}` path substitution in instructions | Native | Not needed. Instructions define `<skill-dir>` as the folder containing SKILL.md and use `${CLAUDE_SKILL_DIR}` only when the agent substitutes it | Same |
 | Helper `qdz.py` (registry, reports, validation) | Native (needs Python 3.8+) | Native wherever the agent can run Python 3.8+ | Can be run by a human |
-| Parallel execution via subagents | Supported (Agent tool, used only for independent non-trivial assignments) | **Limited.** Sequential fallback, same plan and results | Sequential |
+| Parallel execution via subagents | Supported (Agent tool, used only for independent non-trivial assignments) | Native subagents if the agent offers them; otherwise sequential, same plan and results | Sequential |
 | Lifecycle hooks | Not used (no skill-level events exist); orchestration-level dispatch instead | Same | Same |
 | Real browser E2E | Supported when a browser capability exists: Playwright MCP, Chrome DevTools MCP, Claude in Chrome, or an installed Playwright, Cypress or Selenium. **Verified live** with `@playwright/mcp` 0.0.86 driving headless Chrome | Same, if the agent has an equivalent tool | Otherwise results are `BLOCKED` |
-| Live behavioral evaluation | 13 of 15 scenarios live (8 and 11 only unit-tested), plus a 27-session benchmark (see [validation.md](validation.md), [benchmarks.md](benchmarks.md)) | **Not performed.** `cursor-agent` was present but not logged in, and no other compatible agent was available | Not performed |
+| Live behavioral evaluation | 13 of 15 scenarios live (8 and 11 only unit-tested), plus a 27-session benchmark (see [validation.md](validation.md), [benchmarks.md](benchmarks.md)) | **Not performed.** `cursor-agent` 2026.01.23 was present but not logged in; the Codex CLI was not installed | Not performed |
 | Python for the helper | **Verified** on 3.8.20, 3.10.12, 3.13.13 and 3.14.7 (full test suite); CI runs 3.8 and 3.13 | Same helper | Same |
 
 "Untested" means the format follows the open specification but no run on that agent has been performed here. File an issue with your results to help fill in the matrix.
@@ -96,6 +98,38 @@ Project-level `.claude/settings.json` allow rules apply only after you accept th
 
 The `*/skills/qadozer-*/` part matches any directory named like a QADozer skill, including one inside an untrusted repository you open. For the strictest setup, replace `*` with your absolute install path (`~/.claude/skills`, the plugin cache, or your project's `.claude/skills`).
 
+## OpenAI Codex (unverified live)
+
+Codex reads skills from `.agents/skills` in every directory from the working directory up to the repository root, and from `~/.agents/skills` ([Codex docs](https://developers.openai.com/codex/skills)).
+
+```bash
+QA-Dozer-Skills/scripts/install.sh --agent codex --project /path/to/repo   # → .agents/skills/
+QA-Dozer-Skills/scripts/install.sh --agent codex --user                    # → ~/.agents/skills/
+QA-Dozer-Skills/scripts/install.sh --agent codex --project /path/to/repo --update      # refresh
+QA-Dozer-Skills/scripts/install.sh --agent codex --project /path/to/repo --uninstall
+```
+
+Invoke with `$qadozer` (or pick it from `/skills`), or ask in natural language. Restart Codex if a newly installed skill does not appear.
+
+## Cursor (unverified live)
+
+Cursor reads skills from `.cursor/skills` and `.agents/skills` in the project and from `~/.cursor/skills` and `~/.agents/skills` ([Cursor docs](https://cursor.com/docs/skills)). It also loads `.claude/skills`, so an existing Claude Code install is picked up; don't install the same skills into two of these folders.
+
+```bash
+QA-Dozer-Skills/scripts/install.sh --agent cursor --project /path/to/project   # → .cursor/skills/
+QA-Dozer-Skills/scripts/install.sh --agent cursor --user                       # → ~/.cursor/skills/
+```
+
+Invoke with `/qadozer` in the Agent chat, or ask in natural language. Skills are copied, not symlinked, because Cursor doesn't follow symlinked skill folders. For Cloud Agents, use the project install (user-level skills are not synced).
+
+## Verification status
+
+| Platform | Installer (automated tests) | Live session |
+|---|---|---|
+| Claude Code 2.1.339 | Tested (`--agent claude`, project/user/update/uninstall/selective/dry-run) | **Verified**: copy-installed skills loaded in a headless session, and the orchestrator resolved and ran `qdz.py tools` from its own skill directory. `claude plugin validate .` passes |
+| OpenAI Codex | Tested (`--agent codex`) | **Unverified**: CLI not available in the test environment |
+| Cursor | Tested (`--agent cursor`) | **Unverified**: `cursor-agent` not logged in |
+
 ## Other agents
 
 Install into the directory your agent reads skills from:
@@ -104,4 +138,4 @@ Install into the directory your agent reads skills from:
 scripts/install.sh --dest /path/to/agent/skills
 ```
 
-Every skill is self-contained: its protocol, contracts, schemas and helper are vendored inside it. If your agent doesn't substitute `${CLAUDE_SKILL_DIR}`, the skill instructions tell it to use `scripts/qdz.py` relative to the skill directory.
+Every skill is self-contained: its protocol, contracts, schemas and helper are vendored inside it. If your agent doesn't substitute `${CLAUDE_SKILL_DIR}`, the instructions resolve the helper from the folder containing SKILL.md (`<skill-dir>/scripts/qdz.py`), and the orchestrator loads sibling skills from `<skill-dir>/../qadozer-<name>/`.

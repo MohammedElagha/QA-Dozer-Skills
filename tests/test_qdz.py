@@ -717,6 +717,39 @@ class TestInstaller(unittest.TestCase):
         r = self.sh("--user", "--list")
         self.assertIn("qadozer-analyzer", r.stdout)
 
+    def test_agent_targets(self):
+        proj = self.tmp / "proj"
+        proj.mkdir()
+        for agent, sub in (("claude", ".claude"), ("codex", ".agents"), ("cursor", ".cursor")):
+            r = self.sh("--agent", agent, "--project", str(proj), "--skills", "security")
+            self.assertEqual(r.returncode, 0, r.stderr)
+            self.assertTrue((proj / sub / "skills/qadozer-security/SKILL.md").exists(), agent)
+            r = self.sh("--agent", agent, "--user", "--skills", "reporter", "--dry-run")
+            self.assertIn(str(self.tmp / "home" / sub / "skills"), r.stdout)
+            self.assertFalse((self.tmp / "home" / sub).exists())
+        r = self.sh("--agent", "vim", "--user")
+        self.assertEqual(r.returncode, 2)
+
+    def test_update_only_refreshes_managed_skills(self):
+        proj = self.tmp / "proj"
+        proj.mkdir()
+        self.sh("--agent", "codex", "--project", str(proj), "--skills", "security")
+        skill = proj / ".agents/skills/qadozer-security"
+        (skill / "stale.txt").write_text("x")
+        r = self.sh("--agent", "codex", "--project", str(proj), "--update")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("0 installed, 1 updated", r.stdout)
+        self.assertFalse((skill / "stale.txt").exists())
+        self.assertFalse((proj / ".agents/skills/qadozer").exists())
+        r = self.sh("--agent", "codex", "--project", str(proj), "--uninstall")
+        self.assertIn("uninstalled 1", r.stdout)
+
+    def test_shared_instructions_have_no_mandatory_claude_paths(self):
+        for md in [REPO / "orchestrator/qadozer/SKILL.md", *sorted((REPO / "skills").glob("*/SKILL.md"))]:
+            text = md.read_text()
+            self.assertNotIn("`python3 ${CLAUDE_SKILL_DIR}", text, md)
+            self.assertIn("<skill-dir>", text, md)
+
     def test_unknown_skill_rejected(self):
         r = self.sh("--dest", str(self.tmp / "x"), "--skills", "nonsense")
         self.assertEqual(r.returncode, 2)

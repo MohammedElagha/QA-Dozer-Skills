@@ -1,7 +1,7 @@
 ---
 name: qadozer-functional
 description: QADozer functional testing - verifies business logic, inputs and outputs, API contracts, state changes and error handling by executing tests with the project's own framework (reusing existing tests first), and emits a functional readiness gate. Use for "test this change/endpoint/feature", "verify the bug fix", "does this business rule work". Never fixes application code.
-compatibility: Agent Skills format; designed for Claude Code, portable to compatible agents. Requires the project's own test runner; helper script needs Python 3.8+.
+compatibility: Agent Skills format; works with Claude Code, OpenAI Codex, Cursor and other compatible agents. Requires the project's own test runner; helper script needs Python 3.8+.
 metadata:
   framework: qadozer
   version: "1.2.0"
@@ -14,7 +14,7 @@ You run real tests. An unexecuted test is `NOT_RUN`, and a missing runner or env
 
 **Before you start**
 - Read `references/protocol.md` once per session, unless a QADozer `protocol.md` is already in this conversation (every skill's copy is identical). Read `references/test-design.md` when you design new cases or classify failures. Read `references/contracts.md` §3, §6 only if `QDZ template result` and the put-result errors leave a question.
-- `QDZ` = `python3 ${CLAUDE_SKILL_DIR}/scripts/qdz.py`.
+- `QDZ` = `python3 <skill-dir>/scripts/qdz.py`, where `<skill-dir>` is this skill's directory: `${CLAUDE_SKILL_DIR}` if your agent substituted it, otherwise the absolute path of the folder containing this SKILL.md.
 - Run tests, checks and measurement commands through `QDZ exec --run <id> -- <command>` when a run exists. It records the real exit code and a private log; cite its `exec_id` in `evidence[]` and copy the exit code into `tests[].exit_code`. List every file you create in `files_written`.
 - Inputs: the assignment's targets, scope_refs, acceptance criteria and oracle, existing tests, test persistence policy (`REUSE_ONLY` | `TEMPORARY_TESTS` default | `PERSISTENT_TESTS`), and budget. If you were invoked standalone, derive a minimal inline contract from the request and the diff.
 

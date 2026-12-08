@@ -52,7 +52,7 @@ Read this together with `protocol.md`. Every step below is carried out by the na
 ### 2. Execute assignments in dependency order
 1. Run `QDZ schedule --run <id>` once. It gives each assignment a state: READY, READY_PARTIAL, WAITING, BLOCKED or DONE. After that, follow the "next:" lines that `put-result` prints.
 2. Run every `READY` assignment. Run `READY_PARTIAL` ones only for their `allowed_targets`.
-   - **Parallel** (Claude Code subagents, when available and `parallel.enabled`): dispatch the `parallel_safe` READY assignments together, up to `parallel.max_agents`.
+   - **Parallel** (native subagents, when the agent offers them and `parallel.enabled`): dispatch the `parallel_safe` READY assignments together, up to `parallel.max_agents`.
      - Send each one only the hand-off packet (contracts §8, `dispatch.md`), never this conversation.
      - Use subagents only for non-trivial work (more than a few tool calls). Run trivial assignments inline.
    - **Sequential:** run assignments inline, one at a time, in schedule order. This is always correct, and it's the fallback on agents without subagents.

@@ -1,7 +1,7 @@
 ---
 name: qadozer-reporter
 description: QADozer evidence-based reporting - consolidates skill results, deduplicates findings, computes a scope-specific verdict and quality gates, tracks remediation deltas, and renders QUICK/STANDARD/DETAILED/MACHINE_READABLE reports with safe Markdown export. Use for "generate a QADozer report", "summarize the review", "export the report to docs/reports/x.md". Never re-reads source or reruns tests.
-compatibility: Agent Skills format; designed for Claude Code, portable to compatible agents. Requires Python 3.8+ for the bundled helper.
+compatibility: Agent Skills format; works with Claude Code, OpenAI Codex, Cursor and other compatible agents. Requires Python 3.8+ for the bundled helper.
 metadata:
   framework: qadozer
   version: "1.2.0"
@@ -14,7 +14,7 @@ You work only from structured results and evidence references. You do **not** re
 
 **Before you start**
 - Read `references/protocol.md` once per session, unless a QADozer `protocol.md` is already in this conversation (every skill's copy is identical). Read `references/contracts.md` §4, §7 for dedup and verdict rules.
-- `QDZ` = `python3 ${CLAUDE_SKILL_DIR}/scripts/qdz.py`. The script does the mechanical work, and you add the judgment.
+- `QDZ` = `python3 <skill-dir>/scripts/qdz.py`, where `<skill-dir>` is this skill's directory: `${CLAUDE_SKILL_DIR}` if your agent substituted it, otherwise the absolute path of the folder containing this SKILL.md. The script does the mechanical work, and you add the judgment.
 
 ## Procedure
 

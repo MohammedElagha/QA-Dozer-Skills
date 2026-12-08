@@ -1,6 +1,6 @@
-# Parallel dispatch (Claude Code subagents)
+# Parallel dispatch (agent subagents)
 
-Use the platform's subagent mechanism (in Claude Code, the Agent/Task tool with a general-purpose agent) **only** when all of these hold:
+Use the platform's native subagent mechanism (Claude Code: the Agent/Task tool with a general-purpose agent; Codex or Cursor: their subagent feature, if enabled) **only** when all of these hold:
 - two or more READY assignments are `parallel_safe` and independent
 - each needs more than a few tool calls
 - `parallel.enabled` is not `false` in the config

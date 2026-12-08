@@ -275,15 +275,19 @@ cd QA-Dozer-Skills
 
 scripts/install.sh --project /path/to/your/project      # → /path/to/your/project/.claude/skills/
 scripts/install.sh --user                               # → ~/.claude/skills/
+scripts/install.sh --agent codex  --project /path/to/your/project   # → .agents/skills/ (Codex)
+scripts/install.sh --agent cursor --user                            # → ~/.cursor/skills/ (Cursor)
 scripts/install.sh --dest /path/to/agent/skills         # any Agent Skills–compatible location
 ```
+
+`--agent claude|codex|cursor` (default `claude`) picks the skills directory for `--project` and `--user`. All three agents get the same skill files.
 
 | Task | Command |
 |---|---|
 | Selected skills only | `scripts/install.sh --project . --skills security,reporter` |
 | Without the workflow entry skill | `scripts/install.sh --user --no-orchestrator` |
 | Preview without changes | `scripts/install.sh --project . --dry-run` |
-| Update | `git pull`, then rerun the same install command. QADozer-managed skills are replaced in place. |
+| Update | `git pull`, then `scripts/install.sh --agent <agent> --project . --update` (refreshes only QADozer-managed skills already installed), or rerun the original install command. |
 | List installed | `scripts/install.sh --project . --list` |
 | Uninstall | `scripts/install.sh --project . --uninstall`. Only removes skills carrying QADozer's install marker. |
 
@@ -504,6 +508,8 @@ See [SECURITY.md](SECURITY.md) for vulnerability reporting.
 | Platform | Status |
 |---|---|
 | **Claude Code** | **Native.** Plugin and marketplace (verified with `claude plugin validate` and a real plugin install in an isolated config), project and personal copy install (tested), live headless sessions evaluated ([validation](docs/validation.md)) |
+| **OpenAI Codex** | **Supported, unverified live.** `install.sh --agent codex` installs into `.agents/skills` / `~/.agents/skills` (paths per the official Codex docs; installer tested). The Codex CLI was not available here, so no live session was run. |
+| **Cursor** | **Supported, unverified live.** `install.sh --agent cursor` installs into `.cursor/skills` / `~/.cursor/skills` (paths per the official Cursor docs; installer tested). `cursor-agent` was installed but not logged in, so no live session was run. |
 | Other agents supporting the [Agent Skills](https://agentskills.io/) format | **Format-compatible, untested.** Only portable frontmatter fields are used. Install with `install.sh --dest <dir>`. Subagents fall back to sequential execution. |
 | Agents without Agent Skills support | **Manual.** Point the agent at a SKILL.md. The helper script works anywhere Python 3.8+ runs. |
 

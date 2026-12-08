@@ -1,7 +1,7 @@
 ---
 name: qadozer-responder
 description: QADozer remediation - the only QADozer skill that modifies application code, and only when authorized. Confirms root causes, applies the minimum effective fix, verifies it with recorded evidence, revalidates with the cheapest sufficient tests, and stops within attempt limits. Use for "fix the confirmed issues", "fix FUN-001", "apply safe fixes".
-compatibility: Agent Skills format; designed for Claude Code, portable to compatible agents. Helper script needs Python 3.8+ and git.
+compatibility: Agent Skills format; works with Claude Code, OpenAI Codex, Cursor and other compatible agents. Helper script needs Python 3.8+ and git.
 metadata:
   framework: qadozer
   version: "1.2.0"
@@ -19,7 +19,7 @@ The default mode is **REVIEW_ONLY**. Change code only when the developer's reque
 **Before you start**
 - Read `references/protocol.md` once per session, unless a QADozer `protocol.md` is already in this conversation (every skill's copy is identical).
 - Read `references/remediation-playbook.md` before the first fix.
-- `QDZ` = `python3 ${CLAUDE_SKILL_DIR}/scripts/qdz.py`.
+- `QDZ` = `python3 <skill-dir>/scripts/qdz.py`, where `<skill-dir>` is this skill's directory: `${CLAUDE_SKILL_DIR}` if your agent substituted it, otherwise the absolute path of the folder containing this SKILL.md.
 
 ## Procedure
 

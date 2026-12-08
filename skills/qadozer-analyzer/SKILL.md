@@ -1,7 +1,7 @@
 ---
 name: qadozer-analyzer
 description: QADozer planning - decides what to test, why, how deeply and in what order, and writes a compact QADozer Execution Plan (QEP) that binds scope for the other QADozer skills; also delta analysis after fixes. Use for "plan testing", "what should be tested", "scope this review", or before a multi-skill QADozer run. Does not test or fix code.
-compatibility: Agent Skills format; designed for Claude Code, portable to compatible agents. Helper script needs Python 3.8+ and git (optional).
+compatibility: Agent Skills format; works with Claude Code, OpenAI Codex, Cursor and other compatible agents. Helper script needs Python 3.8+ and git (optional).
 metadata:
   framework: qadozer
   version: "1.2.0"
@@ -16,7 +16,7 @@ You produce the **QEP**: the binding scope contract, the minimal context each sk
 - Read `references/protocol.md` once per session (it is binding), unless a QADozer `protocol.md` is already in this conversation (every skill's copy is identical).
 - Read `references/contracts.md` §2 when you write the QEP.
 - Read `references/qep-guide.md` for depth, routing and risk rules when the case is not obvious.
-- In this file, `QDZ` means `python3 ${CLAUDE_SKILL_DIR}/scripts/qdz.py`. Outside Claude Code, use this skill's `scripts/qdz.py`.
+- In this file, `QDZ` means `python3 <skill-dir>/scripts/qdz.py`, where `<skill-dir>` is this skill's directory: `${CLAUDE_SKILL_DIR}` if your agent substituted it, otherwise the absolute path of the folder containing this SKILL.md.
 
 ## Choose the right weight
 - **Small standalone request** (one skill, small change): build a minimal inline contract (objective, scope refs, depth, oracle, permissions) in under five lines. Don't create a run or full QEP.

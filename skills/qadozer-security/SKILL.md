@@ -1,7 +1,7 @@
 ---
 name: qadozer-security
 description: QADozer security review - differential by default (the change plus its security-relevant dependencies) - covering secrets, sensitive data in logs, authn/authz and tenant isolation, injection and other OWASP/CWE classes, supply chain, and AI-agent/MCP risks, with false-positive reduction and safe dynamic verification. Use for "security review", "is this API safe", "check for leaked secrets", "audit". Never fixes code.
-compatibility: Agent Skills format; designed for Claude Code, portable to compatible agents. Optional tools (semgrep, gitleaks, osv-scanner, trivy, native audits) are used only if already available. Helper script needs Python 3.8+.
+compatibility: Agent Skills format; works with Claude Code, OpenAI Codex, Cursor and other compatible agents. Optional tools (semgrep, gitleaks, osv-scanner, trivy, native audits) are used only if already available. Helper script needs Python 3.8+.
 metadata:
   framework: qadozer
   version: "1.2.0"
@@ -17,7 +17,7 @@ The default scope is **CHANGE** and the default depth is **QUICK**. Go deeper on
 - Load only the sections of `references/review-areas.md` that the change touches.
 - Load `references/ai-agent-security.md` only if the target software includes LLM, agent or MCP features.
 - Load `references/tools.md` only when choosing a scanner.
-- `QDZ` = `python3 ${CLAUDE_SKILL_DIR}/scripts/qdz.py`.
+- `QDZ` = `python3 <skill-dir>/scripts/qdz.py`, where `<skill-dir>` is this skill's directory: `${CLAUDE_SKILL_DIR}` if your agent substituted it, otherwise the absolute path of the folder containing this SKILL.md.
 - Run tests, checks and measurement commands through `QDZ exec --run <id> -- <command>` when a run exists. It records the real exit code and a private log; cite its `exec_id` in `evidence[]` and copy the exit code into `tests[].exit_code`. List every file you create in `files_written`.
 
 ## Non-negotiables

@@ -4,7 +4,7 @@
 # never touches unrelated skills, idempotent, supports --dry-run.
 set -euo pipefail
 
-VERSION="1.0.0"
+VERSION="1.2.0"
 MARKER=".qadozer-install"
 SRC="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 ALL_SKILLS="qadozer-analyzer qadozer-architecture qadozer-functional qadozer-security qadozer-performance qadozer-e2e qadozer-reporter qadozer-responder qadozer-docs"
@@ -13,17 +13,23 @@ usage() {
   cat <<EOF
 QADozer installer v$VERSION
 
-Usage: scripts/install.sh [target] [options]
+Usage: scripts/install.sh [--agent claude|codex|cursor] [target] [options]
+
+Agent (default claude) selects the skills directory used by --project / --user:
+  claude   DIR/.claude/skills   ~/.claude/skills
+  codex    DIR/.agents/skills   ~/.agents/skills
+  cursor   DIR/.cursor/skills   ~/.cursor/skills
 
 Target (choose one; default --project .):
-  --project [DIR]   install into DIR/.claude/skills   (Claude Code project skills)
-  --user            install into ~/.claude/skills      (Claude Code personal skills)
-  --dest PATH       install into any Agent Skills directory (other compatible agents)
+  --project [DIR]   install into the agent's project skills directory under DIR
+  --user            install into the agent's personal skills directory under ~
+  --dest PATH       install into any Agent Skills directory (overrides --agent)
 
 Options:
   --skills LIST     comma-separated skills (full or short names, e.g. security,reporter).
                     Default: all nine skills + the 'qadozer' orchestrator.
   --no-orchestrator do not install the 'qadozer' workflow entry skill
+  --update          refresh only QADozer-managed skills already at the target (installs nothing new)
   --uninstall       remove QADozer-installed skills from the target (only ones with the install marker)
   --force           replace same-named skills NOT installed by QADozer (old copy is backed up)
   --dry-run         print actions without changing anything
@@ -34,12 +40,14 @@ Updating = running the same install command again (QADozer-managed skills are re
 EOF
 }
 
-TARGET=""; SKILLS=""; ORCH=1; UNINSTALL=0; FORCE=0; DRY=0; LIST=0
+TARGET=""; SCOPE="project"; PROJ="."; AGENT="claude"; SKILLS=""; ORCH=1; UPDATE=0; UNINSTALL=0; FORCE=0; DRY=0; LIST=0
 while [[ $# -gt 0 ]]; do
   case "$1" in
-    --project) if [[ $# -gt 1 && "${2:0:2}" != "--" ]]; then TARGET="$2/.claude/skills"; shift; else TARGET="./.claude/skills"; fi ;;
-    --user) TARGET="$HOME/.claude/skills" ;;
+    --agent) [[ $# -gt 1 ]] || { echo "--agent needs claude|codex|cursor" >&2; exit 2; }; AGENT="$2"; shift ;;
+    --project) SCOPE="project"; if [[ $# -gt 1 && "${2:0:2}" != "--" ]]; then PROJ="$2"; shift; fi ;;
+    --user) SCOPE="user" ;;
     --dest) [[ $# -gt 1 ]] || { echo "--dest needs a path" >&2; exit 2; }; TARGET="$2"; shift ;;
+    --update) UPDATE=1 ;;
     --skills) [[ $# -gt 1 ]] || { echo "--skills needs a list" >&2; exit 2; }; SKILLS="$2"; shift ;;
     --no-orchestrator) ORCH=0 ;;
     --uninstall) UNINSTALL=1 ;;
@@ -51,7 +59,15 @@ while [[ $# -gt 0 ]]; do
   esac
   shift
 done
-[[ -n "$TARGET" ]] || TARGET="./.claude/skills"
+case "$AGENT" in
+  claude) ADIR=".claude" ;;
+  codex)  ADIR=".agents" ;;   # Codex: .agents/skills (repo) and ~/.agents/skills (user)
+  cursor) ADIR=".cursor" ;;   # Cursor: .cursor/skills (project) and ~/.cursor/skills (user)
+  *) echo "unknown agent: $AGENT (expected claude, codex or cursor)" >&2; exit 2 ;;
+esac
+if [[ -z "$TARGET" ]]; then
+  if [[ "$SCOPE" == "user" ]]; then TARGET="$HOME/$ADIR/skills"; else TARGET="$PROJ/$ADIR/skills"; fi
+fi
 
 run() { if [[ $DRY -eq 1 ]]; then echo "[dry-run] $*"; else "$@"; fi; }
 src_dir() { if [[ "$1" == "qadozer" ]]; then echo "$SRC/orchestrator/qadozer"; else echo "$SRC/skills/$1"; fi; }
@@ -103,6 +119,7 @@ for s in "${selected[@]}"; do
   src="$(src_dir "$s")"; dst="$TARGET/$s"
   [[ -f "$src/SKILL.md" ]] || { echo "missing source skill: $src" >&2; exit 1; }
   action="install"
+  if [[ $UPDATE -eq 1 && ! -f "$dst/$MARKER" ]]; then continue; fi
   if [[ -e "$dst" ]]; then
     if [[ -f "$dst/$MARKER" ]]; then action="update"
     elif [[ $FORCE -eq 1 ]]; then
@@ -125,7 +142,7 @@ for s in "${selected[@]}"; do
 done
 
 echo "done: $installed installed, $updated updated, $skipped skipped -> $TARGET"
-if [[ " ${selected[*]} " == *" qadozer "* ]]; then
+if [[ $UPDATE -eq 0 && " ${selected[*]} " == *" qadozer "* ]]; then
   for s in $ALL_SKILLS; do
     [[ -d "$TARGET/$s" ]] || echo "note: orchestrator installed but $s is missing in $TARGET (install it or invoke skills individually)"
   done
