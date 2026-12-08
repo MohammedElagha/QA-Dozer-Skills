@@ -19,7 +19,7 @@ QADozer separates the following layers:
 | Parallel execution via subagents | Supported (Agent tool, used only for independent non-trivial assignments) | **Limited.** Sequential fallback, same plan and results | Sequential |
 | Lifecycle hooks | Not used (no skill-level events exist); orchestration-level dispatch instead | Same | Same |
 | Real browser E2E | Supported when a browser capability exists: Playwright MCP, Chrome DevTools MCP, Claude in Chrome, or an installed Playwright, Cypress or Selenium. **Verified live** with `@playwright/mcp` 0.0.86 driving headless Chrome | Same, if the agent has an equivalent tool | Otherwise results are `BLOCKED` |
-| Live behavioral evaluation | All 15 scenarios, plus a 27-session benchmark (see [validation.md](validation.md), [benchmarks.md](benchmarks.md)) | **Not performed.** `cursor-agent` was present but not logged in, and no other compatible agent was available | Not performed |
+| Live behavioral evaluation | 13 of 15 scenarios live (8 and 11 only unit-tested), plus a 27-session benchmark (see [validation.md](validation.md), [benchmarks.md](benchmarks.md)) | **Not performed.** `cursor-agent` was present but not logged in, and no other compatible agent was available | Not performed |
 | Python for the helper | **Verified** on 3.8.20, 3.10.12, 3.13.13 and 3.14.7 (full test suite); CI runs 3.8 and 3.13 | Same helper | Same |
 
 "Untested" means the format follows the open specification but no run on that agent has been performed here. File an issue with your results to help fill in the matrix.
@@ -55,6 +55,9 @@ The skills don't use `allowed-tools`, so Claude Code's normal permission prompts
 {
   "permissions": {
     "allow": [
+      "Bash(python3 */skills/qadozer-*/scripts/qdz.py route)",
+      "Bash(python3 */skills/qadozer-*/scripts/qdz.py route *)",
+      "Bash(python3 */skills/qadozer-*/scripts/qdz.py template *)",
       "Bash(python3 */skills/qadozer-*/scripts/qdz.py new-run *)",
       "Bash(python3 */skills/qadozer-*/scripts/qdz.py put-qep *)",
       "Bash(python3 */skills/qadozer-*/scripts/qdz.py put-result *)",
@@ -80,6 +83,8 @@ Keep these subcommands behind a prompt. Never allow-list them:
 | `exec` | Runs any command it is given. Allowing it is equivalent to unrestricted Bash. Verified: an allow rule for `qdz.py exec *` let `exec -- echo hi` run unprompted. |
 | `rollback`, `snapshot` | Write application files. |
 | `clean` | Deletes run directories. |
+
+`route` and `template` only read: `route` runs `git diff`/`git ls-files` and reads test files' import lines; `template` prints JSON. The FAST path's single routing call is `qdz.py route; git diff`. Claude Code checks each part of that chain separately, so `git diff` needs its own rule (or a prompt).
 | `report --out` | Writes into the project. `report` without `--out` only reads, but the pattern above can't tell the two apart, so remove `report` from the list if you want export prompts. |
 
 What was checked with Claude Code 2.1.337 in headless mode, passing the rules through `--settings`:

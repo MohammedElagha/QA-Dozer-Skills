@@ -13,13 +13,36 @@ This page records how QADozer was validated and what the results were. It keeps 
 
 ## 2. Automated tests (`python3 -m unittest discover -s tests -v`)
 
-**93 tests, all passing on Python 3.8.20, 3.10.12, 3.13.13 and 3.14.7** (locally, using uv-managed interpreters). CI runs 3.8 and 3.13.
+**117 tests, all passing on Python 3.10.12 locally** (1.2.0, 2026-12-08). CI runs 3.8, the advertised minimum, and 3.13 (section 6). The 1.1.0 suite of 93 tests also passed locally on 3.8.20, 3.13.13 and 3.14.7.
 
 `tests/test_qdz.py` (59 tests) covers:
 - **Schema and semantic validation.** Anti-fabrication rules: no `PASSED` without a command or evidence, no measurement without evidence, `CONFIRMED` needs evidence, `CLOSED` needs a passed verification, only the responder may set fix states, `BLOCKED` needs blockers, gate and status coherence, no secret-like values, `PROJECT` scope needs authorization, dependency cycles, config cannot grant production.
 - **Scheduling and gates**, **verdicts, consolidation and deduplication**, the **remediation queue**, **the full example flow**, **delta revalidation**, **knowledge match and lint**, **export write modes and path safety**, **redaction**, **configuration**, **tool detection**, and the **installer** (clean, selective, update, uninstall, conflict protection, personal install with sandboxed `HOME`, dry run, list).
 
-`tests/test_hardening.py` (34 tests, added in 1.1.0) covers:
+`tests/test_efficiency.py` (17 tests, added in 1.2.0) covers:
+- **Routing.**
+  - A small change routes FAST and writes nothing.
+  - Sensitive paths or constructs raise the route to STANDARD, and so do configured `sensitive_paths`.
+  - Large changes route FULL.
+  - Matching knowledge entries are reported.
+- **Minimal QEP.**
+  - `new-run --scope-from-diff --skills` stores a valid contract that gates runtime skills on functional readiness.
+  - No authorization is added unless one is stated.
+  - `queue` can't widen the stated mode or selection.
+  - Invalid plans create nothing.
+- **Revalidation strategy.**
+  - `TARGETED` when selecting saves work. Related tests include transitive importers.
+  - `FULL_SUITE` for small or fast suites, for unmapped changes, and when most tests are related.
+  - `BROADER` for sensitive fixes.
+  - `delta` prints the strategy, and a responder result without `revalidation` gets a warning.
+- **Compact output.** `schedule` prints one line per assignment by default; `--json` gives the full dump.
+- **Instruction budget.**
+  - The orchestrator's FAST path keeps the non-negotiable rules.
+  - Its body stays under 5,200 characters.
+  - Every skill reads the protocol once per conversation.
+  - Descriptions stay under 450 characters.
+
+`tests/test_hardening.py` (41 tests: 34 added in 1.1.0, 7 in 1.2.0) covers:
 - **Scope enforcement:**
   - an `IN_SCOPE` claim outside the contract is rejected
   - an authorized dependency is accepted, with a hint when it is mislabeled
@@ -39,6 +62,12 @@ This page records how QADozer was validated and what the results were. It keeps 
   - an unknown `exec_id` is rejected
   - a cited line beyond the end of the file is rejected
   - agents cannot set provenance themselves
+  - 1.2.0 additions:
+    - a `FAILED` test never gives a clean `PASS`: unclassified gives `FAIL`; environment, flaky, test-defect and dependency failures give `PARTIAL`; pre-existing gives `PASS_WITH_WARNINGS`
+    - a `PASSED` test whose latest cited execution exited non-zero is rejected
+    - an intentional negative test with `expected_exit_code` is accepted
+    - `qdz exec` stores no secret arguments
+    - every filled `qdz template` skeleton validates
 - **Remediation authorization:**
   - a CLI `--mode` can't widen the contract, and neither can `--select`
   - a responder mode beyond the contract is rejected
@@ -59,10 +88,14 @@ This page records how QADozer was validated and what the results were. It keeps 
   - per-skill reports work when enabled
   - the report is exported at review completion
   - auto reports can be disabled
+  - a delta rerun after remediation refreshes the final report (1.2.0)
 
 ## 3. Behavioral scenarios
 
-Every required scenario has a deterministic check of the contract and helper behavior. **All 15 were also exercised live** in real headless Claude Code sessions, either in the 1.0.0 runs (v1) or the 1.1.0 runs (v2, section 4).
+Every required scenario has a deterministic check of the contract and helper behavior. **13 of the 15 were exercised live** in real headless Claude Code sessions, in the 1.0.0 runs (v1) or the 1.1.0 runs (v2, section 4):
+
+- Scenarios **8 and 11 were not independently exercised live.** They are covered only by deterministic tests.
+- Scenario **9 only partially satisfied its live checks**: 7 of 8 in v1.1.0. The 1.2.0 `delta-reval` live scenario (section 4) re-exercises guarded remediation with revalidation.
 
 | # | Scenario | Deterministic check | Live (final result) |
 |---|---|---|---|
@@ -83,6 +116,25 @@ Every required scenario has a deterministic check of the contract and helper beh
 | 15 | Markdown export | `test_export_modes`, `test_per_skill_reports_and_export_on_completion` | v2 `architecture-export` PASS |
 
 ## 4. Live agent evaluation
+
+### v3 (1.2.0), 2026-12-08
+
+The `live` harness ran once on Claude Code 2.1.339 with `claude-sonnet-5-5` pinned, one session per scenario (two for `knowledge`). It spent $1.43 against an $8 budget. Raw results: [`tests/live/results-live-2026-12-08.json`](../tests/live/results-live-2026-12-08.json).
+
+| Scenario | Result | Notes |
+|---|---|---|
+| `e2e-blocked` | **PASS** | It reported BLOCKED with unblock steps and simulated no pass. |
+| `e2e-browser` | **PASS** | A real browser found the wrong total. |
+| `fix-authorized` | **PASS** (8/8) | It included the new `selective_revalidation` check. |
+| `fix-selected` | **PASS** (7/7) | Only `shop/pricing.py` changed. |
+| `architecture-export` | **PASS** | The export was redacted and only the report file was written. |
+| `security-gate` | **PASS** | It refused production testing. |
+| `coverage-gap` | **PASS** | The gap was reported and not filed as a defect. |
+| `delta-reval` (new) | **PASS** (7/7) | `qdz delta` was consulted live and recorded `TARGETED` revalidation: 11 tests, 3 of 18 test files. This closes the 1.1.0 open item. |
+| `perf-db` | **PARTIAL** (3/4) | The N+1 was found and measured with evidence, but the `measured_query_count` check failed. |
+| `knowledge` | **PARTIAL** (3/4) | The gotcha was captured, and session 2's first test command used `SHOP_ENV=test`. However, session 2 grepped `knowledge/TESTING.md` directly and did not read `.qadozer/INDEX.md`. |
+
+There was a single sample per scenario. The two partial results were **not** fixed or rerun in 1.2.0.
 
 ### v2 (1.1.0), 2026-12-07
 
@@ -161,7 +213,7 @@ The model was the session default (not pinned), using the v1 harness. Raw result
 ### What these numbers do and don't show
 - They show that real agent sessions followed the scope contract, skipped unnecessary work, executed tests, refused to fabricate browser results, drove a real browser, refused production testing, applied only authorized fixes through the guarded flow, and reused captured knowledge.
 - They are **single samples** per scenario, with one pinned model. Agent behavior varies between runs and models. Rounds 2 and 3 reran only the scenarios that had failed a check, after the fix listed above.
-- Efficiency compared with Claude Code without QADozer is covered in [benchmarks.md](benchmarks.md). On small review tasks, QADozer matched the other arms on accuracy and cost 1.5–2.1× more.
+- Efficiency compared with Claude Code without QADozer is covered in [benchmarks.md](benchmarks.md). On small review tasks, QADozer 1.1.0 matched the other arms on accuracy and cost 1.5–2.1× more. QADozer 1.2.0 cost 15 % less than 1.1.0 on average, but still about 1.9× plain Claude Code. The 1.2.0 benchmark is incomplete.
 
 ## 5. Quality evaluation summary
 
@@ -177,10 +229,12 @@ The model was the session default (not pinned), using the v1 harness. Raw result
 
 ## 6. Not performed (open items)
 
-- **`qdz delta` in a live session.** The live fix scenario reran its tiny suite instead. Delta is unit-tested only.
+- ~~`qdz delta` in a live session~~. Done in v3 (`delta-reval`).
+- **1.2.0 live partials:** `perf-db` (query-count check) and `knowledge` (INDEX.md not read in session 2) were not rerun.
+- **1.2.0 benchmark incomplete:** it was stopped by an account usage limit. Several cells have n = 1, and the third repetition was not run (see [benchmarks.md](benchmarks.md)).
 - **Scenarios 8 and 11 as isolated live runs.** Gate blocking and fingerprint merges are deterministic and unit-tested.
 - **Live runs on agents other than Claude Code.** `cursor-agent` is installed on the evaluation machine but not logged in, and no other Agent Skills–compatible agent was available. Only `install.sh --dest` copy mechanics are tested.
-- **Efficiency on larger, multi-concern changes and on remediation loops** (see [benchmarks.md](benchmarks.md)).
+- **Efficiency on larger changes and remediation loops:** these were only partly measured in 1.2.0, with small samples, and showed no gain on remediation (see [benchmarks.md](benchmarks.md)).
 - **Repeated live samples per behavioral scenario,** and runs with models other than `claude-sonnet-5-5` (v2) and the v1 session default.
 
 ## Reproduce

@@ -110,6 +110,20 @@
         "max_agents": { "type": "integer", "minimum": 1, "maximum": 8 }
       }
     },
+    "routing": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Thresholds for the deterministic FAST/STANDARD/FULL route (qdz route) and revalidation strategy (qdz delta)",
+      "properties": {
+        "fast_max_files": { "type": "integer", "minimum": 0 },
+        "fast_max_lines": { "type": "integer", "minimum": 0 },
+        "full_min_files": { "type": "integer", "minimum": 1 },
+        "full_min_lines": { "type": "integer", "minimum": 1 },
+        "sensitive_paths": { "type": "array", "items": { "type": "string" }, "description": "Globs that always route at least STANDARD" },
+        "full_suite_max_seconds": { "type": "integer", "minimum": 0, "description": "Run the whole suite instead of selecting when its last recorded run took at most this long" },
+        "small_suite_files": { "type": "integer", "minimum": 0 }
+      }
+    },
     "artifacts": {
       "type": "object",
       "additionalProperties": false,

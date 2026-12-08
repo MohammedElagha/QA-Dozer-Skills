@@ -50,6 +50,11 @@ Configuration can **restrict** safety, but it can never **grant** production, de
 | `safety.allow_load_testing` | `false` | Allows load tests in the allowed environments. The run still needs the developer's request. |
 | `safety.redact_patterns` | `[]` | Extra regexes redacted from results, reports and exports |
 | `parallel.enabled` / `max_agents` | `true` / `3` | Subagent dispatch for independent assignments |
+| `routing.fast_max_files` / `fast_max_lines` | `3` / `80` | Largest change `qdz route` calls FAST (also requires no sensitive paths or constructs) |
+| `routing.full_min_files` / `full_min_lines` | `15` / `800` | Smallest change `qdz route` calls FULL. A sensitive change touching more than `fast_max_files` files is also FULL. |
+| `routing.sensitive_paths` | `[]` | Extra globs that always route at least STANDARD (built-in: auth, session, payment, migration, secrets, config and similar names; constructs such as `subprocess`, `eval(`, f-string SQL, authorization checks) |
+| `routing.full_suite_max_seconds` | `10` | `qdz delta` suggests the whole suite instead of selecting when its last recorded run took at most this long |
+| `routing.small_suite_files` | `5` | Suites with at most this many test files always run whole |
 | `artifacts.keep_runs` | `10` | Run directories kept by `qdz clean` (which only deletes when given `--yes`) |
 
 ## Examples

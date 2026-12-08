@@ -2,6 +2,56 @@
 
 All notable changes to this project are documented here. The project uses [Semantic Versioning](https://semver.org/).
 
+## [1.2.0] - 2026-12-08
+
+Efficiency and context release. The nine skills, contracts (schema 1.0; new fields are optional), security controls and the knowledge system are unchanged in purpose; small tasks no longer pay for the full workflow. Measured results are in [docs/benchmarks.md](docs/benchmarks.md).
+
+### Fixed
+- **Unresolved failed tests could produce a clean `PASS`.** A `FAILED` test without a defect class used to be ignored by the verdict. Now:
+  - an unclassified failure is treated as a defect (`FAIL`)
+  - `TEST_DEFECT`, `ENVIRONMENT_FAILURE`, `DEPENDENCY_FAILURE`, `REQUIREMENT_AMBIGUITY` and `FLAKY_TEST` give `PARTIAL`
+  - `PRE_EXISTING_FAILURE` gives `PASS_WITH_WARNINGS`
+- **A `PASSED` test backed by a failing execution was accepted.** Before, this happened with several cited executions, with an explicitly reported non-zero `exit_code`, or (with only a warning) with a single execution. `put-result` now rejects it unless the test declares the exit code as `expected_exit_code`, which marks an intentional negative test. When several executions are cited, the latest one decides, and earlier mismatches are warned about.
+- **`qdz exec` stored secret command arguments verbatim** in `executions.jsonl` and in the log header. Arguments are now redacted before storage: `--password=…`, `--token <value>`, `-u user:pass`, URL credentials, `KEY=value` assignments and known token formats.
+- **The automatic final report went stale after a delta rerun.** A rerun stored under the same assignment id did not refresh the review report, so it could still say `FAIL` after the fix was verified.
+- **Four helper issues found in benchmark transcripts.** Each one cost agents extra calls or left a run incomplete:
+  - `qdz delta --changed a.py,b.py` treated the list as one path and reported it as out of scope. Comma-separated lists are now split.
+  - Responder results needed `--allow-unplanned` even though the responder is never a planned assignment. They are now accepted without it, and their authorization is still enforced by the remediation contract.
+  - `new-run --skills …,qadozer-responder` planned a responder assignment that never ran, which left the verdict `PARTIAL`. Coordination skills (responder, reporter, docs, analyzer) are no longer planned, and a note says so.
+  - `template result --run <id>` now fills in the skill's planned assignment id, and rejects an id that isn't planned for that skill.
+- **Documentation claimed that all 15 behavioral scenarios were exercised live.** In fact 13 were. Scenarios 8 and 11 are only unit-tested, and the 1.1.0 remediation scenario met 7 of its 8 checks.
+
+### Added
+- **Execution paths `FAST`, `STANDARD` and `FULL`** in the orchestrator. They are orchestration paths, independent of the `QUICK`, `FOCUSED` and `DEEP` depths, and no new skill or triage agent was added.
+  - FAST reviews a small, low-risk change inline, with no run, registry, subagent, report or reference read.
+  - STANDARD runs only the relevant skills.
+  - FULL is the 1.1.0 workflow.
+  - Any application-code fix still goes through a run and the responder's guarded procedure.
+- **`qdz route`.** A deterministic path suggestion based on the change (size, sensitive paths and constructs), plus the related tests and matching knowledge entries. It writes nothing. Thresholds are set under `routing.*` in config.
+- **`qdz new-run --scope-from-diff --skills … [--remediation MODE --select IDS]`.** Stores a deterministic minimal QEP: scope is the changed files, runtime skills are gated on functional readiness, and only the stated authorization is recorded. It replaces hand-written QEPs on the STANDARD path and in the responder's intake.
+- **Cost-aware revalidation.** `qdz delta` adds `revalidation{strategy: TARGETED|FULL_SUITE|BROADER|NO_TESTS, reason, related_tests}`. Related tests come from a reverse-import closure over the changed files. Responder results record `remediation.revalidation{strategy, reason, tests_run}`; leaving it out triggers a warning.
+- **`qdz template result --skill …`.** Prints a minimal valid result skeleton, so agents fill it in instead of reading the contracts.
+- **New fixture `tests/fixtures/market-app`.** A layered app with 31 tests: fast unit tests plus a slow, unrelated integration suite (about 24 s).
+- **Benchmark expansion.** 8 new scenarios with harder planted defects, 4 arms (plain, generic QA prompt, QADozer 1.1.0 and QADozer 1.2.0), counterbalanced arm order, and new metrics: tests executed, full-suite runs, files accessed, subagent usage and evidence provenance.
+- `tests/live/attribute.py` attributes context growth in a saved transcript to its causes. `tests/live/summarize_bench.py` renders the benchmark tables.
+- **Live scenario `delta-reval`.**
+- **Tests:** `tests/test_efficiency.py` (17 tests) and 7 more tests in `tests/test_hardening.py`, covering verdict, exit-code, redaction, report-refresh and template regressions.
+
+### Changed
+- **Orchestrator SKILL.md** is now a router (body 6.1k → 3.6k characters). The STANDARD and FULL procedures moved to `orchestrator/qadozer/references/workflow.md`, which is loaded only on those paths.
+- **Protocol loading.** Every skill reads `protocol.md` once per conversation, not once per skill. The vendored copies are identical.
+- **Skill descriptions,** which are listed in every request's system prompt while the skills are installed, are 29% shorter.
+- **`qdz schedule`** prints one line per assignment. Use `--json` for the full dump. The orchestrator calls it once and then follows the "next:" lines that `put-result` prints.
+- **Delta reruns** cite the responder's post-fix executions instead of rerunning the same tests.
+
+### Evaluation
+- **Benchmark (incomplete).** 76 valid sessions in 11 scenarios × 4 arms. Repetition 2 was stopped by an account usage limit, and the third repetition was not run.
+  - 1.2.0 found 32/32 planted defects.
+  - Its mean cost was 15 % below 1.1.0 but about 1.9× plain Claude Code.
+  - There was no cost gain on remediation.
+- **Live run v3.** 8 of 10 scenarios passed, including a new live `qdz delta` run (`delta-reval`, `TARGETED`). `perf-db` and `knowledge` were partial (3/4 checks each) and were not rerun.
+- **Tests.** The suite has 117 tests.
+
 ## [1.1.0] - 2026-12-07
 
 Hardening release. No architecture change; the nine skills and their contracts stay compatible (schema 1.0, new fields are optional).

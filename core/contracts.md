@@ -27,14 +27,16 @@ Each assignment writes **only its own result file**, so parallel skills never co
 
 | Step | Command |
 |---|---|
-| Start a run | `qdz.py new-run --objective "..."`, which prints `run_id` |
+| Route (no run) | `qdz.py route [--base ref]` writes nothing. It prints a FAST, STANDARD or FULL suggestion from the change (size, sensitive paths and constructs), the related test files and the matching knowledge entries |
+| Start a run | `qdz.py new-run --objective "..."`, which prints `run_id`. Add `--scope-from-diff [--skills functional,security] [--remediation MODE --select IDS]` to also store a deterministic minimal QEP (scope = the changed files, runtime skills gated on functional readiness, only the stated authorization) |
 | Store the plan | `qdz.py put-qep qep.json --run <id>` |
-| Store a result | `qdz.py put-result result.json --run <id>` (add `--allow-unplanned` for revalidation or responder results not in the QEP) |
-| What can run now | `qdz.py schedule --run <id>` gives states `READY`, `READY_PARTIAL` (allowed targets only), `WAITING`, `BLOCKED`, `DONE`, `SKIPPED` |
+| Result skeleton | `qdz.py template result --skill <skill> --run <id> --assignment <id>` prints a minimal valid result (one JSON line plus the enums) to fill in |
+| Store a result | `qdz.py put-result result.json --run <id>` (add `--allow-unplanned` for revalidation results not in the QEP; responder results never need it) |
+| What can run now | `qdz.py schedule --run <id> [--json]` gives one line per assignment with states `READY`, `READY_PARTIAL` (allowed targets only), `WAITING`, `BLOCKED`, `DONE`, `SKIPPED` |
 | Consolidate | `qdz.py consolidate --run <id> [--merge FUN-002,ARC-001]` |
 | Report | `qdz.py report --run <id> --mode QUICK\|STANDARD\|DETAILED\|MACHINE_READABLE [--out docs/reports/x.md --write-mode CREATE\|UPDATE\|OVERWRITE\|APPEND\|VERSIONED]` |
 | Remediation queue | `qdz.py queue --run <id> [--mode ...] [--select ids]` |
-| Revalidation | `qdz.py delta --run <id> [--changed files...]` (defaults to the git diff) |
+| Revalidation | `qdz.py delta --run <id> [--changed files...]` (defaults to the git diff). It lists the assignments, findings and tests to recheck, plus `revalidation{strategy: TARGETED\|FULL_SUITE\|BROADER\|NO_TESTS, reason, related_tests}`, the cheapest sufficient strategy given the related tests and the recorded full-suite duration |
 | Run a test/check with recorded evidence | `qdz.py exec --run <id> -- <command> [args]` → prints `exec_id`, real exit code and log path |
 | Pre-fix copy (responder) | `qdz.py snapshot --run <id> <files>`; undo with `qdz.py rollback --run <id> [--finding ID] --yes` |
 | Workspace check | `qdz.py changes --run <id>`: files changed since the run started that no result declared, or that broke the remediation contract |
@@ -56,7 +58,7 @@ Each assignment has `{id, skill, action: RUN|SKIP, reason, depth, mode?, targets
 ## 3. Unified skill result, written by every skill
 
 Required: `schema_version`, `run_id`, `skill`, `assignment_id`, `status`, `summary` (at most 1200 chars).
-Optional: `depth`, `scope_reviewed{refs, expanded[{ref,reason}]}`, `checks[]`, `tests[]` (add `exit_code` when known), `findings[]`, `measurements[]`, `evidence[]`, `readiness[]`, `blockers[]`, `skipped[]`, `scope_expansion_requests[]`, `knowledge_candidates[]`, `limitations[]`, `files_written[{path, purpose: TEST|FIXTURE|ARTIFACT|REPORT|KNOWLEDGE|APPLICATION_FIX, kept}]` (every workspace file you created or changed), and `remediation{}` (responder only).
+Optional: `depth`, `scope_reviewed{refs, expanded[{ref,reason}]}`, `checks[]`, `tests[]` (add `exit_code` when known; `expected_exit_code` only for an intentional negative test), `findings[]`, `measurements[]`, `evidence[]`, `readiness[]`, `blockers[]`, `skipped[]`, `scope_expansion_requests[]`, `knowledge_candidates[]`, `limitations[]`, `files_written[{path, purpose: TEST|FIXTURE|ARTIFACT|REPORT|KNOWLEDGE|APPLICATION_FIX, kept}]` (every workspace file you created or changed), and `remediation{}` (responder only).
 
 Standalone run without a registry: use the same fields inline in your answer, or create a run if a report is wanted. The `run_id` may be any slug, and `assignment_id` defaults to the skill name.
 
@@ -71,7 +73,7 @@ Standalone run without a registry: use the same fields inline in your answer, or
 **Checks `put-result` runs against the run (a result that fails them is rejected, exit 1):**
 - **Scope.** Every path must be project-relative and resolve inside the workspace (no `..`, absolute paths or symlink escapes). With a non-`PROJECT` QEP: `IN_SCOPE` findings must sit in `scope.in` (or the assignment's targets); `DEPENDENCY`/`IMPACTED` findings in the declared dependencies, `context_refs`, or a recorded `scope_reviewed.expanded` entry with a reason; `scope_reviewed.refs` likewise. `OUT_OF_SCOPE` findings may point anywhere inside the workspace.
 - **Writes.** Only the responder may declare `APPLICATION_FIX`; `REUSE_ONLY` forbids new tests.
-- **Evidence.** Referenced local artifacts must exist and cited lines must exist; an `exec_id` must match a `qdz exec` record whose log is unchanged, and a test's `exit_code` must agree with it.
+- **Evidence.** Referenced local artifacts must exist and cited lines must exist; an `exec_id` must match a `qdz exec` record whose log is unchanged, and a test's `exit_code` must agree with it. A `PASSED` test whose latest cited execution exited non-zero is rejected unless the test declares that exit as `expected_exit_code` (an intentional negative test). `qdz exec` redacts secret-looking arguments (`--password=`, `--token <v>`, URL credentials, known token formats) before writing the record and log header.
 - **Remediation.** See §4a.
 
 These checks validate what a result *claims* and what changed on disk. They are not a sandbox, and passing them does not prove an agent behaved truthfully.
@@ -131,15 +133,16 @@ Report readiness per `target` (operation, endpoint or journey) where it matters.
 
 1. **`FAIL`**: any of the following:
    - an open in-scope, non-pre-existing `CONFIRMED` or `POLICY_VIOLATION` finding with severity at or above `fail_on_severity` (default `MEDIUM`)
-   - a failed test classed `CODE_DEFECT`, `BUSINESS_LOGIC_VIOLATION` or `REGRESSION`
+   - a failed test classed `CODE_DEFECT`, `BUSINESS_LOGIC_VIOLATION` or `REGRESSION`, or a failed test with **no** `failure_class` (treated as a defect until it is classified)
    - functional readiness `FAILED`
    - architecture `BLOCKING_VIOLATION`
 2. **`BLOCKED`**: nothing executed and something was blocked. **`NOT_TESTED`**: nothing executed.
 3. **`PARTIAL`**: one of the following:
    - a RUN assignment did not complete
    - a test is `BLOCKED`, `NOT_RUN` or `ERROR`
+   - a test `FAILED` as `TEST_DEFECT`, `ENVIRONMENT_FAILURE`, `DEPENDENCY_FAILURE`, `REQUIREMENT_AMBIGUITY` or `FLAKY_TEST` (unresolved, so verification is incomplete)
    - readiness is `PARTIALLY_PASSED` or `BLOCKED`
-4. **`PASS_WITH_WARNINGS`**: open findings remain (suspected, hardening, low severity, pre-existing), there is an architecture inconsistency, an oracle ambiguity exists, or a passed test has only agent-reported evidence.
+4. **`PASS_WITH_WARNINGS`**: open findings remain (suspected, hardening, low severity, pre-existing), a test failed as `PRE_EXISTING_FAILURE`, there is an architecture inconsistency, an oracle ambiguity exists, or a passed test has only agent-reported evidence.
 5. **`PASS`**: none of the above.
 
 ## 7a. Automatic reports

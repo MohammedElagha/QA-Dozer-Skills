@@ -1,10 +1,10 @@
 ---
 name: qadozer-architecture
-description: QADozer rapid architecture and coding-pattern review. Checks a change against the project's own architecture, file placement, layer boundaries, dependency direction, naming, error handling, data-access and API patterns, and reusable components; reports violations, duplication and overengineering with evidence and an architecture readiness status. Use for "architecture review", "does this follow our patterns", "is this in the right place", or as the quick structural gate in a QADozer run. Never modifies code.
+description: QADozer architecture and coding-pattern review - checks a change against the project's own layering, file placement, dependency direction, naming, data-access and API patterns and reusable components, and reports violations, duplication and overengineering with evidence. Use for "architecture review", "does this follow our patterns", "is this in the right place". Never modifies code.
 compatibility: Agent Skills format; designed for Claude Code, portable to compatible agents. Helper script needs Python 3.8+.
 metadata:
   framework: qadozer
-  version: "1.1.0"
+  version: "1.2.0"
   role: review
 ---
 
@@ -13,7 +13,7 @@ metadata:
 Default depth is **QUICK**. Judge the change against **this project's** conventions, never against generic best practice. You do not modify application code.
 
 **Before you start**
-- Read `references/protocol.md` once per session. Read `references/contracts.md` §3–4 when you write the result.
+- Read `references/protocol.md` once per session, unless a QADozer `protocol.md` is already in this conversation (every skill's copy is identical). Read `references/contracts.md` §3–4 only if `QDZ template result` and the put-result errors leave a question.
 - `QDZ` = `python3 ${CLAUDE_SKILL_DIR}/scripts/qdz.py`.
 - Inputs come from the QEP assignment: `scope_refs`, `context_refs` (reference implementations), policies and matched knowledge. If you were invoked standalone, the scope is the current diff or the named files, plus a minimal inline contract (see the protocol).
 
@@ -61,5 +61,5 @@ Default depth is **QUICK**. Judge the change against **this project's** conventi
 - Do not rediscover the full architecture. If the conventions are genuinely unknown, mark them `NOT_VERIFIED` and propose knowledge capture instead of exploring the whole repo.
 
 ## Output
-- A result per contracts §3: `skill: qadozer-architecture`, `checks[]`, `findings[]`, `evidence[]`, `readiness[{gate: "architecture"}]`, and `knowledge_candidates[]` for conventions worth recording.
+- A result per contracts §3. Start from `QDZ template result --skill <this skill> --run <id> --assignment <id>`, which prints a valid skeleton, instead of reading §3. The result has `skill: qadozer-architecture`, `checks[]`, `findings[]`, `evidence[]`, `readiness[{gate: "architecture"}]`, and `knowledge_candidates[]` for conventions worth recording.
 - Store it with `QDZ put-result` when a run exists. Otherwise answer inline: the verdict line, then the findings table, then the conventions you relied on.

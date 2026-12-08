@@ -10,7 +10,7 @@ This document describes how the pieces fit and why they are built this way. The 
 | Contracts | `core/contracts.md`, `schemas/*.schema.json` | One versioned schema family: QEP, unified result, finding, evidence, config. |
 | Mechanical helper | `core/qdz.py` (stdlib Python) | Registry, validation, scheduling, consolidation, verdicts, reports, export safety, redaction, queue, delta, knowledge lookup, tool detection. Vendored as `scripts/qdz.py`. |
 | Specialized skills | `skills/qadozer-*/SKILL.md` (9) | Portable Agent Skills. Each is independently invocable and self-contained. |
-| Workflow entry | `orchestrator/qadozer/SKILL.md` | Dispatches to the skills and never duplicates their logic. |
+| Workflow entry | `orchestrator/qadozer/SKILL.md` (+ `references/workflow.md`) | Routes each request to a FAST, STANDARD or FULL path and dispatches to the skills; never duplicates their logic. |
 | Claude Code packaging | `.claude-plugin/plugin.json`, `marketplace.json` | The repository root is both a plugin and a single-plugin marketplace. |
 | Installer | `scripts/install.sh` | Copies skills into any Agent Skills directory and protects existing skills. |
 
@@ -20,9 +20,11 @@ This document describes how the pieces fit and why they are built this way. The 
 
 ```mermaid
 flowchart TD
-    Dev([Developer request]) --> Orc{qadozer<br/>entry skill}
-    Orc -->|single concern| One[One qadozer-* skill<br/>minimal inline contract]
-    Orc -->|workflow| KB[qadozer-docs READ<br/>kb match]
+    Dev([Developer request]) --> Orc{qadozer entry skill<br/>qdz route: FAST / STANDARD / FULL}
+    Orc -->|FAST: small, low-risk, review only| Fast[Inline review<br/>diff + related tests, no run]
+    Orc -->|STANDARD| Std[Relevant skills only<br/>minimal QEP from the diff when a run is needed]
+    Std --> REG
+    Orc -->|FULL| KB[qadozer-docs READ<br/>kb match]
     KB --> AN[qadozer-analyzer<br/>QEP = scope contract]
     AN --> REG[(Run registry<br/>.qadozer/runs/id)]
     REG --> SCH[qdz schedule<br/>gates + dependencies]
@@ -37,6 +39,27 @@ flowchart TD
     REP --> CAP[qadozer-docs CAPTURE]
     CAP --> KB
 ```
+
+## 2a. Execution paths (1.2.0)
+
+The orchestrator picks one of three orchestration paths before doing any work. Paths are independent of the verification depths (`QUICK`, `FOCUSED`, `DEEP`), which still apply per skill and area.
+
+| Path | Chosen when | What runs | What is skipped |
+|---|---|---|---|
+| FAST | `qdz route` says FAST (default: at most 3 files and 80 changed lines, no sensitive paths or constructs) and the request is a review with no fix, report, export, knowledge capture, "deep" or "full" | the orchestrator reviews the diff inline against the binding protocol essentials and runs the related tests `route` listed | run registry, QEP, subagents, report files, reference reads |
+| STANDARD | a larger or security-sensitive change, one named concern, or a small change plus a fix, report or knowledge request | only the relevant skills, inline and gated (functional before runtime checks); a run with a deterministic minimal QEP (`new-run --scope-from-diff --skills …`) only when a fix, two or more results, or a report needs one | analyzer (unless scope or risk is unclear), subagents |
+| FULL | `route` says FULL (default: 15 files or 800 lines, or a sensitive multi-file change), a full or deep audit, or several gated runtime concerns | the 1.1.0 workflow: analyzer QEP, schedule, gates, parallel subagents, consolidated reporting, remediation with delta revalidation, knowledge capture | nothing |
+
+`qdz route` is deterministic and writes nothing. The request can only raise the path, and evidence can raise it during the work; nothing lowers it to skip a required check. **Any application-code fix uses a run and the responder's guarded procedure on every path**, so the baseline, snapshots, authorization checks and `qdz changes` always apply.
+
+**Cost-aware revalidation.** `qdz delta` reports the related test files (a reverse-import closure over the changed files) and suggests one of the following strategies, with a reason. The responder records the choice in `remediation.revalidation`.
+
+| Strategy | When |
+|---|---|
+| `TARGETED` | the related tests are a minority of the suite |
+| `FULL_SUITE` | the suite is small (at most 5 test files) or ran in at most 10 s; or no test maps to the change; or most tests exercise it |
+| `BROADER` | security-sensitive fixes: targeted tests first, then the full suite |
+| `NO_TESTS` | there are no tests; reproduce the issue and report the gap |
 
 ## 3. Dependency-aware execution
 
@@ -94,7 +117,9 @@ flowchart LR
 ```
 
 - The QEP carries **references**, never copied source. Large outputs live in `runs/<id>/artifacts/`, and results carry one-line summaries plus paths.
-- SKILL.md files are operational and short (60–85 lines, roughly 1.1k–1.8k tokens each; estimated as characters ÷ 4). Detailed guidance sits in each skill's `references/` and is loaded by section.
+- SKILL.md files are operational and short (60–90 lines, roughly 1.0k–1.8k tokens each; estimated as characters ÷ 4). Detailed guidance sits in each skill's `references/` and is loaded by section. The orchestrator's STANDARD and FULL procedures live in `references/workflow.md` and are not loaded on the FAST path.
+- Every skill reads `protocol.md` once per conversation. The vendored copies are identical, so a second skill doesn't reload it.
+- Results are written from `qdz template result`, a valid skeleton, instead of from a reading of the contracts.
 - The reporter never re-reads code. The responder reuses verified root causes. Delta analysis re-plans only what changed.
 - A skill can escalate its context when evidence is insufficient, but it must record why. Scope expansion beyond the contract goes back to the developer as a `scope_expansion_request`.
 

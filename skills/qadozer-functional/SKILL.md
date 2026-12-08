@@ -1,10 +1,10 @@
 ---
 name: qadozer-functional
-description: QADozer scope-driven functional testing. Verifies business logic, inputs/outputs, API contracts, state transitions, side effects, transactions, error handling and targeted regressions by actually executing tests with the project's existing framework (reusing tests first, adding minimal temporary tests when needed), and emits a per-operation functional readiness gate. Use for "test this change/endpoint/feature", "verify the bug fix", "does this business rule work". Never fixes application code.
+description: QADozer functional testing - verifies business logic, inputs and outputs, API contracts, state changes and error handling by executing tests with the project's own framework (reusing existing tests first), and emits a functional readiness gate. Use for "test this change/endpoint/feature", "verify the bug fix", "does this business rule work". Never fixes application code.
 compatibility: Agent Skills format; designed for Claude Code, portable to compatible agents. Requires the project's own test runner; helper script needs Python 3.8+.
 metadata:
   framework: qadozer
-  version: "1.1.0"
+  version: "1.2.0"
   role: testing
 ---
 
@@ -13,7 +13,7 @@ metadata:
 You run real tests. An unexecuted test is `NOT_RUN`, and a missing runner or environment means `BLOCKED`, never `PASSED`. You do not modify application code.
 
 **Before you start**
-- Read `references/protocol.md` once per session. Read `references/test-design.md` when you design new cases or classify failures. Read `references/contracts.md` §3, §6 when you write the result.
+- Read `references/protocol.md` once per session, unless a QADozer `protocol.md` is already in this conversation (every skill's copy is identical). Read `references/test-design.md` when you design new cases or classify failures. Read `references/contracts.md` §3, §6 only if `QDZ template result` and the put-result errors leave a question.
 - `QDZ` = `python3 ${CLAUDE_SKILL_DIR}/scripts/qdz.py`.
 - Run tests, checks and measurement commands through `QDZ exec --run <id> -- <command>` when a run exists. It records the real exit code and a private log; cite its `exec_id` in `evidence[]` and copy the exit code into `tests[].exit_code`. List every file you create in `files_written`.
 - Inputs: the assignment's targets, scope_refs, acceptance criteria and oracle, existing tests, test persistence policy (`REUSE_ONLY` | `TEMPORARY_TESTS` default | `PERSISTENT_TESTS`), and budget. If you were invoked standalone, derive a minimal inline contract from the request and the diff.
@@ -70,5 +70,5 @@ You run real tests. An unexecuted test is `NOT_RUN`, and a missing runner or env
 - Coverage gaps (missing tests) go in `limitations[]` with a suggested test, not in `findings[]`, unless the developer asked for test-gap findings. A finding describes wrong behavior, not missing tests.
 
 ## Output
-- A result per contracts §3 with `tests[]`, `findings[]`, `evidence[]`, `readiness[]`, `limitations[]` (coverage gaps), and knowledge candidates (e.g. gotchas, test commands).
+- A result per contracts §3. Start from `QDZ template result --skill <this skill> --run <id> --assignment <id>`, which prints a valid skeleton, instead of reading §3. The result has `tests[]`, `findings[]`, `evidence[]`, `readiness[]`, `limitations[]` (coverage gaps), and knowledge candidates (e.g. gotchas, test commands).
 - Store it with `QDZ put-result`, or return it inline. The human summary covers: what ran (with commands), pass/fail counts, defects, gaps, and the gate.

@@ -56,6 +56,7 @@
           "expected": { "type": "string" },
           "actual": { "type": "string" },
           "exit_code": { "type": "integer", "description": "Actual exit code of the command that produced this status" },
+          "expected_exit_code": { "type": "integer", "description": "Exit code an intentional negative test expects (default 0). A PASSED test whose latest cited execution exits otherwise is rejected" },
           "evidence": { "$ref": "common.schema.json#/$defs/string_list" }
         }
       }
@@ -197,7 +198,18 @@
         "deferred": { "$ref": "common.schema.json#/$defs/string_list" },
         "unresolved": { "$ref": "common.schema.json#/$defs/string_list" },
         "regression": { "$ref": "common.schema.json#/$defs/string_list", "description": "Test ids rerun as regression (defined in tests[])" },
-        "rollback": { "type": "string", "description": "How to revert: files touched and the pre-fix state reference (e.g. git diff saved at path)" }
+        "rollback": { "type": "string", "description": "How to revert: files touched and the pre-fix state reference (e.g. git diff saved at path)" },
+        "revalidation": {
+          "type": "object",
+          "required": ["strategy", "reason"],
+          "additionalProperties": false,
+          "description": "How the fixes were revalidated and why that was the cheapest sufficient choice (qdz delta suggests one)",
+          "properties": {
+            "strategy": { "type": "string", "enum": ["TARGETED", "DELTA", "FULL_SUITE", "BROADER", "NO_TESTS"] },
+            "reason": { "type": "string" },
+            "tests_run": { "type": "integer", "minimum": 0, "description": "Number of test cases executed for revalidation" }
+          }
+        }
       }
     }
   }

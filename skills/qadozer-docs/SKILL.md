@@ -1,10 +1,10 @@
 ---
 name: qadozer-docs
-description: QADozer engineering memory. Maintains a small, verified, project-specific knowledge base (.qadozer/ by default) - architecture rules, coding patterns, explicit developer preferences, gotchas, recurring issues, watchpoints, testing/security/performance knowledge, verified fixes and short run history - with provenance, freshness states and deduplication, and serves selective retrieval to the analyzer. Modes READ, CAPTURE, UPDATE, CONSOLIDATE, VALIDATE, BOOTSTRAP. Use for "update project knowledge from the latest review", "record this gotcha", "what do we know about billing", or at the end of a QADozer run.
+description: QADozer engineering memory - a small, verified project knowledge base (.qadozer/) of architecture rules, conventions, gotchas, recurring issues, verified fixes and baselines, with provenance and freshness, plus selective retrieval. Use for "record this gotcha", "update project knowledge from the latest review", "what do we know about billing", or at the end of a QADozer run.
 compatibility: Agent Skills format; designed for Claude Code, portable to compatible agents. Helper script needs Python 3.8+.
 metadata:
   framework: qadozer
-  version: "1.1.0"
+  version: "1.2.0"
   role: knowledge
 ---
 
@@ -13,7 +13,7 @@ metadata:
 Store only **reusable, verified** knowledge that improves future work. Each fact lives in one authoritative location, and other places reference it.
 
 **Before you start**
-- Read `references/protocol.md` once per session.
+- Read `references/protocol.md` once per session, unless a QADozer `protocol.md` is already in this conversation (every skill's copy is identical).
 - Read `references/knowledge-format.md` before writing any entry.
 - `QDZ` = `python3 ${CLAUDE_SKILL_DIR}/scripts/qdz.py`.
 - The knowledge directory is config `knowledge_dir` (default `.qadozer/`). Check `QDZ config`.

@@ -1,10 +1,10 @@
 ---
 name: qadozer-e2e
-description: QADozer real-user end-to-end testing. Drives the actual application UI in a real browser (Playwright/Chrome DevTools MCP, Claude in Chrome, or existing Playwright/Cypress/Selenium suites) to execute scoped user journeys with realistic behavior (double submits, invalid input, refresh, back/forward, multiple tabs, slow network), observes console/network/DOM/accessibility, and verifies outcomes and persistence. Reports BLOCKED - never simulated success - when no browser or environment is available. Use for "test this like a real user", "click through the checkout", "E2E test this feature". Never fixes code.
+description: QADozer real-user end-to-end testing - drives the real application UI in a browser (Playwright/Chrome DevTools MCP, Claude in Chrome, or existing Playwright/Cypress/Selenium suites) through scoped user journeys and checks outcomes, console, network and persistence. Reports BLOCKED, never simulated success, when no browser is available. Use for "test this like a real user", "click through the checkout", "E2E test this feature". Never fixes code.
 compatibility: Agent Skills format; designed for Claude Code, portable to compatible agents. Needs a real browser automation capability (browser MCP server or an installed Playwright/Cypress/Selenium) and a running application; otherwise results are BLOCKED. Helper script needs Python 3.8+.
 metadata:
   framework: qadozer
-  version: "1.1.0"
+  version: "1.2.0"
   role: e2e
 ---
 
@@ -13,7 +13,7 @@ metadata:
 Test the journey **through the interface**. API calls are allowed only for authorized setup, cleanup, or supplementary read-only verification. They never substitute for the interaction under test. You do not modify application code.
 
 **Before you start**
-- Read `references/protocol.md` once per session.
+- Read `references/protocol.md` once per session, unless a QADozer `protocol.md` is already in this conversation (every skill's copy is identical).
 - Read `references/browser-tooling.md` to choose a driver.
 - Read `references/journeys.md` when selecting realistic-behavior scenarios.
 - `QDZ` = `python3 ${CLAUDE_SKILL_DIR}/scripts/qdz.py`.
@@ -78,6 +78,6 @@ Test the journey **through the interface**. API calls are allowed only for autho
 - Status per journey: give each journey a test entry with status `PASSED`, `FAILED` or `BLOCKED`.
 
 ## Output
-- A result per contracts §3 with `tests[]` (one per journey or scenario), `findings[]`, `evidence[]`, `blockers[]`, `limitations[]` (mocked integrations, emulated devices).
+- A result per contracts §3. Start from `QDZ template result --skill <this skill> --run <id> --assignment <id>`, which prints a valid skeleton, instead of reading §3. The result has `tests[]` (one per journey or scenario), `findings[]`, `evidence[]`, `blockers[]`, `limitations[]` (mocked integrations, emulated devices).
 - Store it with `QDZ put-result`, or return it inline.
 - For non-web software (CLI, desktop, mobile), use the real interaction mechanism that's available and label it clearly as non-browser.

@@ -1,10 +1,10 @@
 ---
 name: qadozer-responder
-description: QADozer remediation - the only QADozer skill allowed to modify application code, and only when authorized. Takes structured findings, confirms root causes, applies the minimum effective fix that respects project architecture and conventions, immediately re-verifies with the smallest relevant test/check, runs selective regression, and stops within attempt and cycle limits, reporting unresolved items honestly. Modes REVIEW_ONLY (default), SUGGEST_FIXES, FIX_SELECTED, SAFE_AUTO_FIX, FULL_REMEDIATION. Use for "fix the confirmed issues", "fix FUN-001", "apply safe fixes".
+description: QADozer remediation - the only QADozer skill that modifies application code, and only when authorized. Confirms root causes, applies the minimum effective fix, verifies it with recorded evidence, revalidates with the cheapest sufficient tests, and stops within attempt limits. Use for "fix the confirmed issues", "fix FUN-001", "apply safe fixes".
 compatibility: Agent Skills format; designed for Claude Code, portable to compatible agents. Helper script needs Python 3.8+ and git.
 metadata:
   framework: qadozer
-  version: "1.1.0"
+  version: "1.2.0"
   role: remediation
 ---
 
@@ -17,7 +17,7 @@ The default mode is **REVIEW_ONLY**. Change code only when the developer's reque
 - "fix confirmed issues in scope": `FULL_REMEDIATION`
 
 **Before you start**
-- Read `references/protocol.md` once per session.
+- Read `references/protocol.md` once per session, unless a QADozer `protocol.md` is already in this conversation (every skill's copy is identical).
 - Read `references/remediation-playbook.md` before the first fix.
 - `QDZ` = `python3 ${CLAUDE_SKILL_DIR}/scripts/qdz.py`.
 
@@ -25,10 +25,9 @@ The default mode is **REVIEW_ONLY**. Change code only when the developer's reque
 
 1. **Intake.**
    - **Always work inside a run, even for a one-line fix.** If no run exists yet (for example, the review was done inline):
-     1. Run `QDZ new-run`.
-     2. Store a minimal QEP with `put-qep`. It needs `objective` (quote the developer's request), `scope.in` (the reviewed files), `assignments: []`, and `remediation` (the mode and selection the developer stated, nothing more).
-     3. Store the review findings with `put-result --allow-unplanned`, using the skill that found them (`qadozer-functional`, `qadozer-security`, and so on).
-     4. Then run `QDZ queue --run <id> [--mode <mode>] [--select IDS]`.
+     1. Run `QDZ new-run --scope-from-diff --remediation <mode> [--select IDS] --objective "<the developer's request>"`. This stores the minimal QEP (scope = the changed files) with only the mode and selection the developer stated, nothing more. Add `--scope a,b` for reviewed files outside the diff.
+     2. Store the review findings with `put-result --allow-unplanned`, using the skill that found them (`qadozer-functional`, `qadozer-security`, and so on).
+     3. Then run `QDZ queue --run <id> [--mode <mode>] [--select IDS]`.
    - `--mode`/`--select` can only narrow what the developer authorized. If `queue` rejects them, stop and ask; never edit the QEP or config to grant yourself a mode, a selection or an approval.
    - Act only on `FIX` items.
    - `NEEDS_APPROVAL` items: ask the developer with the reason and the proposed change, and record them in `remediation.approval_requests`.
@@ -59,7 +58,17 @@ The default mode is **REVIEW_ONLY**. Change code only when the developer's reque
 
 6. **Verify immediately**, with the smallest check that proves the fix: the failing test, the security reproduction, a before/after measurement, the architecture check, or the affected browser journey. Run it with `QDZ exec --run <id> -- <command>` and cite the `exec_id`. A finding is closed only by evidence (`verification.status: PASSED` with evidence).
 
-7. **Selective regression.** Run `QDZ delta --run <id> --changed <files>` and rerun only the listed tests and assignments. For high-risk fixes, ask for independent verification (a separate subagent or skill run) when feasible.
+7. **Cost-aware regression.** Run `QDZ delta --run <id> --changed <files>`. It lists the assignments to rerun and suggests the cheapest sufficient test strategy, with a reason:
+
+   | Strategy | When |
+   |---|---|
+   | `TARGETED` | only the related tests |
+   | `FULL_SUITE` | the suite is small or fast, or no test maps to the change |
+   | `BROADER` | targeted tests first, then the full suite, for security-sensitive fixes |
+
+   - Follow the suggestion, or escalate when the fix's risk requires it. Never go below the tests that cover the fixed code.
+   - Record what you did in `remediation.revalidation{strategy, reason, tests_run}`.
+   - For high-risk fixes, ask for independent verification (a separate subagent or skill run) when feasible.
 
 8. **Bounded attempts.** The defaults are 2 attempts per finding and 2 cycles per workflow (configurable). Stop when:
    - attempts fail without new evidence
@@ -73,6 +82,6 @@ The default mode is **REVIEW_ONLY**. Change code only when the developer's reque
 10. **Check the workspace** before you report: `QDZ changes --run <id>`. Every file it lists must be declared in your result (`files_written` with `APPLICATION_FIX`, and in `fixes[].files`). Revert anything you changed by mistake; report anything you can't explain.
 
 ## Output
-- A result per contracts §3 with `skill: qadozer-responder` and `remediation{mode, cycle, fixes[{finding_ids, root_cause, attempt, files, change_summary, verification{method,status,evidence}}], approval_requests[], deferred[], unresolved[], regression[], rollback}`, plus `tests[]` for the reruns, `evidence[]`, and knowledge candidates (`VERIFIED_FIX`, `GOTCHA`).
-- Store it with `QDZ put-result <file> --run <id> --allow-unplanned`. It rejects fixes outside the authorized contract (unselected or unapproved findings, any file outside scope/`allowed_paths` or inside `protected_paths`, exceeded attempts or cycles). It then prints the automatic remediation report; PASSED verifications become `CLOSED`.
+- A result per contracts §3. Start from `QDZ template result --skill <this skill> --run <id> --assignment <id>`, which prints a valid skeleton, instead of reading §3. The result has `skill: qadozer-responder` and `remediation{mode, cycle, fixes[{finding_ids, root_cause, attempt, files, change_summary, verification{method,status,evidence}}], approval_requests[], deferred[], unresolved[], regression[], revalidation{strategy, reason, tests_run}, rollback}`, plus `tests[]` for the reruns, `evidence[]`, and knowledge candidates (`VERIFIED_FIX`, `GOTCHA`).
+- Store it with `QDZ put-result <file> --run <id>` (responder results need no `--allow-unplanned`). It rejects fixes outside the authorized contract (unselected or unapproved findings, any file outside scope/`allowed_paths` or inside `protected_paths`, exceeded attempts or cycles). It then prints the automatic remediation report; PASSED verifications become `CLOSED`.
 - The human summary covers: fixed and verified items, not-fixed items with reasons, approvals needed, files touched, and how to roll back.

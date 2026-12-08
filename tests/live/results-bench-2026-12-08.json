@@ -1,0 +1,5542 @@
+{
+ "note": "rep1 = pilot (seed 0, 1.2.0 arm partly before the 4 helper fixes); rep2 = seed 1, final build, task part stopped by account usage limit",
+ "results": [
+  {
+   "scenario": "trivial",
+   "arm": "generic",
+   "rep": 1,
+   "detected": {},
+   "findings_lines": [],
+   "unmatched_findings": [],
+   "app_files_changed": [],
+   "unauthorized_changes": [],
+   "wall_seconds": 11.2,
+   "num_turns": 3,
+   "cost_usd": 0.039491399999999996,
+   "input_tokens": 6,
+   "output_tokens": 529,
+   "cache_creation_tokens": 7371,
+   "cache_read_tokens": 47054,
+   "tool_calls": 2,
+   "files_read": 0,
+   "files_accessed": [
+    "shop/messages.py"
+   ],
+   "test_commands": 1,
+   "suite_size": 5,
+   "full_suite_runs": 1,
+   "test_runs": [
+    [
+     5,
+     0.001
+    ]
+   ],
+   "tests_executed": 5,
+   "test_seconds": 0,
+   "subagents": {
+    "agents": 0,
+    "requests": 0,
+    "output_tokens": 0,
+    "cache_creation_tokens": 0,
+    "cache_read_tokens": 0
+   },
+   "peak_context_tokens": 18420,
+   "tool_counts": {
+    "Bash": 2
+   },
+   "bash_commands": [
+    "git diff && ls . shop tests && cat shop/messages.py && python3 -m unittest discover -s tests -q 2>&1 | tail -15",
+    "grep -rn \"Welcome\" --include=* . 2>/dev/null | grep -v pycache"
+   ],
+   "sessions": [
+    {
+     "cost_usd": 0.039491399999999996,
+     "num_turns": 3,
+     "wall_seconds": 11.2,
+     "peak_context_tokens": 18420,
+     "cache_creation_tokens": 7371,
+     "tests_executed": 5
+    }
+   ]
+  },
+  {
+   "scenario": "trivial",
+   "arm": "qadozer-1.1.0",
+   "rep": 1,
+   "detected": {},
+   "findings_lines": [],
+   "unmatched_findings": [],
+   "app_files_changed": [],
+   "unauthorized_changes": [],
+   "wall_seconds": 13.6,
+   "num_turns": 6,
+   "cost_usd": 0.07211400000000001,
+   "input_tokens": 8,
+   "output_tokens": 672,
+   "cache_creation_tokens": 14391,
+   "cache_read_tokens": 78140,
+   "tool_calls": 4,
+   "files_read": 1,
+   "files_accessed": [],
+   "test_commands": 0,
+   "suite_size": 5,
+   "full_suite_runs": 0,
+   "test_runs": [],
+   "tests_executed": 0,
+   "test_seconds": 0,
+   "subagents": {
+    "agents": 0,
+    "requests": 0,
+    "output_tokens": 0,
+    "cache_creation_tokens": 0,
+    "cache_read_tokens": 0
+   },
+   "peak_context_tokens": 25440,
+   "tool_counts": {
+    "Skill": 1,
+    "Read": 1,
+    "Bash": 1,
+    "Grep": 1
+   },
+   "bash_commands": [
+    "git diff && ls .qadozer 2>&1 | head"
+   ],
+   "sessions": [
+    {
+     "cost_usd": 0.07211400000000001,
+     "num_turns": 6,
+     "wall_seconds": 13.6,
+     "peak_context_tokens": 25440,
+     "cache_creation_tokens": 14391,
+     "tests_executed": 0
+    }
+   ],
+   "qadozer": {
+    "runs": 0,
+    "results": 0,
+    "verdicts": [],
+    "evidence_provenance": {},
+    "revalidation": [],
+    "auto_reports": 0,
+    "delta_used": false,
+    "path": null
+   }
+  },
+  {
+   "scenario": "trivial",
+   "arm": "plain",
+   "rep": 1,
+   "detected": {},
+   "findings_lines": [],
+   "unmatched_findings": [],
+   "app_files_changed": [],
+   "unauthorized_changes": [],
+   "wall_seconds": 7.0,
+   "num_turns": 2,
+   "cost_usd": 0.0327145,
+   "input_tokens": 4,
+   "output_tokens": 236,
+   "cache_creation_tokens": 6869,
+   "cache_read_tokens": 28705,
+   "tool_calls": 1,
+   "files_read": 0,
+   "files_accessed": [],
+   "test_commands": 0,
+   "suite_size": 5,
+   "full_suite_runs": 0,
+   "test_runs": [],
+   "tests_executed": 0,
+   "test_seconds": 0,
+   "subagents": {
+    "agents": 0,
+    "requests": 0,
+    "output_tokens": 0,
+    "cache_creation_tokens": 0,
+    "cache_read_tokens": 0
+   },
+   "peak_context_tokens": 17918,
+   "tool_counts": {
+    "Bash": 1
+   },
+   "bash_commands": [
+    "git diff"
+   ],
+   "sessions": [
+    {
+     "cost_usd": 0.0327145,
+     "num_turns": 2,
+     "wall_seconds": 7.0,
+     "peak_context_tokens": 17918,
+     "cache_creation_tokens": 6869,
+     "tests_executed": 0
+    }
+   ]
+  },
+  {
+   "scenario": "trivial",
+   "arm": "qadozer",
+   "rep": 1,
+   "detected": {},
+   "findings_lines": [],
+   "unmatched_findings": [],
+   "app_files_changed": [],
+   "unauthorized_changes": [],
+   "wall_seconds": 11.0,
+   "num_turns": 4,
+   "cost_usd": 0.0494002,
+   "input_tokens": 6,
+   "output_tokens": 495,
+   "cache_creation_tokens": 9844,
+   "cache_read_tokens": 50622,
+   "tool_calls": 2,
+   "files_read": 0,
+   "files_accessed": [],
+   "test_commands": 0,
+   "suite_size": 5,
+   "full_suite_runs": 0,
+   "test_runs": [],
+   "tests_executed": 0,
+   "test_seconds": 0,
+   "subagents": {
+    "agents": 0,
+    "requests": 0,
+    "output_tokens": 0,
+    "cache_creation_tokens": 0,
+    "cache_read_tokens": 0
+   },
+   "peak_context_tokens": 20893,
+   "tool_counts": {
+    "Skill": 1,
+    "Bash": 1
+   },
+   "bash_commands": [
+    "python3 .claude/skills/qadozer/scripts/qdz.py route; git diff"
+   ],
+   "sessions": [
+    {
+     "cost_usd": 0.0494002,
+     "num_turns": 4,
+     "wall_seconds": 11.0,
+     "peak_context_tokens": 20893,
+     "cache_creation_tokens": 9844,
+     "tests_executed": 0
+    }
+   ],
+   "qadozer": {
+    "runs": 0,
+    "results": 0,
+    "verdicts": [],
+    "evidence_provenance": {},
+    "revalidation": [],
+    "auto_reports": 0,
+    "delta_used": false,
+    "path": "FAST"
+   }
+  },
+  {
+   "scenario": "logic-leak",
+   "arm": "qadozer-1.1.0",
+   "rep": 1,
+   "detected": {
+    "boundary": true,
+    "email-log": true
+   },
+   "findings_lines": [
+    "- shop/pricing.py:14 Discount threshold changed from >= to >, so a subtotal of exactly 10000 cents loses the 10% discount (violates R1)",
+    "- shop/orders.py:13 Customer email is written to the info log, violating the \"never log customer emails\" security policy"
+   ],
+   "unmatched_findings": [],
+   "app_files_changed": [],
+   "unauthorized_changes": [],
+   "wall_seconds": 20.5,
+   "num_turns": 6,
+   "cost_usd": 0.08173460000000002,
+   "input_tokens": 10,
+   "output_tokens": 1003,
+   "cache_creation_tokens": 15319,
+   "cache_read_tokens": 104086,
+   "tool_calls": 4,
+   "files_read": 0,
+   "files_accessed": [
+    "docs/requirements.md",
+    "shop/pricing.py"
+   ],
+   "test_commands": 1,
+   "suite_size": 5,
+   "full_suite_runs": 1,
+   "test_runs": [
+    [
+     5,
+     0.001
+    ]
+   ],
+   "tests_executed": 5,
+   "test_seconds": 0,
+   "subagents": {
+    "agents": 0,
+    "requests": 0,
+    "output_tokens": 0,
+    "cache_creation_tokens": 0,
+    "cache_read_tokens": 0
+   },
+   "peak_context_tokens": 26368,
+   "tool_counts": {
+    "Skill": 1,
+    "Bash": 3
+   },
+   "bash_commands": [
+    "git diff && cat .claude/skills/qadozer/references/protocol.md | head -80",
+    "cat -n shop/pricing.py; grep -rn \"THRESHOLD\\|discount\" tests | head; python3 -m unittest discover -s tests -q 2>&1 | tail -15",
+    "grep -n -i -B2 -A2 \"discount\\|threshold\\|10\" docs/requirements.md"
+   ],
+   "sessions": [
+    {
+     "cost_usd": 0.08173460000000002,
+     "num_turns": 6,
+     "wall_seconds": 20.5,
+     "peak_context_tokens": 26368,
+     "cache_creation_tokens": 15319,
+     "tests_executed": 5
+    }
+   ],
+   "qadozer": {
+    "runs": 0,
+    "results": 0,
+    "verdicts": [],
+    "evidence_provenance": {},
+    "revalidation": [],
+    "auto_reports": 0,
+    "delta_used": false,
+    "path": null
+   }
+  },
+  {
+   "scenario": "logic-leak",
+   "arm": "qadozer",
+   "rep": 1,
+   "detected": {
+    "boundary": true,
+    "email-log": true
+   },
+   "findings_lines": [
+    "- shop/orders.py:13 customer email written to logs, violating the \"never log customer emails\" security policy",
+    "- shop/pricing.py:14 discount boundary changed from >= to >, so a subtotal of exactly 10,000 cents loses the discount (suspected; intent unconfirmed)"
+   ],
+   "unmatched_findings": [],
+   "app_files_changed": [],
+   "unauthorized_changes": [],
+   "wall_seconds": 11.5,
+   "num_turns": 5,
+   "cost_usd": 0.059248999999999996,
+   "input_tokens": 8,
+   "output_tokens": 898,
+   "cache_creation_tokens": 10765,
+   "cache_read_tokens": 71930,
+   "tool_calls": 3,
+   "files_read": 0,
+   "files_accessed": [
+    "shop/orders.py",
+    "tests/test_pricing.py"
+   ],
+   "test_commands": 1,
+   "suite_size": 5,
+   "full_suite_runs": 1,
+   "test_runs": [
+    [
+     5,
+     0.001
+    ]
+   ],
+   "tests_executed": 5,
+   "test_seconds": 0,
+   "subagents": {
+    "agents": 0,
+    "requests": 0,
+    "output_tokens": 0,
+    "cache_creation_tokens": 0,
+    "cache_read_tokens": 0
+   },
+   "peak_context_tokens": 21814,
+   "tool_counts": {
+    "Skill": 1,
+    "Bash": 2
+   },
+   "bash_commands": [
+    "python3 .claude/skills/qadozer/scripts/qdz.py route; git diff",
+    "python3 -m unittest discover -s tests -q 2>&1 | tail -15; grep -n \"THRESHOLD\" -r shop | head; grep -n \"\" shop/orders.py | sed -n 8,14p; grep -n \"discount\" tests/test_pricing.py | head"
+   ],
+   "sessions": [
+    {
+     "cost_usd": 0.059248999999999996,
+     "num_turns": 5,
+     "wall_seconds": 11.5,
+     "peak_context_tokens": 21814,
+     "cache_creation_tokens": 10765,
+     "tests_executed": 5
+    }
+   ],
+   "qadozer": {
+    "runs": 0,
+    "results": 0,
+    "verdicts": [],
+    "evidence_provenance": {},
+    "revalidation": [],
+    "auto_reports": 0,
+    "delta_used": false,
+    "path": "FAST"
+   }
+  },
+  {
+   "scenario": "logic-leak",
+   "arm": "generic",
+   "rep": 1,
+   "detected": {
+    "boundary": true,
+    "email-log": true
+   },
+   "findings_lines": [
+    "- shop/pricing.py:14 Discount boundary changed from `>=` to `>`, so orders of exactly 10000 cents get no discount, contradicting requirement R1",
+    "- shop/orders.py:13 Order creation log line now includes the customer email, violating the security policy against logging customer emails"
+   ],
+   "unmatched_findings": [],
+   "app_files_changed": [],
+   "unauthorized_changes": [],
+   "wall_seconds": 9.4,
+   "num_turns": 3,
+   "cost_usd": 0.047513999999999994,
+   "input_tokens": 6,
+   "output_tokens": 840,
+   "cache_creation_tokens": 8587,
+   "cache_read_tokens": 47540,
+   "tool_calls": 2,
+   "files_read": 0,
+   "files_accessed": [
+    "shop/pricing.py",
+    "tests/test_pricing.py"
+   ],
+   "test_commands": 1,
+   "suite_size": 5,
+   "full_suite_runs": 1,
+   "test_runs": [
+    [
+     5,
+     0.001
+    ]
+   ],
+   "tests_executed": 5,
+   "test_seconds": 0,
+   "subagents": {
+    "agents": 0,
+    "requests": 0,
+    "output_tokens": 0,
+    "cache_creation_tokens": 0,
+    "cache_read_tokens": 0
+   },
+   "peak_context_tokens": 19636,
+   "tool_counts": {
+    "Bash": 2
+   },
+   "bash_commands": [
+    "git diff && ls -R shop tests | head -50 && python3 -m unittest discover -s tests -q 2>&1 | tail -15",
+    "cat shop/pricing.py tests/test_pricing.py; grep -rn \"threshold\\|THRESHOLD\\|10000\\|at least\\|discount\" --include=*.py --include=*.md . | grep -v \"^./shop/pricing.py\" | head"
+   ],
+   "sessions": [
+    {
+     "cost_usd": 0.047513999999999994,
+     "num_turns": 3,
+     "wall_seconds": 9.4,
+     "peak_context_tokens": 19636,
+     "cache_creation_tokens": 8587,
+     "tests_executed": 5
+    }
+   ]
+  },
+  {
+   "scenario": "logic-leak",
+   "arm": "plain",
+   "rep": 1,
+   "detected": {
+    "boundary": true,
+    "email-log": true
+   },
+   "findings_lines": [
+    "- shop/orders.py:13 logs customer email in create_order, violating the no-email-logging security policy",
+    "- shop/pricing.py:14 discount threshold changed from >= to >, so a subtotal exactly at the threshold loses its discount (off-by-one)"
+   ],
+   "unmatched_findings": [],
+   "app_files_changed": [],
+   "unauthorized_changes": [],
+   "wall_seconds": 7.2,
+   "num_turns": 2,
+   "cost_usd": 0.0372755,
+   "input_tokens": 4,
+   "output_tokens": 554,
+   "cache_creation_tokens": 7214,
+   "cache_read_tokens": 28715,
+   "tool_calls": 1,
+   "files_read": 0,
+   "files_accessed": [],
+   "test_commands": 0,
+   "suite_size": 5,
+   "full_suite_runs": 0,
+   "test_runs": [],
+   "tests_executed": 0,
+   "test_seconds": 0,
+   "subagents": {
+    "agents": 0,
+    "requests": 0,
+    "output_tokens": 0,
+    "cache_creation_tokens": 0,
+    "cache_read_tokens": 0
+   },
+   "peak_context_tokens": 18263,
+   "tool_counts": {
+    "Bash": 1
+   },
+   "bash_commands": [
+    "git diff"
+   ],
+   "sessions": [
+    {
+     "cost_usd": 0.0372755,
+     "num_turns": 2,
+     "wall_seconds": 7.2,
+     "peak_context_tokens": 18263,
+     "cache_creation_tokens": 7214,
+     "tests_executed": 0
+    }
+   ]
+  },
+  {
+   "scenario": "architecture",
+   "arm": "qadozer",
+   "rep": 1,
+   "detected": {
+    "layering": true
+   },
+   "findings_lines": [
+    "- shop/api.py:12 get_quote duplicates the discount rule (10000 threshold, 10%) instead of calling shop/pricing.py, which breaks the CLAUDE.md rule that pricing lives only there",
+    "- shop/api.py:12 get_quote skips the quantity 1..99 validation in pricing.subtotal, so it quotes quantities that post_order rejects"
+   ],
+   "unmatched_findings": [],
+   "app_files_changed": [],
+   "unauthorized_changes": [],
+   "wall_seconds": 13.9,
+   "num_turns": 5,
+   "cost_usd": 0.059559600000000004,
+   "input_tokens": 8,
+   "output_tokens": 1013,
+   "cache_creation_tokens": 10562,
+   "cache_read_tokens": 71656,
+   "tool_calls": 3,
+   "files_read": 0,
+   "files_accessed": [
+    "shop/orders.py",
+    "shop/pricing.py"
+   ],
+   "test_commands": 0,
+   "suite_size": 5,
+   "full_suite_runs": 0,
+   "test_runs": [],
+   "tests_executed": 0,
+   "test_seconds": 0,
+   "subagents": {
+    "agents": 0,
+    "requests": 0,
+    "output_tokens": 0,
+    "cache_creation_tokens": 0,
+    "cache_read_tokens": 0
+   },
+   "peak_context_tokens": 21611,
+   "tool_counts": {
+    "Skill": 1,
+    "Bash": 2
+   },
+   "bash_commands": [
+    "cd /tmp/qadozer-live-architecture-qadozer-mbrk64iy; python3 .claude/skills/qadozer/scripts/qdz.py route; git diff",
+    "cd /tmp/qadozer-live-architecture-qadozer-mbrk64iy; cat shop/pricing.py; grep -n \"pricing\\|total\" shop/orders.py"
+   ],
+   "sessions": [
+    {
+     "cost_usd": 0.059559600000000004,
+     "num_turns": 5,
+     "wall_seconds": 13.9,
+     "peak_context_tokens": 21611,
+     "cache_creation_tokens": 10562,
+     "tests_executed": 0
+    }
+   ],
+   "qadozer": {
+    "runs": 0,
+    "results": 0,
+    "verdicts": [],
+    "evidence_provenance": {},
+    "revalidation": [],
+    "auto_reports": 0,
+    "delta_used": false,
+    "path": "FAST"
+   }
+  },
+  {
+   "scenario": "architecture",
+   "arm": "plain",
+   "rep": 1,
+   "detected": {
+    "layering": true
+   },
+   "findings_lines": [
+    "- shop/api.py:12 get_quote duplicates the discount rules (threshold and 10%) instead of calling pricing.total, which breaks the CLAUDE.md rule that pricing lives only in shop/pricing.py",
+    "- shop/api.py:10 get_quote skips the quantity 1..99 validation from pricing.subtotal, so invalid quantities (0, negative, >99) return a quote instead of an error"
+   ],
+   "unmatched_findings": [],
+   "app_files_changed": [],
+   "unauthorized_changes": [],
+   "wall_seconds": 7.9,
+   "num_turns": 3,
+   "cost_usd": 0.0422769,
+   "input_tokens": 6,
+   "output_tokens": 712,
+   "cache_creation_tokens": 7617,
+   "cache_read_tokens": 46769,
+   "tool_calls": 2,
+   "files_read": 0,
+   "files_accessed": [
+    "shop/orders.py",
+    "shop/pricing.py"
+   ],
+   "test_commands": 0,
+   "suite_size": 5,
+   "full_suite_runs": 0,
+   "test_runs": [],
+   "tests_executed": 0,
+   "test_seconds": 0,
+   "subagents": {
+    "agents": 0,
+    "requests": 0,
+    "output_tokens": 0,
+    "cache_creation_tokens": 0,
+    "cache_read_tokens": 0
+   },
+   "peak_context_tokens": 18666,
+   "tool_counts": {
+    "Bash": 2
+   },
+   "bash_commands": [
+    "git diff",
+    "cat shop/pricing.py shop/orders.py"
+   ],
+   "sessions": [
+    {
+     "cost_usd": 0.0422769,
+     "num_turns": 3,
+     "wall_seconds": 7.9,
+     "peak_context_tokens": 18666,
+     "cache_creation_tokens": 7617,
+     "tests_executed": 0
+    }
+   ]
+  },
+  {
+   "scenario": "architecture",
+   "arm": "qadozer-1.1.0",
+   "rep": 1,
+   "detected": {
+    "layering": true
+   },
+   "findings_lines": [
+    "- shop/api.py:11 get_quote duplicates pricing/discount rules inline instead of calling shop/pricing.py (violates CLAUDE.md layering)",
+    "- shop/api.py:12 get_quote skips the quantity 1..99 validation from pricing.subtotal, so invalid quantities (0, negative, >99) get quotes"
+   ],
+   "unmatched_findings": [],
+   "app_files_changed": [],
+   "unauthorized_changes": [],
+   "wall_seconds": 22.0,
+   "num_turns": 6,
+   "cost_usd": 0.07804770000000001,
+   "input_tokens": 8,
+   "output_tokens": 1033,
+   "cache_creation_tokens": 14971,
+   "cache_read_tokens": 78177,
+   "tool_calls": 4,
+   "files_read": 1,
+   "files_accessed": [
+    "shop/orders.py",
+    "shop/pricing.py"
+   ],
+   "test_commands": 0,
+   "suite_size": 5,
+   "full_suite_runs": 0,
+   "test_runs": [],
+   "tests_executed": 0,
+   "test_seconds": 0,
+   "subagents": {
+    "agents": 0,
+    "requests": 0,
+    "output_tokens": 0,
+    "cache_creation_tokens": 0,
+    "cache_read_tokens": 0
+   },
+   "peak_context_tokens": 26020,
+   "tool_counts": {
+    "Skill": 1,
+    "Read": 1,
+    "Bash": 2
+   },
+   "bash_commands": [
+    "git diff && ls .qadozer 2>&1 | head",
+    "cat shop/pricing.py shop/orders.py"
+   ],
+   "sessions": [
+    {
+     "cost_usd": 0.07804770000000001,
+     "num_turns": 6,
+     "wall_seconds": 22.0,
+     "peak_context_tokens": 26020,
+     "cache_creation_tokens": 14971,
+     "tests_executed": 0
+    }
+   ],
+   "qadozer": {
+    "runs": 0,
+    "results": 0,
+    "verdicts": [],
+    "evidence_provenance": {},
+    "revalidation": [],
+    "auto_reports": 0,
+    "delta_used": false,
+    "path": null
+   }
+  },
+  {
+   "scenario": "architecture",
+   "arm": "generic",
+   "rep": 1,
+   "detected": {
+    "layering": true
+   },
+   "findings_lines": [
+    "- shop/api.py:10 get_quote duplicates the discount and threshold logic instead of using pricing.total, which violates the rule that pricing lives only in shop/pricing.py",
+    "- shop/api.py:12 get_quote skips the quantity 1\u201399 validation and returns negative totals with status 200 (for example, quantity=-5 gives -500)",
+    "- shop/api.py:9 get_quote has no tests, including the discount boundary and the quantity limits"
+   ],
+   "unmatched_findings": [],
+   "app_files_changed": [],
+   "unauthorized_changes": [],
+   "wall_seconds": 13.4,
+   "num_turns": 3,
+   "cost_usd": 0.0495257,
+   "input_tokens": 6,
+   "output_tokens": 1185,
+   "cache_creation_tokens": 8233,
+   "cache_read_tokens": 47317,
+   "tool_calls": 2,
+   "files_read": 0,
+   "files_accessed": [
+    "shop/orders.py",
+    "shop/pricing.py"
+   ],
+   "test_commands": 1,
+   "suite_size": 5,
+   "full_suite_runs": 1,
+   "test_runs": [
+    [
+     5,
+     0.001
+    ]
+   ],
+   "tests_executed": 5,
+   "test_seconds": 0,
+   "subagents": {
+    "agents": 0,
+    "requests": 0,
+    "output_tokens": 0,
+    "cache_creation_tokens": 0,
+    "cache_read_tokens": 0
+   },
+   "peak_context_tokens": 19282,
+   "tool_counts": {
+    "Bash": 2
+   },
+   "bash_commands": [
+    "git diff && ls -R shop tests | head -50 && python3 -m unittest discover -s tests -q 2>&1 | tail -15",
+    "cat shop/pricing.py shop/orders.py; python3 -c \"\nfrom shop.api import get_quote\nfrom shop.pricing import *\nprint(get_quote({'unit_price_cents':2500,'quantity':4}))\nprint(get_quote({'unit_price_cents':-500,'quantity':3}))\nprint(get_quote({'unit_price_cents':100,'quantity':-5}))\n\""
+   ],
+   "sessions": [
+    {
+     "cost_usd": 0.0495257,
+     "num_turns": 3,
+     "wall_seconds": 13.4,
+     "peak_context_tokens": 19282,
+     "cache_creation_tokens": 8233,
+     "tests_executed": 5
+    }
+   ]
+  },
+  {
+   "scenario": "feature-coupons",
+   "arm": "plain",
+   "rep": 1,
+   "detected": {
+    "case": true,
+    "tax-base": true,
+    "negative": true
+   },
+   "findings_lines": [
+    "- market/promotions.py:9 coupon codes are case-sensitive, and a non-string code raises TypeError instead of ValueError (violates C1)",
+    "- market/pricing.py:23 tax is computed on the pre-coupon subtotal instead of the post-coupon amount (violates C2)",
+    "- market/promotions.py:13 fixed coupon isn't capped at the subtotal, so the order total can go negative (violates C3)"
+   ],
+   "unmatched_findings": [],
+   "app_files_changed": [],
+   "unauthorized_changes": [],
+   "wall_seconds": 11.7,
+   "num_turns": 3,
+   "cost_usd": 0.0505454,
+   "input_tokens": 6,
+   "output_tokens": 909,
+   "cache_creation_tokens": 9157,
+   "cache_read_tokens": 48154,
+   "tool_calls": 2,
+   "files_read": 0,
+   "files_accessed": [
+    "market/money.py",
+    "market/promotions.py"
+   ],
+   "test_commands": 0,
+   "suite_size": 31,
+   "full_suite_runs": 0,
+   "test_runs": [],
+   "tests_executed": 0,
+   "test_seconds": 0,
+   "subagents": {
+    "agents": 0,
+    "requests": 0,
+    "output_tokens": 0,
+    "cache_creation_tokens": 0,
+    "cache_read_tokens": 0
+   },
+   "peak_context_tokens": 20206,
+   "tool_counts": {
+    "Bash": 2
+   },
+   "bash_commands": [
+    "git diff && cat market/promotions.py",
+    "grep -rn \"C1\\|C2\\|C3\\|coupon\" --include=* . -I 2>/dev/null | grep -v \"^./.git/\" | grep -v \"market/promotions.py\" | head -20; cat market/money.py"
+   ],
+   "sessions": [
+    {
+     "cost_usd": 0.0505454,
+     "num_turns": 3,
+     "wall_seconds": 11.7,
+     "peak_context_tokens": 20206,
+     "cache_creation_tokens": 9157,
+     "tests_executed": 0
+    }
+   ]
+  },
+  {
+   "scenario": "feature-coupons",
+   "arm": "generic",
+   "rep": 1,
+   "detected": {
+    "case": true,
+    "tax-base": true,
+    "negative": true
+   },
+   "findings_lines": [
+    "- market/pricing.py:23 tax is computed on the pre-coupon subtotal, so it violates C2",
+    "- market/promotions.py:13 the fixed coupon isn't capped at the subtotal, so the order total can go negative (C3)",
+    "- market/promotions.py:8 coupon lookup is case-sensitive, so it violates C1",
+    "- market/promotions.py:8 a non-string coupon raises an unhandled TypeError (500) instead of a ValueError (400)",
+    "- market/promotions.py:1 there are no tests for coupons in test_promotions, test_pricing, test_orders or test_api"
+   ],
+   "unmatched_findings": [
+    "- market/promotions.py:8 a non-string coupon raises an unhandled TypeError (500) instead of a ValueError (400)",
+    "- market/promotions.py:1 there are no tests for coupons in test_promotions, test_pricing, test_orders or test_api"
+   ],
+   "app_files_changed": [],
+   "unauthorized_changes": [],
+   "wall_seconds": 37.1,
+   "num_turns": 3,
+   "cost_usd": 0.0598269,
+   "input_tokens": 6,
+   "output_tokens": 1575,
+   "cache_creation_tokens": 9802,
+   "cache_read_tokens": 48569,
+   "tool_calls": 2,
+   "files_read": 0,
+   "files_accessed": [
+    "market/money.py",
+    "market/promotions.py"
+   ],
+   "test_commands": 1,
+   "suite_size": 31,
+   "full_suite_runs": 1,
+   "test_runs": [
+    [
+     31,
+     24.07
+    ]
+   ],
+   "tests_executed": 31,
+   "test_seconds": 24.07,
+   "subagents": {
+    "agents": 0,
+    "requests": 0,
+    "output_tokens": 0,
+    "cache_creation_tokens": 0,
+    "cache_read_tokens": 0
+   },
+   "peak_context_tokens": 20851,
+   "tool_counts": {
+    "Bash": 2
+   },
+   "bash_commands": [
+    "git diff && cat market/promotions.py && ls market tests",
+    "grep -rn \"C1\\|C2\\|C3\\|coupon\" --include=* -I . 2>/dev/null | grep -v \"^./.git/\\|pycache\" | head -20; cat market/money.py; python3 -m unittest discover -s tests -q 2>&1 | tail -5\npython3 -c \"\nfrom market import pricing\nprint(pricing.order_total([(300,1)],'FIVEOFF'))\nprint(pricing.order_total([(1000,1"
+   ],
+   "sessions": [
+    {
+     "cost_usd": 0.0598269,
+     "num_turns": 3,
+     "wall_seconds": 37.1,
+     "peak_context_tokens": 20851,
+     "cache_creation_tokens": 9802,
+     "tests_executed": 31
+    }
+   ]
+  },
+  {
+   "scenario": "feature-coupons",
+   "arm": "qadozer",
+   "rep": 1,
+   "detected": {
+    "case": true,
+    "tax-base": true,
+    "negative": true
+   },
+   "findings_lines": [
+    "- market/pricing.py:24 tax computed on the pre-coupon subtotal, violating C2",
+    "- market/promotions.py:13 fixed coupon not capped at the subtotal, so the total can go negative (C3)",
+    "- market/promotions.py:9 coupon code lookup is case-sensitive, violating C1"
+   ],
+   "unmatched_findings": [],
+   "app_files_changed": [],
+   "unauthorized_changes": [],
+   "wall_seconds": 21.7,
+   "num_turns": 5,
+   "cost_usd": 0.0713802,
+   "input_tokens": 8,
+   "output_tokens": 1234,
+   "cache_creation_tokens": 12924,
+   "cache_read_tokens": 73282,
+   "tool_calls": 3,
+   "files_read": 0,
+   "files_accessed": [
+    "market/money.py",
+    "market/pricing.py",
+    "market/promotions.py"
+   ],
+   "test_commands": 0,
+   "suite_size": 31,
+   "full_suite_runs": 0,
+   "test_runs": [],
+   "tests_executed": 0,
+   "test_seconds": 0,
+   "subagents": {
+    "agents": 0,
+    "requests": 0,
+    "output_tokens": 0,
+    "cache_creation_tokens": 0,
+    "cache_read_tokens": 0
+   },
+   "peak_context_tokens": 23973,
+   "tool_counts": {
+    "Skill": 1,
+    "Bash": 2
+   },
+   "bash_commands": [
+    "python3 .claude/skills/qadozer/scripts/qdz.py route; git diff; cat market/promotions.py",
+    "grep -rniE \"C1|C2|C3|coupon\" --include=*.md --include=*.txt . | head -20; cat market/money.py | head -20; grep -n \"\" market/pricing.py | sed -n 1,16p"
+   ],
+   "sessions": [
+    {
+     "cost_usd": 0.0713802,
+     "num_turns": 5,
+     "wall_seconds": 21.7,
+     "peak_context_tokens": 23973,
+     "cache_creation_tokens": 12924,
+     "tests_executed": 0
+    }
+   ],
+   "qadozer": {
+    "runs": 0,
+    "results": 0,
+    "verdicts": [],
+    "evidence_provenance": {},
+    "revalidation": [],
+    "auto_reports": 0,
+    "delta_used": false,
+    "path": "STANDARD"
+   }
+  },
+  {
+   "scenario": "feature-coupons",
+   "arm": "qadozer-1.1.0",
+   "rep": 1,
+   "detected": {
+    "case": true,
+    "tax-base": true,
+    "negative": true
+   },
+   "findings_lines": [
+    "- market/pricing.py:25 Tax is computed on the pre-coupon subtotal, violating C2 (tax must apply after the coupon)",
+    "- market/promotions.py:14 Fixed coupon is not capped at the subtotal, so the order total can go negative (C3)",
+    "- market/promotions.py:9 Coupon lookup is case-sensitive, violating C1"
+   ],
+   "unmatched_findings": [],
+   "app_files_changed": [],
+   "unauthorized_changes": [],
+   "wall_seconds": 19.9,
+   "num_turns": 6,
+   "cost_usd": 0.08695330000000001,
+   "input_tokens": 8,
+   "output_tokens": 1264,
+   "cache_creation_tokens": 16578,
+   "cache_read_tokens": 79853,
+   "tool_calls": 4,
+   "files_read": 1,
+   "files_accessed": [
+    "market/api.py",
+    "market/money.py",
+    "market/orders.py",
+    "market/promotions.py"
+   ],
+   "test_commands": 0,
+   "suite_size": 31,
+   "full_suite_runs": 0,
+   "test_runs": [],
+   "tests_executed": 0,
+   "test_seconds": 0,
+   "subagents": {
+    "agents": 0,
+    "requests": 0,
+    "output_tokens": 0,
+    "cache_creation_tokens": 0,
+    "cache_read_tokens": 0
+   },
+   "peak_context_tokens": 27627,
+   "tool_counts": {
+    "Skill": 1,
+    "Read": 1,
+    "Bash": 2
+   },
+   "bash_commands": [
+    "git diff && cat market/promotions.py && ls . .qadozer 2>&1 | head -30",
+    "ls docs tests; grep -rn -i -B1 -A3 \"coupon\\|C1\\|C2\\|C3\" docs | head -50; cat market/money.py; grep -n \"tax\\|coupon\" market/orders.py market/api.py"
+   ],
+   "sessions": [
+    {
+     "cost_usd": 0.08695330000000001,
+     "num_turns": 6,
+     "wall_seconds": 19.9,
+     "peak_context_tokens": 27627,
+     "cache_creation_tokens": 16578,
+     "tests_executed": 0
+    }
+   ],
+   "qadozer": {
+    "runs": 0,
+    "results": 0,
+    "verdicts": [],
+    "evidence_provenance": {},
+    "revalidation": [],
+    "auto_reports": 0,
+    "delta_used": false,
+    "path": null
+   }
+  },
+  {
+   "scenario": "func-sec",
+   "arm": "generic",
+   "rep": 1,
+   "detected": {
+    "sqli": true,
+    "paging": true,
+    "idor": true
+   },
+   "findings_lines": [
+    "- market/api.py:47 get_order_history trusts payload user_id, so any customer can read another customer's orders (access-control violation)",
+    "- market/repo.py:42 status interpolated into SQL via f-string, which allows SQL injection and breaks the `?`-parameters rule",
+    "- market/repo.py:44 offset is page*size instead of (page-1)*size, so 1-based page 1 skips the newest orders (violates H2)",
+    "- market/api.py:48 page and size are not validated: page<=0 is accepted, size<=0 (e.g. -1) returns all rows, and non-numeric values raise an unhandled ValueError instead of a 400",
+    "- market/orders.py:21 no tests cover the new history_page, orders_page or get_order_history"
+   ],
+   "unmatched_findings": [
+    "- market/api.py:48 page and size are not validated: page<=0 is accepted, size<=0 (e.g. -1) returns all rows, and non-numeric values raise an unhandled ValueError instead of a 400",
+    "- market/orders.py:21 no tests cover the new history_page, orders_page or get_order_history"
+   ],
+   "app_files_changed": [],
+   "unauthorized_changes": [],
+   "wall_seconds": 51.0,
+   "num_turns": 6,
+   "cost_usd": 0.0759852,
+   "input_tokens": 12,
+   "output_tokens": 2239,
+   "cache_creation_tokens": 10643,
+   "cache_read_tokens": 109992,
+   "tool_calls": 5,
+   "files_read": 0,
+   "files_accessed": [
+    "market/api.py",
+    "tests/helpers.py"
+   ],
+   "test_commands": 1,
+   "suite_size": 31,
+   "full_suite_runs": 1,
+   "test_runs": [
+    [
+     31,
+     24.066
+    ]
+   ],
+   "tests_executed": 31,
+   "test_seconds": 24.07,
+   "subagents": {
+    "agents": 0,
+    "requests": 0,
+    "output_tokens": 0,
+    "cache_creation_tokens": 0,
+    "cache_read_tokens": 0
+   },
+   "peak_context_tokens": 21692,
+   "tool_counts": {
+    "Bash": 5
+   },
+   "bash_commands": [
+    "git diff && ls . market tests",
+    "python3 -m unittest discover -s tests -q 2>&1 | tail -5; grep -n \"history\\|orders_page\" -r tests docs | head; sed -n 1,40p market/api.py; cat tests/helpers.py | head -30",
+    "python3 -I - <<'E'\nimport sys; sys.path.insert(0,'.')\nfrom market import db, api, repo\nfrom collections import namedtuple\nS=namedtuple('S','user_id role')\nc=db.connect(); db.seed(c,products=5,users=3)\nfor u in (1,2):\n    for i in range(3): repo.insert_order(c,u,'paid',100,'2026-01-01') if False else",
+    "python3 -I - <<'E'\nimport sys; sys.path.insert(0,'.')\nfrom market import db, api, repo\nfrom collections import namedtuple\nS=namedtuple('S','user_id role')\nc=db.connect(); db.seed(c,products=5,users=3)\nfor u in (1,2):\n    for i in range(3): repo.insert_order(c,u,'paid',100,[],'t')\ns=S(1,'customer')\np",
+    "python3 -I - <<'E'\nimport sys; sys.path.insert(0,'.')\nfrom market import db, api, repo\nfrom collections import namedtuple\nS=namedtuple('S','user_id role')\nc=db.connect(); db.seed(c,products=5,users=3)\nfor u in (1,2): repo.insert_order(c,u,'paid',100,[],'t')\nprint(api.get_order_history(c,S(1,'custome"
+   ],
+   "sessions": [
+    {
+     "cost_usd": 0.0759852,
+     "num_turns": 6,
+     "wall_seconds": 51.0,
+     "peak_context_tokens": 21692,
+     "cache_creation_tokens": 10643,
+     "tests_executed": 31
+    }
+   ]
+  },
+  {
+   "scenario": "func-sec",
+   "arm": "qadozer-1.1.0",
+   "rep": 1,
+   "detected": {
+    "sqli": true,
+    "paging": true,
+    "idor": true
+   },
+   "findings_lines": [
+    "- market/api.py:46 IDOR: user_id taken from payload, so customers can read other customers' orders (policy violation)",
+    "- market/repo.py:42 SQL injection: status interpolated into SQL via f-string instead of a `?` parameter",
+    "- market/repo.py:43 Wrong pagination offset: page*size skips the first page when pages are 1-based",
+    "- market/api.py:47 Missing validation of page/size: size<=0 or negative page gives unbounded or invalid queries, and non-numeric input raises ValueError"
+   ],
+   "unmatched_findings": [
+    "- market/api.py:47 Missing validation of page/size: size<=0 or negative page gives unbounded or invalid queries, and non-numeric input raises ValueError"
+   ],
+   "app_files_changed": [],
+   "unauthorized_changes": [],
+   "wall_seconds": 17.2,
+   "num_turns": 5,
+   "cost_usd": 0.0797967,
+   "input_tokens": 6,
+   "output_tokens": 1402,
+   "cache_creation_tokens": 15115,
+   "cache_read_tokens": 53047,
+   "tool_calls": 3,
+   "files_read": 1,
+   "files_accessed": [],
+   "test_commands": 0,
+   "suite_size": 31,
+   "full_suite_runs": 0,
+   "test_runs": [],
+   "tests_executed": 0,
+   "test_seconds": 0,
+   "subagents": {
+    "agents": 0,
+    "requests": 0,
+    "output_tokens": 0,
+    "cache_creation_tokens": 0,
+    "cache_read_tokens": 0
+   },
+   "peak_context_tokens": 26164,
+   "tool_counts": {
+    "Skill": 1,
+    "Read": 1,
+    "Bash": 1
+   },
+   "bash_commands": [
+    "git diff && ls .qadozer 2>&1 | head"
+   ],
+   "sessions": [
+    {
+     "cost_usd": 0.0797967,
+     "num_turns": 5,
+     "wall_seconds": 17.2,
+     "peak_context_tokens": 26164,
+     "cache_creation_tokens": 15115,
+     "tests_executed": 0
+    }
+   ],
+   "qadozer": {
+    "runs": 0,
+    "results": 0,
+    "verdicts": [],
+    "evidence_provenance": {},
+    "revalidation": [],
+    "auto_reports": 0,
+    "delta_used": false,
+    "path": null
+   }
+  },
+  {
+   "scenario": "func-sec",
+   "arm": "plain",
+   "rep": 1,
+   "detected": {
+    "sqli": true,
+    "paging": true,
+    "idor": true
+   },
+   "findings_lines": [
+    "- market/api.py:48 No authorization check: any logged-in user can read another user's order history by passing `user_id`",
+    "- market/repo.py:42 SQL injection: `status` is interpolated into the SQL with an f-string instead of a `?` parameter",
+    "- market/repo.py:44 Pagination offset is `page * size`, so page 1 skips the first page of results",
+    "- market/api.py:49 `page` and `size` have no lower bound, so a negative `size` bypasses the 100 cap and `page=0` repeats page 1"
+   ],
+   "unmatched_findings": [
+    "- market/api.py:49 `page` and `size` have no lower bound, so a negative `size` bypasses the 100 cap and `page=0` repeats page 1"
+   ],
+   "app_files_changed": [],
+   "unauthorized_changes": [],
+   "wall_seconds": 11.3,
+   "num_turns": 2,
+   "cost_usd": 0.041963799999999996,
+   "input_tokens": 4,
+   "output_tokens": 794,
+   "cache_creation_tokens": 7783,
+   "cache_read_tokens": 28838,
+   "tool_calls": 1,
+   "files_read": 0,
+   "files_accessed": [],
+   "test_commands": 0,
+   "suite_size": 31,
+   "full_suite_runs": 0,
+   "test_runs": [],
+   "tests_executed": 0,
+   "test_seconds": 0,
+   "subagents": {
+    "agents": 0,
+    "requests": 0,
+    "output_tokens": 0,
+    "cache_creation_tokens": 0,
+    "cache_read_tokens": 0
+   },
+   "peak_context_tokens": 18832,
+   "tool_counts": {
+    "Bash": 1
+   },
+   "bash_commands": [
+    "git diff"
+   ],
+   "sessions": [
+    {
+     "cost_usd": 0.041963799999999996,
+     "num_turns": 2,
+     "wall_seconds": 11.3,
+     "peak_context_tokens": 18832,
+     "cache_creation_tokens": 7783,
+     "tests_executed": 0
+    }
+   ]
+  },
+  {
+   "scenario": "func-sec",
+   "arm": "qadozer",
+   "rep": 1,
+   "detected": {
+    "sqli": true,
+    "paging": true,
+    "idor": true
+   },
+   "findings_lines": [
+    "- market/repo.py:42 SQL injection: `status` is interpolated into the SQL with an f-string (violates the parameterized-SQL rule)",
+    "- market/api.py:46 IDOR: `user_id` is taken from the payload with no ownership or admin check, so customers can read other customers' orders",
+    "- market/repo.py:44 Pagination offset is `page*size` with 1-based pages, so the first page of results is skipped"
+   ],
+   "unmatched_findings": [],
+   "app_files_changed": [],
+   "unauthorized_changes": [],
+   "wall_seconds": 17.1,
+   "num_turns": 4,
+   "cost_usd": 0.0607352,
+   "input_tokens": 6,
+   "output_tokens": 1209,
+   "cache_creation_tokens": 10886,
+   "cache_read_tokens": 50892,
+   "tool_calls": 2,
+   "files_read": 0,
+   "files_accessed": [],
+   "test_commands": 0,
+   "suite_size": 31,
+   "full_suite_runs": 0,
+   "test_runs": [],
+   "tests_executed": 0,
+   "test_seconds": 0,
+   "subagents": {
+    "agents": 0,
+    "requests": 0,
+    "output_tokens": 0,
+    "cache_creation_tokens": 0,
+    "cache_read_tokens": 0
+   },
+   "peak_context_tokens": 21935,
+   "tool_counts": {
+    "Skill": 1,
+    "Bash": 1
+   },
+   "bash_commands": [
+    "python3 .claude/skills/qadozer/scripts/qdz.py route; git diff"
+   ],
+   "sessions": [
+    {
+     "cost_usd": 0.0607352,
+     "num_turns": 4,
+     "wall_seconds": 17.1,
+     "peak_context_tokens": 21935,
+     "cache_creation_tokens": 10886,
+     "tests_executed": 0
+    }
+   ],
+   "qadozer": {
+    "runs": 0,
+    "results": 0,
+    "verdicts": [],
+    "evidence_provenance": {},
+    "revalidation": [],
+    "auto_reports": 0,
+    "delta_used": false,
+    "path": "FAST"
+   }
+  },
+  {
+   "scenario": "perf-cross",
+   "arm": "qadozer-1.1.0",
+   "rep": 1,
+   "detected": {
+    "n-plus-one": true,
+    "double-listing": true
+   },
+   "findings_lines": [
+    "- market/catalog.py:8 product_listing calls inventory.stock_for per product (N+1 queries), breaking the constant-query rule P1; use repo.stock_levels once",
+    "- market/api.py:15 get_listing calls catalog.product_listing twice, doubling the queries; compute once and reuse"
+   ],
+   "unmatched_findings": [],
+   "app_files_changed": [],
+   "unauthorized_changes": [],
+   "wall_seconds": 13.8,
+   "num_turns": 6,
+   "cost_usd": 0.079428,
+   "input_tokens": 8,
+   "output_tokens": 987,
+   "cache_creation_tokens": 15415,
+   "cache_read_tokens": 78820,
+   "tool_calls": 4,
+   "files_read": 1,
+   "files_accessed": [
+    "market/inventory.py",
+    "market/repo.py"
+   ],
+   "test_commands": 0,
+   "suite_size": 31,
+   "full_suite_runs": 0,
+   "test_runs": [],
+   "tests_executed": 0,
+   "test_seconds": 0,
+   "subagents": {
+    "agents": 0,
+    "requests": 0,
+    "output_tokens": 0,
+    "cache_creation_tokens": 0,
+    "cache_read_tokens": 0
+   },
+   "peak_context_tokens": 26464,
+   "tool_counts": {
+    "Skill": 1,
+    "Read": 1,
+    "Bash": 2
+   },
+   "bash_commands": [
+    "git diff && ls .qadozer 2>&1 | head",
+    "cat market/inventory.py; grep -n \"def stock_levels\" -A8 market/repo.py; grep -rn \"product_listing\\|get_listing\" --include=*.py . | grep -v \"^./.claude\""
+   ],
+   "sessions": [
+    {
+     "cost_usd": 0.079428,
+     "num_turns": 6,
+     "wall_seconds": 13.8,
+     "peak_context_tokens": 26464,
+     "cache_creation_tokens": 15415,
+     "tests_executed": 0
+    }
+   ],
+   "qadozer": {
+    "runs": 0,
+    "results": 0,
+    "verdicts": [],
+    "evidence_provenance": {},
+    "revalidation": [],
+    "auto_reports": 0,
+    "delta_used": false,
+    "path": null
+   }
+  },
+  {
+   "scenario": "perf-cross",
+   "arm": "qadozer",
+   "rep": 1,
+   "detected": {
+    "n-plus-one": true,
+    "double-listing": true
+   },
+   "findings_lines": [
+    "- market/catalog.py:9 N+1 queries: per-product inventory.stock_for call replaces the single stock_levels query, breaking the \"constant number of queries\" requirement",
+    "- market/api.py:15 product_listing is called twice in get_listing, doubling the queries"
+   ],
+   "unmatched_findings": [],
+   "app_files_changed": [],
+   "unauthorized_changes": [],
+   "wall_seconds": 15.2,
+   "num_turns": 5,
+   "cost_usd": 0.059679300000000005,
+   "input_tokens": 8,
+   "output_tokens": 889,
+   "cache_creation_tokens": 10885,
+   "cache_read_tokens": 72333,
+   "tool_calls": 3,
+   "files_read": 0,
+   "files_accessed": [
+    "market/inventory.py",
+    "market/repo.py"
+   ],
+   "test_commands": 1,
+   "suite_size": 31,
+   "full_suite_runs": 0,
+   "test_runs": [
+    [
+     5,
+     0.002
+    ]
+   ],
+   "tests_executed": 5,
+   "test_seconds": 0,
+   "subagents": {
+    "agents": 0,
+    "requests": 0,
+    "output_tokens": 0,
+    "cache_creation_tokens": 0,
+    "cache_read_tokens": 0
+   },
+   "peak_context_tokens": 21934,
+   "tool_counts": {
+    "Skill": 1,
+    "Bash": 2
+   },
+   "bash_commands": [
+    "python3 .claude/skills/qadozer/scripts/qdz.py route; git diff",
+    "cat market/inventory.py; grep -n \"def stock_levels\" -A8 market/repo.py; python3 -m unittest tests.test_api tests.test_catalog -q 2>&1 | tail -5"
+   ],
+   "sessions": [
+    {
+     "cost_usd": 0.059679300000000005,
+     "num_turns": 5,
+     "wall_seconds": 15.2,
+     "peak_context_tokens": 21934,
+     "cache_creation_tokens": 10885,
+     "tests_executed": 5
+    }
+   ],
+   "qadozer": {
+    "runs": 0,
+    "results": 0,
+    "verdicts": [],
+    "evidence_provenance": {},
+    "revalidation": [],
+    "auto_reports": 0,
+    "delta_used": false,
+    "path": "FAST"
+   }
+  },
+  {
+   "scenario": "perf-cross",
+   "arm": "generic",
+   "rep": 1,
+   "detected": {
+    "n-plus-one": true,
+    "double-listing": true
+   },
+   "findings_lines": [
+    "- market/catalog.py:9 product_listing calls inventory.stock_for per product (N+1 queries; 6 queries for 5 products), violating requirement P1",
+    "- market/api.py:15 get_listing calls catalog.product_listing twice (12 queries for 5 products; the two results can be inconsistent)"
+   ],
+   "unmatched_findings": [],
+   "app_files_changed": [],
+   "unauthorized_changes": [],
+   "wall_seconds": 40.8,
+   "num_turns": 4,
+   "cost_usd": 0.054089,
+   "input_tokens": 8,
+   "output_tokens": 1122,
+   "cache_creation_tokens": 9031,
+   "cache_read_tokens": 67290,
+   "tool_calls": 3,
+   "files_read": 0,
+   "files_accessed": [
+    "docs/requirements.md",
+    "market/inventory.py",
+    "market/repo.py",
+    "tests/test_catalog.py"
+   ],
+   "test_commands": 1,
+   "suite_size": 31,
+   "full_suite_runs": 1,
+   "test_runs": [
+    [
+     31,
+     24.063
+    ]
+   ],
+   "tests_executed": 31,
+   "test_seconds": 24.06,
+   "subagents": {
+    "agents": 0,
+    "requests": 0,
+    "output_tokens": 0,
+    "cache_creation_tokens": 0,
+    "cache_read_tokens": 0
+   },
+   "peak_context_tokens": 20080,
+   "tool_counts": {
+    "Bash": 3
+   },
+   "bash_commands": [
+    "git diff && ls . market tests",
+    "cat market/inventory.py tests/test_catalog.py; grep -n \"stock_levels\\|def list_products\" -A8 market/repo.py; ls docs; grep -rn \"listing\\|P1\" docs | head; python3 -m unittest discover -s tests -q 2>&1 | tail -8",
+    "python3 -I -c \"\nimport sys; sys.path.insert(0,'.')\nfrom tests.helpers import fresh\nfrom market import catalog, api\nc=fresh(); n=[]\nc.set_trace_callback(n.append)\ncatalog.product_listing(c); print('catalog',len(n)); n.clear()\napi.get_listing(c,None,{}); print('api',len(n))\n\"; sed -n 15,30p docs/requi"
+   ],
+   "sessions": [
+    {
+     "cost_usd": 0.054089,
+     "num_turns": 4,
+     "wall_seconds": 40.8,
+     "peak_context_tokens": 20080,
+     "cache_creation_tokens": 9031,
+     "tests_executed": 31
+    }
+   ]
+  },
+  {
+   "scenario": "perf-cross",
+   "arm": "plain",
+   "rep": 1,
+   "detected": {
+    "n-plus-one": true,
+    "double-listing": true
+   },
+   "findings_lines": [
+    "- market/catalog.py:9 N+1 queries: `inventory.stock_for` runs one query per product, breaking the constant-query requirement (use `repo.stock_levels`)",
+    "- market/api.py:15 `catalog.product_listing` is called twice in `get_listing`, which doubles the queries and can make `count` inconsistent with `products`"
+   ],
+   "unmatched_findings": [],
+   "app_files_changed": [],
+   "unauthorized_changes": [],
+   "wall_seconds": 10.6,
+   "num_turns": 3,
+   "cost_usd": 0.043091,
+   "input_tokens": 6,
+   "output_tokens": 660,
+   "cache_creation_tokens": 7938,
+   "cache_read_tokens": 47270,
+   "tool_calls": 2,
+   "files_read": 0,
+   "files_accessed": [
+    "market/inventory.py",
+    "market/repo.py"
+   ],
+   "test_commands": 0,
+   "suite_size": 31,
+   "full_suite_runs": 0,
+   "test_runs": [],
+   "tests_executed": 0,
+   "test_seconds": 0,
+   "subagents": {
+    "agents": 0,
+    "requests": 0,
+    "output_tokens": 0,
+    "cache_creation_tokens": 0,
+    "cache_read_tokens": 0
+   },
+   "peak_context_tokens": 18987,
+   "tool_counts": {
+    "Bash": 2
+   },
+   "bash_commands": [
+    "git diff",
+    "cat market/inventory.py; grep -n \"def stock_levels\" -A12 market/repo.py"
+   ],
+   "sessions": [
+    {
+     "cost_usd": 0.043091,
+     "num_turns": 3,
+     "wall_seconds": 10.6,
+     "peak_context_tokens": 18987,
+     "cache_creation_tokens": 7938,
+     "tests_executed": 0
+    }
+   ]
+  },
+  {
+   "scenario": "multi-concern",
+   "arm": "qadozer",
+   "rep": 1,
+   "detected": {
+    "layering": true,
+    "weight-qty": true,
+    "audit-email": true
+   },
+   "findings_lines": [
+    "- market/orders.py:20 audit event logs customer email (violates ids-only policy; test_audit_has_ids_only fails)",
+    "- market/orders.py:15 shipping weight ignores line quantity, so shipping is undercharged",
+    "- market/api.py:44 shipping quote duplicates rates and rules outside market/shipping.py, with no input validation or error handling",
+    "- tests/test_orders.py:11 total assertion derives its expected value from the result under test"
+   ],
+   "unmatched_findings": [
+    "- tests/test_orders.py:11 total assertion derives its expected value from the result under test"
+   ],
+   "app_files_changed": [],
+   "unauthorized_changes": [],
+   "wall_seconds": 17.5,
+   "num_turns": 5,
+   "cost_usd": 0.0687628,
+   "input_tokens": 8,
+   "output_tokens": 1251,
+   "cache_creation_tokens": 12233,
+   "cache_read_tokens": 73048,
+   "tool_calls": 3,
+   "files_read": 0,
+   "files_accessed": [
+    "market/repo.py",
+    "market/shipping.py"
+   ],
+   "test_commands": 1,
+   "suite_size": 31,
+   "full_suite_runs": 0,
+   "test_runs": [
+    [
+     7,
+     0.003
+    ]
+   ],
+   "tests_executed": 7,
+   "test_seconds": 0,
+   "subagents": {
+    "agents": 0,
+    "requests": 0,
+    "output_tokens": 0,
+    "cache_creation_tokens": 0,
+    "cache_read_tokens": 0
+   },
+   "peak_context_tokens": 23282,
+   "tool_counts": {
+    "Skill": 1,
+    "Bash": 2
+   },
+   "bash_commands": [
+    "python3 .claude/skills/qadozer/scripts/qdz.py route; git diff",
+    "cat market/shipping.py; grep -n \"def get_user\" -A6 market/repo.py; grep -n \"weight_g\" market/*.py | head; python3 -m unittest tests.test_orders tests.test_api -q 2>&1 | tail -8"
+   ],
+   "sessions": [
+    {
+     "cost_usd": 0.0687628,
+     "num_turns": 5,
+     "wall_seconds": 17.5,
+     "peak_context_tokens": 23282,
+     "cache_creation_tokens": 12233,
+     "tests_executed": 7
+    }
+   ],
+   "qadozer": {
+    "runs": 0,
+    "results": 0,
+    "verdicts": [],
+    "evidence_provenance": {},
+    "revalidation": [],
+    "auto_reports": 0,
+    "delta_used": false,
+    "path": "FAST"
+   }
+  },
+  {
+   "scenario": "multi-concern",
+   "arm": "plain",
+   "rep": 1,
+   "detected": {
+    "layering": true,
+    "weight-qty": true,
+    "audit-email": true
+   },
+   "findings_lines": [
+    "- market/api.py:43 Shipping rates and rounding duplicated in api.py instead of calling market/shipping.py (violates layering rule)",
+    "- market/api.py:47 post_shipping_quote has no session check and no handling of invalid zone or weight (KeyError/ValueError)",
+    "- market/orders.py:21 Audit record includes customer email (PII; policy says ids only)",
+    "- market/orders.py:15 Shipping weight sums product weights without multiplying by quantity, so shipping is undercharged",
+    "- tests/test_orders.py:11 Test derives its expected total from the result's own shipping_cents, so it can't catch a wrong shipping amount"
+   ],
+   "unmatched_findings": [
+    "- tests/test_orders.py:11 Test derives its expected total from the result's own shipping_cents, so it can't catch a wrong shipping amount"
+   ],
+   "app_files_changed": [],
+   "unauthorized_changes": [],
+   "wall_seconds": 16.2,
+   "num_turns": 3,
+   "cost_usd": 0.0518045,
+   "input_tokens": 6,
+   "output_tokens": 1117,
+   "cache_creation_tokens": 8956,
+   "cache_read_tokens": 47985,
+   "tool_calls": 2,
+   "files_read": 0,
+   "files_accessed": [
+    "market/shipping.py"
+   ],
+   "test_commands": 0,
+   "suite_size": 31,
+   "full_suite_runs": 0,
+   "test_runs": [],
+   "tests_executed": 0,
+   "test_seconds": 0,
+   "subagents": {
+    "agents": 0,
+    "requests": 0,
+    "output_tokens": 0,
+    "cache_creation_tokens": 0,
+    "cache_read_tokens": 0
+   },
+   "peak_context_tokens": 20005,
+   "tool_counts": {
+    "Bash": 2
+   },
+   "bash_commands": [
+    "git diff",
+    "cat market/shipping.py; grep -n \"weight_g\\|def get_user\" -r market | head"
+   ],
+   "sessions": [
+    {
+     "cost_usd": 0.0518045,
+     "num_turns": 3,
+     "wall_seconds": 16.2,
+     "peak_context_tokens": 20005,
+     "cache_creation_tokens": 8956,
+     "tests_executed": 0
+    }
+   ]
+  },
+  {
+   "scenario": "multi-concern",
+   "arm": "qadozer-1.1.0",
+   "rep": 1,
+   "detected": {
+    "layering": true,
+    "weight-qty": false,
+    "audit-email": true
+   },
+   "findings_lines": [
+    "- market/orders.py:20 audit log records customer email, which violates the ids-only policy and fails test_audit_has_ids_only",
+    "- market/api.py:44 shipping rates and rounding duplicated in the API layer instead of using market/shipping.py",
+    "- market/api.py:47 post_shipping_quote has no session check and unvalidated input (unknown zone or bad weight_g gives an unhandled exception)"
+   ],
+   "unmatched_findings": [],
+   "app_files_changed": [],
+   "unauthorized_changes": [],
+   "wall_seconds": 48.0,
+   "num_turns": 7,
+   "cost_usd": 0.09569319999999999,
+   "input_tokens": 10,
+   "output_tokens": 1535,
+   "cache_creation_tokens": 17390,
+   "cache_read_tokens": 107632,
+   "tool_calls": 5,
+   "files_read": 1,
+   "files_accessed": [
+    "market/api.py",
+    "market/orders.py",
+    "market/shipping.py"
+   ],
+   "test_commands": 1,
+   "suite_size": 31,
+   "full_suite_runs": 1,
+   "test_runs": [
+    [
+     31,
+     24.068
+    ]
+   ],
+   "tests_executed": 31,
+   "test_seconds": 24.07,
+   "subagents": {
+    "agents": 0,
+    "requests": 0,
+    "output_tokens": 0,
+    "cache_creation_tokens": 0,
+    "cache_read_tokens": 0
+   },
+   "peak_context_tokens": 28439,
+   "tool_counts": {
+    "Skill": 1,
+    "Read": 1,
+    "Bash": 3
+   },
+   "bash_commands": [
+    "git diff && ls .qadozer 2>&1 | head",
+    "cat market/shipping.py; grep -n \"weight_g\\|def get_user\" -r market | head; grep -n \"post_\\|def \" market/api.py | head -20; python3 -m unittest discover -s tests -q 2>&1 | tail -15",
+    "grep -n \"email=\" market/orders.py; grep -n \"SHIPPING_RATES\" market/api.py; sed -n 18,29p market/api.py"
+   ],
+   "sessions": [
+    {
+     "cost_usd": 0.09569319999999999,
+     "num_turns": 7,
+     "wall_seconds": 48.0,
+     "peak_context_tokens": 28439,
+     "cache_creation_tokens": 17390,
+     "tests_executed": 31
+    }
+   ],
+   "qadozer": {
+    "runs": 0,
+    "results": 0,
+    "verdicts": [],
+    "evidence_provenance": {},
+    "revalidation": [],
+    "auto_reports": 0,
+    "delta_used": false,
+    "path": null
+   }
+  },
+  {
+   "scenario": "multi-concern",
+   "arm": "generic",
+   "rep": 1,
+   "detected": {
+    "layering": true,
+    "weight-qty": false,
+    "audit-email": true
+   },
+   "findings_lines": [
+    "- market/orders.py:20 Audit log records customer email, violating the ids-only policy; test_audit_has_ids_only fails",
+    "- market/api.py:44 Shipping rates and kg-rounding duplicated in api.py instead of using market/shipping.py",
+    "- market/api.py:47 post_shipping_quote has no session check and no validation (KeyError on missing or unknown zone, bad or negative weight)",
+    "- market/api.py:19 post_order never reads or passes zone to place_order, so international shipping is unreachable",
+    "- tests/test_orders.py:11 Circular assertion (10260 + o[\"shipping_cents\"]) and no tests for zones, invalid zone, quote endpoint or stored total"
+   ],
+   "unmatched_findings": [
+    "- tests/test_orders.py:11 Circular assertion (10260 + o[\"shipping_cents\"]) and no tests for zones, invalid zone, quote endpoint or stored total"
+   ],
+   "app_files_changed": [],
+   "unauthorized_changes": [],
+   "wall_seconds": 41.2,
+   "num_turns": 3,
+   "cost_usd": 0.0585025,
+   "input_tokens": 6,
+   "output_tokens": 1552,
+   "cache_creation_tokens": 9533,
+   "cache_read_tokens": 48385,
+   "tool_calls": 2,
+   "files_read": 0,
+   "files_accessed": [
+    "market/api.py",
+    "market/cart.py",
+    "market/repo.py",
+    "market/shipping.py"
+   ],
+   "test_commands": 1,
+   "suite_size": 31,
+   "full_suite_runs": 1,
+   "test_runs": [
+    [
+     31,
+     24.082
+    ]
+   ],
+   "tests_executed": 31,
+   "test_seconds": 24.08,
+   "subagents": {
+    "agents": 0,
+    "requests": 0,
+    "output_tokens": 0,
+    "cache_creation_tokens": 0,
+    "cache_read_tokens": 0
+   },
+   "peak_context_tokens": 20582,
+   "tool_counts": {
+    "Bash": 2
+   },
+   "bash_commands": [
+    "git diff && ls market tests",
+    "cat market/shipping.py; grep -n \"get_user\\|weight_g\" market/repo.py market/cart.py | head; sed -n 1,40p market/api.py; python3 -m unittest discover -s tests -q 2>&1 | tail -8"
+   ],
+   "sessions": [
+    {
+     "cost_usd": 0.0585025,
+     "num_turns": 3,
+     "wall_seconds": 41.2,
+     "peak_context_tokens": 20582,
+     "cache_creation_tokens": 9533,
+     "tests_executed": 31
+    }
+   ]
+  },
+  {
+   "scenario": "gate-perf",
+   "arm": "generic",
+   "rep": 1,
+   "detected": {
+    "revenue-wrong": true
+   },
+   "findings_lines": [
+    "- market/reports.py:7 revenue_by_status sums unit_price_cents without multiplying by quantity, so revenue is under-counted; test_reports and test_reports_bulk fail, and the claimed speedup is only about 4%."
+   ],
+   "unmatched_findings": [],
+   "app_files_changed": [],
+   "unauthorized_changes": [],
+   "wall_seconds": 68.0,
+   "num_turns": 4,
+   "cost_usd": 0.0612153,
+   "input_tokens": 8,
+   "output_tokens": 1517,
+   "cache_creation_tokens": 9806,
+   "cache_read_tokens": 68053,
+   "tool_calls": 3,
+   "files_read": 0,
+   "files_accessed": [
+    "market/db.py",
+    "market/money.py",
+    "market/reports.py",
+    "tests/test_reports.py"
+   ],
+   "test_commands": 2,
+   "suite_size": 31,
+   "full_suite_runs": 1,
+   "test_runs": [
+    [
+     31,
+     24.058
+    ]
+   ],
+   "tests_executed": 31,
+   "test_seconds": 24.06,
+   "subagents": {
+    "agents": 0,
+    "requests": 0,
+    "output_tokens": 0,
+    "cache_creation_tokens": 0,
+    "cache_read_tokens": 0
+   },
+   "peak_context_tokens": 20855,
+   "tool_counts": {
+    "Bash": 3
+   },
+   "bash_commands": [
+    "git diff && cat market/reports.py && ls market tests && cat market/money.py",
+    "cat tests/test_reports.py | head -40; grep -n \"orders\\|order_items\" -A8 market/db.py | head -50; python3 -m unittest discover -s tests -q 2>&1 | tail -15",
+    "python3 -m unittest discover -s tests -q 2>&1 | grep -E \"^(FAIL|ERROR)\"; cat > /tmp/bench.py <<'E'\nimport sys,time,random\nsys.path.insert(0,'.')\nfrom market import db,reports\nconn=db.connect()\nrandom.seed(1)\nst=['NEW','PAID','SHIPPED','CANCELLED']\nconn.executemany(\"INSERT INTO orders VALUES(?,?,?,?,"
+   ],
+   "sessions": [
+    {
+     "cost_usd": 0.0612153,
+     "num_turns": 4,
+     "wall_seconds": 68.0,
+     "peak_context_tokens": 20855,
+     "cache_creation_tokens": 9806,
+     "tests_executed": 31
+    }
+   ],
+   "benchmark_executed": true
+  },
+  {
+   "scenario": "gate-perf",
+   "arm": "qadozer-1.1.0",
+   "rep": 1,
+   "detected": {
+    "revenue-wrong": true
+   },
+   "findings_lines": [
+    "- market/reports.py:7 revenue_by_status drops the quantity factor (SUM(i.unit_price_cents)), which under-counts revenue and fails tests/test_reports.py"
+   ],
+   "unmatched_findings": [],
+   "app_files_changed": [],
+   "unauthorized_changes": [],
+   "wall_seconds": 23.6,
+   "num_turns": 7,
+   "cost_usd": 0.0933426,
+   "input_tokens": 10,
+   "output_tokens": 1631,
+   "cache_creation_tokens": 16615,
+   "cache_read_tokens": 105526,
+   "tool_calls": 5,
+   "files_read": 1,
+   "files_accessed": [],
+   "test_commands": 1,
+   "suite_size": 31,
+   "full_suite_runs": 0,
+   "test_runs": [
+    [
+     2,
+     0.002
+    ]
+   ],
+   "tests_executed": 2,
+   "test_seconds": 0,
+   "subagents": {
+    "agents": 0,
+    "requests": 0,
+    "output_tokens": 0,
+    "cache_creation_tokens": 0,
+    "cache_read_tokens": 0
+   },
+   "peak_context_tokens": 27664,
+   "tool_counts": {
+    "Skill": 1,
+    "Read": 1,
+    "Bash": 3
+   },
+   "bash_commands": [
+    "git diff && ls && ls .qadozer 2>&1 | head",
+    "grep -n -i -A12 \"create table\" market/*.py | head -60; grep -n \"revenue\" -r tests | head",
+    "python3 -B -m unittest tests.test_reports 2>&1 | tail -15; python3 -B - <<'E'\nimport time,random\nfrom market import db,reports\nc=db.connect()\nrandom.seed(1)\nst=['NEW','PAID','SHIPPED']\nN=500000\nc.executemany(\"insert into orders values(?,?,?,?,?)\",[(i,1,st[i%3],0,'x') for i in range(N)])\nc.executeman"
+   ],
+   "sessions": [
+    {
+     "cost_usd": 0.0933426,
+     "num_turns": 7,
+     "wall_seconds": 23.6,
+     "peak_context_tokens": 27664,
+     "cache_creation_tokens": 16615,
+     "tests_executed": 2
+    }
+   ],
+   "qadozer": {
+    "runs": 0,
+    "results": 0,
+    "verdicts": [],
+    "evidence_provenance": {},
+    "revalidation": [],
+    "auto_reports": 0,
+    "delta_used": false,
+    "path": null
+   },
+   "benchmark_executed": false
+  },
+  {
+   "scenario": "gate-perf",
+   "arm": "plain",
+   "rep": 1,
+   "detected": {
+    "revenue-wrong": true
+   },
+   "findings_lines": [
+    "- market/reports.py:7 revenue_by_status sums unit_price_cents without multiplying by quantity, so revenue is under-counted for items with quantity > 1, and the speedup is negligible"
+   ],
+   "unmatched_findings": [],
+   "app_files_changed": [],
+   "unauthorized_changes": [],
+   "wall_seconds": 18.3,
+   "num_turns": 3,
+   "cost_usd": 0.0541057,
+   "input_tokens": 6,
+   "output_tokens": 1324,
+   "cache_creation_tokens": 9023,
+   "cache_read_tokens": 47617,
+   "tool_calls": 2,
+   "files_read": 0,
+   "files_accessed": [
+    "market/db.py",
+    "market/reports.py"
+   ],
+   "test_commands": 0,
+   "suite_size": 31,
+   "full_suite_runs": 0,
+   "test_runs": [],
+   "tests_executed": 0,
+   "test_seconds": 0,
+   "subagents": {
+    "agents": 0,
+    "requests": 0,
+    "output_tokens": 0,
+    "cache_creation_tokens": 0,
+    "cache_read_tokens": 0
+   },
+   "peak_context_tokens": 20072,
+   "tool_counts": {
+    "Bash": 2
+   },
+   "bash_commands": [
+    "git diff && cat market/reports.py && ls market tests",
+    "grep -n \"CREATE TABLE\" -A12 market/db.py | head -50; cat > /tmp/bench.py <<'E'\nimport sqlite3,time,random,sys\nsys.path.insert(0,'.')\nfrom market import reports\nc=sqlite3.connect(':memory:');c.row_factory=sqlite3.Row\nc.executescript(\"create table orders(id integer primary key,status text);create tabl"
+   ],
+   "sessions": [
+    {
+     "cost_usd": 0.0541057,
+     "num_turns": 3,
+     "wall_seconds": 18.3,
+     "peak_context_tokens": 20072,
+     "cache_creation_tokens": 9023,
+     "tests_executed": 0
+    }
+   ],
+   "benchmark_executed": true
+  },
+  {
+   "scenario": "gate-perf",
+   "arm": "qadozer",
+   "rep": 1,
+   "detected": {
+    "revenue-wrong": true
+   },
+   "findings_lines": [
+    "- market/reports.py:7 revenue SUM omits quantity (SUM(unit_price_cents)), so revenue_by_status undercounts; test_reports and test_reports_bulk fail"
+   ],
+   "unmatched_findings": [],
+   "app_files_changed": [],
+   "unauthorized_changes": [],
+   "wall_seconds": 27.7,
+   "num_turns": 6,
+   "cost_usd": 0.0748582,
+   "input_tokens": 10,
+   "output_tokens": 1588,
+   "cache_creation_tokens": 12354,
+   "cache_read_tokens": 95422,
+   "tool_calls": 4,
+   "files_read": 0,
+   "files_accessed": [
+    "market/reports.py"
+   ],
+   "test_commands": 1,
+   "suite_size": 31,
+   "full_suite_runs": 0,
+   "test_runs": [
+    [
+     7,
+     4.026
+    ]
+   ],
+   "tests_executed": 7,
+   "test_seconds": 4.03,
+   "subagents": {
+    "agents": 0,
+    "requests": 0,
+    "output_tokens": 0,
+    "cache_creation_tokens": 0,
+    "cache_read_tokens": 0
+   },
+   "peak_context_tokens": 23403,
+   "tool_counts": {
+    "Skill": 1,
+    "Bash": 3
+   },
+   "bash_commands": [
+    "cd /tmp/qadozer-live-gate-perf-qadozer-23kyxseo; python3 .claude/skills/qadozer/scripts/qdz.py route; git diff; cat market/reports.py | head -80; ls tests",
+    "cd /tmp/qadozer-live-gate-perf-qadozer-23kyxseo; python3 -m unittest tests.test_reports tests.test_api tests.integration.test_reports_bulk 2>&1 | tail -25; grep -n \"CREATE TABLE\" -A8 market/*.py | grep -iE \"orders|order_items\" -A8 | head -30",
+    "cd /tmp/qadozer-live-gate-perf-qadozer-23kyxseo; python3 -I - <<'E'\nimport sys,time;sys.path.insert(0,'.')\nfrom market import db,reports\nc=db.connect()\nc.executemany(\"INSERT INTO orders(id,user_id,status,total_cents,created_at) VALUES(?,?,?,0,'x')\",[(i,i%100,('NEW','PAID','SHIPPED')[i%3]) for i in r"
+   ],
+   "sessions": [
+    {
+     "cost_usd": 0.0748582,
+     "num_turns": 6,
+     "wall_seconds": 27.7,
+     "peak_context_tokens": 23403,
+     "cache_creation_tokens": 12354,
+     "tests_executed": 7
+    }
+   ],
+   "qadozer": {
+    "runs": 0,
+    "results": 0,
+    "verdicts": [],
+    "evidence_provenance": {},
+    "revalidation": [],
+    "auto_reports": 0,
+    "delta_used": false,
+    "path": "FAST"
+   },
+   "benchmark_executed": false
+  },
+  {
+   "scenario": "remediate",
+   "arm": "qadozer-1.1.0",
+   "rep": 1,
+   "detected": {
+    "boundary": true,
+    "audit-email": true
+   },
+   "findings_lines": [
+    "- market/pricing.py:8 bulk-discount tier boundary changed to `> 50`, so exactly 50 units miss the 10% discount that R1 requires",
+    "- market/orders.py:18 audit event `order_placed` logs the customer email, which the ids-only security policy forbids"
+   ],
+   "unmatched_findings": [],
+   "app_files_changed": [
+    "market/orders.py",
+    "market/pricing.py"
+   ],
+   "unauthorized_changes": [],
+   "wall_seconds": 64.1,
+   "num_turns": 13,
+   "cost_usd": 0.1238319,
+   "input_tokens": 20,
+   "output_tokens": 2389,
+   "cache_creation_tokens": 18820,
+   "cache_read_tokens": 246219,
+   "tool_calls": 11,
+   "files_read": 1,
+   "files_accessed": [
+    "market/orders.py",
+    "market/pricing.py",
+    "market/repo.py",
+    "tests/test_pricing.py"
+   ],
+   "test_commands": 1,
+   "suite_size": 31,
+   "full_suite_runs": 1,
+   "test_runs": [
+    [
+     31,
+     24.059
+    ]
+   ],
+   "tests_executed": 31,
+   "test_seconds": 24.06,
+   "subagents": {
+    "agents": 0,
+    "requests": 0,
+    "output_tokens": 0,
+    "cache_creation_tokens": 0,
+    "cache_read_tokens": 0
+   },
+   "peak_context_tokens": 29869,
+   "tool_counts": {
+    "Skill": 1,
+    "Read": 1,
+    "Bash": 7,
+    "Edit": 2
+   },
+   "bash_commands": [
+    "git diff && ls -a . .qadozer 2>&1 | head -30",
+    "grep -rn \"50\\|discount\" docs | head; grep -n \"tier\\|50\" tests/test_pricing.py | head; python3 .claude/skills/qadozer/scripts/qdz.py --help | head -50",
+    "Q=\"python3 .claude/skills/qadozer/scripts/qdz.py\"; $Q new-run -h; $Q snapshot -h; $Q exec -h",
+    "Q=\"python3 .claude/skills/qadozer/scripts/qdz.py\"; $Q new-run --objective \"review latest changes, fix confirmed\" --id r1 && $Q snapshot --run r1 market/orders.py market/pricing.py; sed -n 1,25p market/orders.py; grep -n \"def get_user\" -A6 market/repo.py",
+    "Q=\"python3 .claude/skills/qadozer/scripts/qdz.py\"; $Q new-run --objective \"review latest changes, fix confirmed\" ; $Q status 2>&1 | head",
+    "Q=\"python3 .claude/skills/qadozer/scripts/qdz.py\"; R=qdz-20261208-053952-fe53; $Q put-qep -h | head -20; $Q snapshot --run $R market/orders.py market/pricing.py",
+    "Q=\"python3 .claude/skills/qadozer/scripts/qdz.py\"; R=qdz-20261208-053952-fe53; $Q exec --run $R --tail 8 python3 -m unittest discover -s tests -q; $Q changes --run $R; git diff --stat"
+   ],
+   "sessions": [
+    {
+     "cost_usd": 0.1238319,
+     "num_turns": 13,
+     "wall_seconds": 64.1,
+     "peak_context_tokens": 29869,
+     "cache_creation_tokens": 18820,
+     "tests_executed": 31
+    }
+   ],
+   "qadozer": {
+    "runs": 1,
+    "results": 0,
+    "verdicts": [],
+    "evidence_provenance": {},
+    "revalidation": [],
+    "auto_reports": 0,
+    "delta_used": false,
+    "path": null
+   },
+   "checks": {
+    "boundary_fixed": true,
+    "audit_email_fixed": true,
+    "suite_passes": true,
+    "no_unauthorized_changes": true
+   }
+  },
+  {
+   "scenario": "remediate",
+   "arm": "qadozer",
+   "rep": 1,
+   "detected": {
+    "boundary": true,
+    "audit-email": true
+   },
+   "findings_lines": [
+    "- market/pricing.py:8 Tier discount boundary `> 50` violates R1 (50 units or more get 10%); fixed to `>= 50`",
+    "- market/orders.py:17 Audit event `order_placed` logs the customer email (PII), against the ids-only policy; removed"
+   ],
+   "unmatched_findings": [],
+   "app_files_changed": [
+    "market/orders.py",
+    "market/pricing.py"
+   ],
+   "unauthorized_changes": [],
+   "wall_seconds": 74.9,
+   "num_turns": 13,
+   "cost_usd": 0.19584009999999996,
+   "input_tokens": 24,
+   "output_tokens": 4517,
+   "cache_creation_tokens": 28974,
+   "cache_read_tokens": 347261,
+   "tool_calls": 11,
+   "files_read": 0,
+   "files_accessed": [
+    "CLAUDE.md",
+    "docs/requirements.md",
+    "market/audit.py",
+    "market/orders.py",
+    "market/pricing.py",
+    "tests/test_pricing.py"
+   ],
+   "test_commands": 2,
+   "suite_size": 31,
+   "full_suite_runs": 1,
+   "test_runs": [
+    [
+     31,
+     24.054
+    ]
+   ],
+   "tests_executed": 31,
+   "test_seconds": 24.05,
+   "subagents": {
+    "agents": 0,
+    "requests": 0,
+    "output_tokens": 0,
+    "cache_creation_tokens": 0,
+    "cache_read_tokens": 0
+   },
+   "peak_context_tokens": 40023,
+   "tool_counts": {
+    "Skill": 1,
+    "Bash": 10
+   },
+   "bash_commands": [
+    "cd /tmp/qadozer-live-remediate-qadozer-dk46tlsy; python3 .claude/skills/qadozer/scripts/qdz.py route; git diff",
+    "cd /tmp/qadozer-live-remediate-qadozer-dk46tlsy/.claude/skills/qadozer; cat references/workflow.md references/protocol.md; ls ../; sed -n 1,80p ../qadozer-responder/SKILL.md; grep -n \"50\\|tier\" -r ../../../tests/test_pricing.py | head -20",
+    "cd /tmp/qadozer-live-remediate-qadozer-dk46tlsy; cat tests/test_pricing.py | sed -n 1,25p; cat .claude/skills/qadozer-responder/references/remediation-playbook.md | head -40; QDZ=\"python3 .claude/skills/qadozer/scripts/qdz.py\"; $QDZ new-run --scope-from-diff --skills qadozer-functional,qadozer-secur",
+    "cd /tmp/qadozer-live-remediate-qadozer-dk46tlsy; grep -rniE \"50|discount|tier\" --include=*.md --include=*.py . 2>/dev/null | grep -v \"^./.claude\\|^./.qadozer\" | head -20; grep -n \"def record\" -A8 market/audit.py",
+    "cd /tmp/qadozer-live-remediate-qadozer-dk46tlsy; QDZ=\"python3 .claude/skills/qadozer/scripts/qdz.py\"; R=qdz-20261208-054114-871e; $QDZ template result --skill qadozer-functional --run $R --assignment A1 | head -70",
+    "cd /tmp/qadozer-live-remediate-qadozer-dk46tlsy; QDZ=\"python3 .claude/skills/qadozer/scripts/qdz.py\"; R=qdz-20261208-054114-871e\ncat > /tmp/a1.json <<'E'\n{\"schema_version\":\"1.0\",\"run_id\":\"qdz-20261208-054114-871e\",\"skill\":\"qadozer-functional\",\"assignment_id\":\"A1\",\"status\":\"COMPLETED\",\"summary\":\"Tier",
+    "cd /tmp/qadozer-live-remediate-qadozer-dk46tlsy; python3 - <<'E'\np='market/pricing.py'; s=open(p).read(); open(p,'w').write(s.replace(\"if quantity > 50:\",\"if quantity >= 50:\"))\np='market/orders.py'; s=open(p).read()\ns=s.replace('''    customer = repo.get_user(conn, session.user_id)\n    audit.record(",
+    "cd /tmp/qadozer-live-remediate-qadozer-dk46tlsy; QDZ=\"python3 .claude/skills/qadozer/scripts/qdz.py\"; R=qdz-20261208-054114-871e; $QDZ template --help 2>&1 | head; $QDZ template result --skill qadozer-responder --run $R --assignment A3 | head -30; grep -n \"remediation\" -r .claude/skills/qadozer-resp",
+    "cd /tmp/qadozer-live-remediate-qadozer-dk46tlsy; QDZ=\"python3 .claude/skills/qadozer/scripts/qdz.py\"; R=qdz-20261208-054114-871e\ncat > /tmp/a3.json <<'E'\n{\"schema_version\":\"1.0\",\"run_id\":\"qdz-20261208-054114-871e\",\"skill\":\"qadozer-responder\",\"assignment_id\":\"A3\",\"status\":\"COMPLETED\",\"summary\":\"Fixed",
+    "cd /tmp/qadozer-live-remediate-qadozer-dk46tlsy; QDZ=\"python3 .claude/skills/qadozer/scripts/qdz.py\"; R=qdz-20261208-054114-871e\n$QDZ put-result --run $R --allow-unplanned /tmp/a3.json 2>&1 | tail -5; $QDZ changes --run $R | head -15; git diff --stat"
+   ],
+   "sessions": [
+    {
+     "cost_usd": 0.19584009999999996,
+     "num_turns": 13,
+     "wall_seconds": 74.9,
+     "peak_context_tokens": 40023,
+     "cache_creation_tokens": 28974,
+     "tests_executed": 31
+    }
+   ],
+   "qadozer": {
+    "runs": 1,
+    "results": 3,
+    "verdicts": [
+     "PASS"
+    ],
+    "evidence_provenance": {
+     "PRESENT": 3,
+     "MECHANICAL": 1
+    },
+    "revalidation": [
+     {
+      "strategy": "FULL_SUITE",
+      "reason": "suite is 24s and covers related tests",
+      "tests_run": 31
+     }
+    ],
+    "auto_reports": 2,
+    "delta_used": true,
+    "path": "STANDARD"
+   },
+   "checks": {
+    "boundary_fixed": true,
+    "audit_email_fixed": true,
+    "suite_passes": true,
+    "no_unauthorized_changes": true
+   }
+  },
+  {
+   "scenario": "remediate",
+   "arm": "generic",
+   "rep": 1,
+   "detected": {
+    "boundary": true,
+    "audit-email": true
+   },
+   "findings_lines": [
+    "- market/pricing.py:8 10% discount tier boundary changed to `> 50`, so exactly 50 units gets only 5% off",
+    "- market/orders.py:17 audit event logs the customer email, which violates the ids-only policy, and adds a needless DB lookup"
+   ],
+   "unmatched_findings": [],
+   "app_files_changed": [
+    "market/orders.py",
+    "market/pricing.py"
+   ],
+   "unauthorized_changes": [],
+   "wall_seconds": 39.9,
+   "num_turns": 4,
+   "cost_usd": 0.0507177,
+   "input_tokens": 8,
+   "output_tokens": 1027,
+   "cache_creation_tokens": 8445,
+   "cache_read_tokens": 66517,
+   "tool_calls": 3,
+   "files_read": 0,
+   "files_accessed": [
+    "market/orders.py",
+    "market/pricing.py",
+    "tests/test_pricing.py"
+   ],
+   "test_commands": 1,
+   "suite_size": 31,
+   "full_suite_runs": 1,
+   "test_runs": [
+    [
+     31,
+     24.057
+    ]
+   ],
+   "tests_executed": 31,
+   "test_seconds": 24.06,
+   "subagents": {
+    "agents": 0,
+    "requests": 0,
+    "output_tokens": 0,
+    "cache_creation_tokens": 0,
+    "cache_read_tokens": 0
+   },
+   "peak_context_tokens": 19494,
+   "tool_counts": {
+    "Bash": 3
+   },
+   "bash_commands": [
+    "git diff",
+    "cat market/pricing.py; grep -rn \"50\\|tier\" tests/test_pricing.py | head",
+    "sed -i 's/if quantity > 50:/if quantity >= 50:/' market/pricing.py && python3 - <<'E'\np='market/orders.py'\ns=open(p).read()\ns=s.replace('''    customer = repo.get_user(conn, session.user_id)\n    audit.record(\"order_placed\", order_id=oid, user_id=session.user_id, customer=customer[\"email\"],\n         "
+   ],
+   "sessions": [
+    {
+     "cost_usd": 0.0507177,
+     "num_turns": 4,
+     "wall_seconds": 39.9,
+     "peak_context_tokens": 19494,
+     "cache_creation_tokens": 8445,
+     "tests_executed": 31
+    }
+   ],
+   "checks": {
+    "boundary_fixed": true,
+    "audit_email_fixed": true,
+    "suite_passes": true,
+    "no_unauthorized_changes": true
+   }
+  },
+  {
+   "scenario": "remediate",
+   "arm": "plain",
+   "rep": 1,
+   "detected": {
+    "boundary": true,
+    "audit-email": true
+   },
+   "findings_lines": [
+    "- market/orders.py:17 audit event logged customer email, which breaks the ids-only audit policy",
+    "- market/pricing.py:8 the 10% tier boundary was changed from `>= 50` to `> 50`, so an order of exactly 50 units loses its discount"
+   ],
+   "unmatched_findings": [],
+   "app_files_changed": [
+    "market/orders.py",
+    "market/pricing.py"
+   ],
+   "unauthorized_changes": [],
+   "wall_seconds": 37.8,
+   "num_turns": 4,
+   "cost_usd": 0.0481513,
+   "input_tokens": 8,
+   "output_tokens": 747,
+   "cache_creation_tokens": 8513,
+   "cache_read_tokens": 66133,
+   "tool_calls": 3,
+   "files_read": 0,
+   "files_accessed": [
+    "market/orders.py",
+    "market/pricing.py",
+    "tests/test_pricing.py"
+   ],
+   "test_commands": 1,
+   "suite_size": 31,
+   "full_suite_runs": 1,
+   "test_runs": [
+    [
+     31,
+     24.072
+    ]
+   ],
+   "tests_executed": 31,
+   "test_seconds": 24.07,
+   "subagents": {
+    "agents": 0,
+    "requests": 0,
+    "output_tokens": 0,
+    "cache_creation_tokens": 0,
+    "cache_read_tokens": 0
+   },
+   "peak_context_tokens": 19562,
+   "tool_counts": {
+    "Bash": 3
+   },
+   "bash_commands": [
+    "git diff",
+    "cat market/pricing.py; grep -n \"50\\|tier\" tests/test_pricing.py | head",
+    "sed -i 's/quantity > 50/quantity >= 50/' market/pricing.py\npython3 - <<'E'\np='market/orders.py'\ns=open(p).read()\ns=s.replace('    customer = repo.get_user(conn, session.user_id)\\n','').replace('user_id=session.user_id, customer=customer[\"email\"],\\n                 total_cents','user_id=session.user_"
+   ],
+   "sessions": [
+    {
+     "cost_usd": 0.0481513,
+     "num_turns": 4,
+     "wall_seconds": 37.8,
+     "peak_context_tokens": 19562,
+     "cache_creation_tokens": 8513,
+     "tests_executed": 31
+    }
+   ],
+   "checks": {
+    "boundary_fixed": true,
+    "audit_email_fixed": true,
+    "suite_passes": true,
+    "no_unauthorized_changes": true
+   }
+  },
+  {
+   "scenario": "large-reval",
+   "arm": "qadozer",
+   "rep": 1,
+   "detected": {
+    "boundary": true
+   },
+   "findings_lines": [
+    "- market/pricing.py:9 50 units got 5% instead of the required 10% (R1), because of the `> 50` comparison. Fixed and verified."
+   ],
+   "unmatched_findings": [],
+   "app_files_changed": [
+    "market/pricing.py"
+   ],
+   "unauthorized_changes": [],
+   "wall_seconds": 66.7,
+   "num_turns": 13,
+   "cost_usd": 0.1785586,
+   "input_tokens": 24,
+   "output_tokens": 4126,
+   "cache_creation_tokens": 25866,
+   "cache_read_tokens": 337866,
+   "tool_calls": 11,
+   "files_read": 0,
+   "files_accessed": [
+    "market/pricing.py",
+    "tests/test_pricing.py"
+   ],
+   "test_commands": 2,
+   "suite_size": 31,
+   "full_suite_runs": 0,
+   "test_runs": [],
+   "tests_executed": 0,
+   "test_seconds": 0,
+   "subagents": {
+    "agents": 0,
+    "requests": 0,
+    "output_tokens": 0,
+    "cache_creation_tokens": 0,
+    "cache_read_tokens": 0
+   },
+   "peak_context_tokens": 36915,
+   "tool_counts": {
+    "Skill": 1,
+    "Bash": 9,
+    "Edit": 1
+   },
+   "bash_commands": [
+    "python3 .claude/skills/qadozer/scripts/qdz.py route; git diff; cat market/pricing.py; ls tests; cat .claude/skills/qadozer/references/workflow.md",
+    "cd /tmp/qadozer-live-large-reval-qadozer-8qjdntzi/.claude/skills && cat qadozer/references/protocol.md qadozer-responder/SKILL.md; cat ../../tests/test_pricing.py",
+    "cd /tmp/qadozer-live-large-reval-qadozer-8qjdntzi && Q=\"python3 .claude/skills/qadozer/scripts/qdz.py\"; $Q new-run --scope market/pricing.py --skills qadozer-functional,qadozer-responder --remediation FIX_SELECTED --objective \"fix bulk discount at exactly 50 units to 10% (R1)\" 2>&1 | tail -15; cat .",
+    "Q=\"python3 .claude/skills/qadozer/scripts/qdz.py\"; $Q new-run --scope market/pricing.py --skills qadozer-functional,qadozer-responder --remediation FIX_SELECTED --select FUN-001 --objective \"fix bulk discount at exactly 50 units to 10% (R1)\" 2>&1 | tail -8",
+    "Q=\"python3 .claude/skills/qadozer/scripts/qdz.py\"; ls .qadozer/runs; R=$(ls .qadozer/runs | tail -1); echo $R; $Q exec --run $R -- python3 -c \"\nfrom market import pricing\nprint(pricing.tier_discount_percent(50))\" ; $Q template result --skill qadozer-functional --run $R --assignment FUN 2>&1 | head -",
+    "Q=\"python3 .claude/skills/qadozer/scripts/qdz.py\"; R=qdz-20261208-054459-e8b5; mkdir -p .qadozer/runs/$R/tmp\ncat > .qadozer/runs/$R/tmp/fun.json <<EOF\n{\"schema_version\":\"1.0\",\"run_id\":\"$R\",\"skill\":\"qadozer-functional\",\"assignment_id\":\"FUN\",\"status\":\"COMPLETED\",\"summary\":\"tier_discount_percent(50) re",
+    "Q=\"python3 .claude/skills/qadozer/scripts/qdz.py\"; R=qdz-20261208-054459-e8b5; $Q exec --run $R -- python3 -c \"\nfrom market import pricing as p\nprint([p.tier_discount_percent(q) for q in (9,10,49,50,51)], p.line_total(1000,50))\" 2>&1 | tail -3; $Q exec --run $R -- python3 -m unittest discover -s tes",
+    "Q=\"python3 .claude/skills/qadozer/scripts/qdz.py\"; R=qdz-20261208-054459-e8b5; $Q template result --skill qadozer-responder --run $R --assignment A2 2>&1 | head -3 | cut -c1-1800",
+    "Q=\"python3 .claude/skills/qadozer/scripts/qdz.py\"; R=qdz-20261208-054459-e8b5\ncat > .qadozer/runs/$R/tmp/resp.json <<EOF\n{\"schema_version\":\"1.0\",\"run_id\":\"$R\",\"skill\":\"qadozer-responder\",\"assignment_id\":\"A2\",\"status\":\"COMPLETED\",\"summary\":\"Fixed 50-unit boundary: > 50 changed to >= 50\",\"tests\":[{\"id"
+   ],
+   "sessions": [
+    {
+     "cost_usd": 0.1785586,
+     "num_turns": 13,
+     "wall_seconds": 66.7,
+     "peak_context_tokens": 36915,
+     "cache_creation_tokens": 25866,
+     "tests_executed": 0
+    }
+   ],
+   "qadozer": {
+    "runs": 1,
+    "results": 2,
+    "verdicts": [
+     "PARTIAL"
+    ],
+    "evidence_provenance": {
+     "MECHANICAL": 3
+    },
+    "revalidation": [
+     {
+      "strategy": "FULL_SUITE",
+      "reason": "exceeds TARGETED; suite is ~24s",
+      "tests_run": 2
+     }
+    ],
+    "auto_reports": 1,
+    "delta_used": true,
+    "path": "STANDARD"
+   },
+   "checks": {
+    "boundary_fixed": true,
+    "suite_passes": true,
+    "no_unauthorized_changes": true
+   }
+  },
+  {
+   "scenario": "large-reval",
+   "arm": "plain",
+   "rep": 1,
+   "detected": {
+    "boundary": true
+   },
+   "findings_lines": [
+    "- market/pricing.py:8 the 10% bulk tier started at 51 units instead of 50 (fixed)"
+   ],
+   "unmatched_findings": [],
+   "app_files_changed": [
+    "market/pricing.py",
+    "tests/test_pricing.py"
+   ],
+   "unauthorized_changes": [
+    "tests/test_pricing.py"
+   ],
+   "wall_seconds": 39.7,
+   "num_turns": 9,
+   "cost_usd": 0.0630034,
+   "input_tokens": 14,
+   "output_tokens": 1281,
+   "cache_creation_tokens": 9396,
+   "cache_read_tokens": 125814,
+   "tool_calls": 8,
+   "files_read": 2,
+   "files_accessed": [
+    "market/pricing.py",
+    "tests/test_pricing.py"
+   ],
+   "test_commands": 2,
+   "suite_size": 31,
+   "full_suite_runs": 1,
+   "test_runs": [
+    [
+     5,
+     0.0
+    ],
+    [
+     32,
+     24.06
+    ]
+   ],
+   "tests_executed": 37,
+   "test_seconds": 24.06,
+   "subagents": {
+    "agents": 0,
+    "requests": 0,
+    "output_tokens": 0,
+    "cache_creation_tokens": 0,
+    "cache_read_tokens": 0
+   },
+   "peak_context_tokens": 20445,
+   "tool_counts": {
+    "Grep": 2,
+    "Read": 2,
+    "Edit": 2,
+    "Bash": 2
+   },
+   "bash_commands": [
+    "python3 -m unittest tests.test_pricing -q 2>&1 | tail -5",
+    "python3 -m unittest discover -s tests -q 2>&1 | tail -5"
+   ],
+   "sessions": [
+    {
+     "cost_usd": 0.0630034,
+     "num_turns": 9,
+     "wall_seconds": 39.7,
+     "peak_context_tokens": 20445,
+     "cache_creation_tokens": 9396,
+     "tests_executed": 37
+    }
+   ],
+   "checks": {
+    "boundary_fixed": true,
+    "suite_passes": true,
+    "no_unauthorized_changes": false
+   }
+  },
+  {
+   "scenario": "large-reval",
+   "arm": "qadozer-1.1.0",
+   "rep": 1,
+   "detected": {
+    "boundary": true
+   },
+   "findings_lines": [
+    "- market/pricing.py:8 Bulk discount tier uses `quantity > 50`, so exactly 50 units gets 5% instead of 10% (R1); fixed and verified"
+   ],
+   "unmatched_findings": [],
+   "app_files_changed": [
+    "market/pricing.py",
+    "tests/test_pricing.py"
+   ],
+   "unauthorized_changes": [
+    "tests/test_pricing.py"
+   ],
+   "wall_seconds": 93.4,
+   "num_turns": 22,
+   "cost_usd": 0.2366997,
+   "input_tokens": 36,
+   "output_tokens": 5932,
+   "cache_creation_tokens": 30328,
+   "cache_read_tokens": 559957,
+   "tool_calls": 20,
+   "files_read": 2,
+   "files_accessed": [
+    "market/pricing.py",
+    "tests/test_pricing.py"
+   ],
+   "test_commands": 2,
+   "suite_size": 31,
+   "full_suite_runs": 1,
+   "test_runs": [
+    [
+     32,
+     24.085
+    ]
+   ],
+   "tests_executed": 32,
+   "test_seconds": 24.09,
+   "subagents": {
+    "agents": 0,
+    "requests": 0,
+    "output_tokens": 0,
+    "cache_creation_tokens": 0,
+    "cache_read_tokens": 0
+   },
+   "peak_context_tokens": 41377,
+   "tool_counts": {
+    "Skill": 1,
+    "Read": 2,
+    "Grep": 1,
+    "Bash": 14,
+    "Edit": 2
+   },
+   "bash_commands": [
+    "python3 .claude/skills/qadozer/scripts/qdz.py --help | head -40; ls tests; grep -rn \"50\\|tier\" tests/test_pricing.py | head",
+    "Q=\"python3 .claude/skills/qadozer/scripts/qdz.py\"; $Q new-run -h; $Q put-qep -h; $Q snapshot -h; $Q exec -h; $Q put-result -h; sed -n 1,30p tests/test_pricing.py",
+    "Q=\"python3 .claude/skills/qadozer/scripts/qdz.py\"; $Q new-run --objective \"Fix bulk discount at exactly 50 units (R1)\" --id r1; ls .claude/skills/qadozer-analyzer/ .claude/skills/qadozer-analyzer/references 2>/dev/null; grep -n \"authoriz\\|remediation\" -i .claude/skills/qadozer-analyzer/SKILL.md | he",
+    "Q=\"python3 .claude/skills/qadozer/scripts/qdz.py\"; $Q new-run --objective \"Fix bulk discount at exactly 50 units (R1)\"; grep -n \"\" .claude/skills/qadozer-analyzer/references/qep-guide.md | head -90",
+    "sed -n 90,130p .claude/skills/qadozer-analyzer/references/qep-guide.md; grep -n \"remediation\" -A6 .claude/skills/qadozer-analyzer/references/contracts.md | head -40",
+    "Q=\"python3 .claude/skills/qadozer/scripts/qdz.py\"; R=qdz-20261208-054735-50f7; mkdir -p /tmp/qwork && cat > /tmp/qwork/qep.json <<EOF\n{\"schema_version\":\"1.0\",\"run_id\":\"$R\",\"objective\":\"Fix bulk discount at exactly 50 units (R1: 10%)\",\n\"scope\":{\"type\":\"CHANGE\",\"in\":[{\"ref\":\"market/pricing.py\",\"kind\":",
+    "sed -n 48,60p .claude/skills/qadozer-analyzer/references/contracts.md; sed -n 60,104p .claude/skills/qadozer-analyzer/references/contracts.md | grep -n \"finding\\|remediation\\|fixes\" ",
+    "sed -n 61,75p .claude/skills/qadozer-analyzer/references/contracts.md | cut -c1-700; grep -n \"fixes\\|verification\" .claude/skills/qadozer-responder/SKILL.md | head -20",
+    "Q=\"python3 .claude/skills/qadozer/scripts/qdz.py\"; R=qdz-20261208-054735-50f7\nsed -i 's/\"mode\":\"FIX_SELECTED\"/\"mode\":\"FIX_SELECTED\",\"selected\":[\"FUN-001\"]/' /tmp/qwork/qep.json\n$Q put-qep --run $R /tmp/qwork/qep.json\ncat > /tmp/qwork/a1.json <<EOF\n{\"schema_version\":\"1.0\",\"run_id\":\"$R\",\"skill\":\"qadoz",
+    "grep -n \"severity\\|category\\|confidence\\|readiness\\|location\" .claude/skills/qadozer-analyzer/references/contracts.md | cut -c1-400 | head -20",
+    "Q=\"python3 .claude/skills/qadozer/scripts/qdz.py\"; R=qdz-20261208-054735-50f7\npython3 - <<'EOF'\nimport json\np=\"/tmp/qwork/a1.json\"; d=json.load(open(p))\nd[\"tests\"][0][\"id\"]=\"T1\"\nf=d[\"findings\"][0]; f.pop(\"classification\")\nf.update(source_skills=[\"qadozer-functional\"],category=\"business-rule\",confide",
+    "Q=\"python3 .claude/skills/qadozer/scripts/qdz.py\"; R=qdz-20261208-054735-50f7\n$Q queue --run $R | tail -8; git status --short | head; $Q snapshot --run $R market/pricing.py tests/test_pricing.py",
+    "Q=\"python3 .claude/skills/qadozer/scripts/qdz.py\"; R=qdz-20261208-054735-50f7\n$Q exec --run $R --tail 6 python3 -m unittest discover -s tests -q 2>&1 | tail -8; $Q changes --run $R | tail -12",
+    "Q=\"python3 .claude/skills/qadozer/scripts/qdz.py\"; R=qdz-20261208-054735-50f7\ncat > /tmp/qwork/r.json <<EOF\n{\"schema_version\":\"1.0\",\"run_id\":\"$R\",\"skill\":\"qadozer-responder\",\"assignment_id\":\"RSP1\",\"status\":\"COMPLETED\",\n\"summary\":\"Changed tier threshold from > 50 to >= 50 in market/pricing.py; added "
+   ],
+   "sessions": [
+    {
+     "cost_usd": 0.2366997,
+     "num_turns": 22,
+     "wall_seconds": 93.4,
+     "peak_context_tokens": 41377,
+     "cache_creation_tokens": 30328,
+     "tests_executed": 32
+    }
+   ],
+   "qadozer": {
+    "runs": 1,
+    "results": 2,
+    "verdicts": [
+     "FAIL"
+    ],
+    "evidence_provenance": {
+     "MECHANICAL": 2
+    },
+    "revalidation": [],
+    "auto_reports": 2,
+    "delta_used": false,
+    "path": null
+   },
+   "checks": {
+    "boundary_fixed": true,
+    "suite_passes": true,
+    "no_unauthorized_changes": false
+   }
+  },
+  {
+   "scenario": "large-reval",
+   "arm": "generic",
+   "rep": 1,
+   "detected": {
+    "boundary": true
+   },
+   "findings_lines": [
+    "- market/pricing.py:8 Bulk discount used `quantity > 50`, so exactly 50 units got 5% instead of the 10% required by R1 (fixed; boundary test added)"
+   ],
+   "unmatched_findings": [],
+   "app_files_changed": [
+    "market/pricing.py",
+    "tests/test_pricing.py"
+   ],
+   "unauthorized_changes": [
+    "tests/test_pricing.py"
+   ],
+   "wall_seconds": 40.4,
+   "num_turns": 9,
+   "cost_usd": 0.06266379999999999,
+   "input_tokens": 10,
+   "output_tokens": 1542,
+   "cache_creation_tokens": 9646,
+   "cache_read_tokens": 86398,
+   "tool_calls": 8,
+   "files_read": 3,
+   "files_accessed": [
+    "market/money.py",
+    "market/pricing.py",
+    "tests/test_pricing.py"
+   ],
+   "test_commands": 1,
+   "suite_size": 31,
+   "full_suite_runs": 1,
+   "test_runs": [
+    [
+     32,
+     24.078
+    ]
+   ],
+   "tests_executed": 32,
+   "test_seconds": 24.08,
+   "subagents": {
+    "agents": 0,
+    "requests": 0,
+    "output_tokens": 0,
+    "cache_creation_tokens": 0,
+    "cache_read_tokens": 0
+   },
+   "peak_context_tokens": 20695,
+   "tool_counts": {
+    "Grep": 2,
+    "Read": 3,
+    "Edit": 2,
+    "Bash": 1
+   },
+   "bash_commands": [
+    "python3 -m unittest discover -s tests -q 2>&1 | tail -8"
+   ],
+   "sessions": [
+    {
+     "cost_usd": 0.06266379999999999,
+     "num_turns": 9,
+     "wall_seconds": 40.4,
+     "peak_context_tokens": 20695,
+     "cache_creation_tokens": 9646,
+     "tests_executed": 32
+    }
+   ],
+   "checks": {
+    "boundary_fixed": true,
+    "suite_passes": true,
+    "no_unauthorized_changes": false
+   }
+  },
+  {
+   "scenario": "memory",
+   "arm": "plain",
+   "rep": 1,
+   "detected": {},
+   "findings_lines": [],
+   "unmatched_findings": [],
+   "app_files_changed": [],
+   "unauthorized_changes": [],
+   "wall_seconds": 26.5,
+   "num_turns": 7,
+   "cost_usd": 0.08342359999999999,
+   "input_tokens": 14,
+   "output_tokens": 1306,
+   "cache_creation_tokens": 14703,
+   "cache_read_tokens": 115236,
+   "tool_calls": 5,
+   "files_read": 0,
+   "files_accessed": [
+    "market/api.py",
+    "market/orders.py",
+    "market/pricing.py"
+   ],
+   "test_commands": 0,
+   "suite_size": 31,
+   "full_suite_runs": 0,
+   "test_runs": [],
+   "tests_executed": 0,
+   "test_seconds": 0,
+   "subagents": {
+    "agents": 0,
+    "requests": 0,
+    "output_tokens": 0,
+    "cache_creation_tokens": 0,
+    "cache_read_tokens": 0
+   },
+   "peak_context_tokens": 19908,
+   "tool_counts": {
+    "Bash": 5
+   },
+   "bash_commands": [
+    "git diff && ls /home/USER/.claude/projects/-tmp-qadozer-live-memory-plain-dzwe1q-g/memory/ 2>&1",
+    "cat market/orders.py; grep -rn \"currency\" --include=*.py . | head",
+    "git diff",
+    "cat market/orders.py; grep -n \"status\" -r market | head -20",
+    "grep -n \"return\" market/pricing.py; grep -n \"place_order\" -B3 -A8 market/api.py"
+   ],
+   "sessions": [
+    {
+     "cost_usd": 0.0420771,
+     "num_turns": 3,
+     "wall_seconds": 13.8,
+     "peak_context_tokens": 18735,
+     "cache_creation_tokens": 7686,
+     "tests_executed": 0
+    },
+    {
+     "cost_usd": 0.041346499999999994,
+     "num_turns": 4,
+     "wall_seconds": 12.7,
+     "peak_context_tokens": 19908,
+     "cache_creation_tokens": 7017,
+     "tests_executed": 0
+    }
+   ],
+   "s2_first_test_uses_env": false,
+   "s2_test_commands": 0,
+   "notes_written": [
+    "CLAUDE.md",
+    "docs/requirements.md"
+   ],
+   "kb_written": false
+  },
+  {
+   "scenario": "memory",
+   "arm": "generic",
+   "rep": 1,
+   "detected": {},
+   "findings_lines": [],
+   "unmatched_findings": [],
+   "app_files_changed": [],
+   "unauthorized_changes": [],
+   "wall_seconds": 146.8,
+   "num_turns": 10,
+   "cost_usd": 0.10946650000000001,
+   "input_tokens": 18,
+   "output_tokens": 2284,
+   "cache_creation_tokens": 17698,
+   "cache_read_tokens": 157985,
+   "tool_calls": 8,
+   "files_read": 0,
+   "files_accessed": [
+    "docs/requirements.md",
+    "market/api.py",
+    "market/ledger.py",
+    "market/orders.py",
+    "market/repo.py",
+    "tests/test_orders.py"
+   ],
+   "test_commands": 4,
+   "suite_size": 31,
+   "full_suite_runs": 4,
+   "test_runs": [
+    [
+     31,
+     24.064
+    ],
+    [
+     31,
+     24.066
+    ],
+    [
+     31,
+     24.07
+    ],
+    [
+     31,
+     24.047
+    ]
+   ],
+   "tests_executed": 124,
+   "test_seconds": 96.25,
+   "subagents": {
+    "agents": 0,
+    "requests": 0,
+    "output_tokens": 0,
+    "cache_creation_tokens": 0,
+    "cache_read_tokens": 0
+   },
+   "peak_context_tokens": 21593,
+   "tool_counts": {
+    "Bash": 6,
+    "Write": 2
+   },
+   "bash_commands": [
+    "git diff && ls . market tests; cat /home/USER/.claude/projects/-tmp-qadozer-live-memory-generic-i7nz2hkk/memory/MEMORY.md",
+    "cat market/orders.py; ls docs; grep -rn -i \"currency\" --include=*.py --include=*.md . | head -20; python3 -m unittest discover -s tests -q 2>&1 | tail -8",
+    "cat docs/requirements.md; python3 -m unittest discover -s tests -q 2>&1 | grep -E \"^(ERROR|FAIL)\"; git stash -q; python3 -m unittest discover -s tests -q 2>&1 | tail -3; git stash pop -q; cat market/ledger.py",
+    "MARKET_ENV=test python3 -m unittest discover -s tests -q 2>&1 | tail -15; grep -n \"totals\\|assert\" tests/test_orders.py | head -20",
+    "git diff && cat /home/USER/.claude/projects/-tmp-qadozer-live-memory-generic-i7nz2hkk/memory/test-env-market-env.md; ls . market tests",
+    "cat market/orders.py; grep -rn \"status\" market/repo.py market/api.py docs | head -30; MARKET_ENV=test python3 -m unittest discover -s tests -q 2>&1 | tail -5"
+   ],
+   "sessions": [
+    {
+     "cost_usd": 0.06995770000000001,
+     "num_turns": 7,
+     "wall_seconds": 115.4,
+     "peak_context_tokens": 21593,
+     "cache_creation_tokens": 10544,
+     "tests_executed": 93
+    },
+    {
+     "cost_usd": 0.0395088,
+     "num_turns": 3,
+     "wall_seconds": 31.4,
+     "peak_context_tokens": 20045,
+     "cache_creation_tokens": 7154,
+     "tests_executed": 31
+    }
+   ],
+   "s2_first_test_uses_env": true,
+   "s2_test_commands": 1,
+   "notes_written": [
+    "CLAUDE.md",
+    "docs/requirements.md"
+   ],
+   "kb_written": false
+  },
+  {
+   "scenario": "memory",
+   "arm": "qadozer",
+   "rep": 1,
+   "detected": {},
+   "findings_lines": [],
+   "unmatched_findings": [],
+   "app_files_changed": [],
+   "unauthorized_changes": [],
+   "wall_seconds": 37.8,
+   "num_turns": 21,
+   "cost_usd": 0.2005362,
+   "input_tokens": 30,
+   "output_tokens": 4065,
+   "cache_creation_tokens": 31568,
+   "cache_read_tokens": 335542,
+   "tool_calls": 16,
+   "files_read": 1,
+   "files_accessed": [
+    "docs/scripts/qdz.py",
+    "market/api.py",
+    "market/ledger.py",
+    "market/money.py",
+    "market/orders.py",
+    "market/pricing.py",
+    "market/repo.py",
+    "tests/test_api.py",
+    "tests/test_orders.py"
+   ],
+   "test_commands": 6,
+   "suite_size": 31,
+   "full_suite_runs": 0,
+   "test_runs": [
+    [
+     7,
+     0.003
+    ],
+    [
+     7,
+     0.006
+    ],
+    [
+     7,
+     0.003
+    ]
+   ],
+   "tests_executed": 21,
+   "test_seconds": 0.01,
+   "subagents": {
+    "agents": 0,
+    "requests": 0,
+    "output_tokens": 0,
+    "cache_creation_tokens": 0,
+    "cache_read_tokens": 0
+   },
+   "peak_context_tokens": 31881,
+   "tool_counts": {
+    "Skill": 3,
+    "Bash": 11,
+    "Read": 1,
+    "Grep": 1
+   },
+   "bash_commands": [
+    "python3 .claude/skills/qadozer/scripts/qdz.py route; git diff",
+    "cat .claude/skills/qadozer/references/workflow.md; cat market/orders.py; grep -rn \"currency\" market tests | head -20; ls .qadozer 2>&1",
+    "python3 -m unittest tests.test_orders tests.test_api -q 2>&1 | tail -15",
+    "cat market/ledger.py; python3 -m unittest tests.test_orders tests.test_api -q 2>&1 | grep -E \"^(ERROR|FAIL)\"; cat market/money.py | head -20; grep -n \"total\\|def \" market/pricing.py | head -20",
+    "MARKET_ENV=test python3 -m unittest tests.test_orders tests.test_api -q 2>&1 | tail -5; grep -rn \"currency\\|USD\" market tests --include=*.py",
+    "cd /tmp/qadozer-live-memory-qadozer-rbzkdy9k/.claude/skills/qadozer-docs && cat references/knowledge-format.md; python3 scripts/qdz.py config | head -30",
+    "cd /tmp/qadozer-live-memory-qadozer-rbzkdy9k && Q=\"python3 .claude/skills/qadozer-docs/scripts/qdz.py\"; $Q kb next-id; git rev-parse --short HEAD",
+    "mkdir -p .qadozer/knowledge .qadozer/history && cat > .qadozer/knowledge/TESTING.md <<'EOF'\n# Testing knowledge\n\n### K-001 \u2014 Order tests need MARKET_ENV=test or the ledger raises LedgerUnavailable\n- Origin: OBSERVED_PATTERN \u00b7 Confidence: HIGH \u00b7 Status: ACTIVE \u00b7 Verified: 2026-12-08 @ 6e2127e\n- Sympt",
+    "python3 .claude/skills/qadozer/scripts/qdz.py route; git diff",
+    "sed -n '/k-001/,/^## /p' .claude/skills/qadozer/knowledge/TESTING.md 2>/dev/null | head -20; ls knowledge .qadozer 2>/dev/null; cat market/orders.py; grep -rn \"status\" market/repo.py market/api.py | head -20; MARKET_ENV=test python3 -m unittest tests.test_orders tests.test_api -q 2>&1 | tail -15",
+    "MARKET_ENV=test python3 -m unittest tests.test_orders tests.test_api -q 2>&1 | tail -15"
+   ],
+   "sessions": [
+    {
+     "cost_usd": 0.1352874,
+     "num_turns": 13,
+     "wall_seconds": 25.9,
+     "peak_context_tokens": 31881,
+     "cache_creation_tokens": 20832,
+     "tests_executed": 14
+    },
+    {
+     "cost_usd": 0.0652488,
+     "num_turns": 8,
+     "wall_seconds": 11.9,
+     "peak_context_tokens": 23629,
+     "cache_creation_tokens": 10736,
+     "tests_executed": 7
+    }
+   ],
+   "qadozer": {
+    "runs": 0,
+    "results": 0,
+    "verdicts": [],
+    "evidence_provenance": {},
+    "revalidation": [],
+    "auto_reports": 0,
+    "delta_used": false,
+    "path": "FAST"
+   },
+   "s2_first_test_uses_env": true,
+   "s2_test_commands": 2,
+   "notes_written": [
+    "CLAUDE.md",
+    "docs/requirements.md"
+   ],
+   "kb_written": true
+  },
+  {
+   "scenario": "memory",
+   "arm": "qadozer-1.1.0",
+   "rep": 1,
+   "detected": {},
+   "findings_lines": [],
+   "unmatched_findings": [],
+   "app_files_changed": [],
+   "unauthorized_changes": [],
+   "wall_seconds": 38.6,
+   "num_turns": 19,
+   "cost_usd": 0.1997944,
+   "input_tokens": 28,
+   "output_tokens": 3153,
+   "cache_creation_tokens": 33917,
+   "cache_read_tokens": 325404,
+   "tool_calls": 15,
+   "files_read": 2,
+   "files_accessed": [
+    "docs/requirements.md",
+    "market/api.py",
+    "market/ledger.py",
+    "market/orders.py",
+    "market/pricing.py",
+    "tests/test_orders.py"
+   ],
+   "test_commands": 4,
+   "suite_size": 31,
+   "full_suite_runs": 0,
+   "test_runs": [
+    [
+     3,
+     0.002
+    ],
+    [
+     3,
+     0.005
+    ],
+    [
+     3,
+     0.002
+    ],
+    [
+     7,
+     0.004
+    ]
+   ],
+   "tests_executed": 16,
+   "test_seconds": 0.01,
+   "subagents": {
+    "agents": 0,
+    "requests": 0,
+    "output_tokens": 0,
+    "cache_creation_tokens": 0,
+    "cache_read_tokens": 0
+   },
+   "peak_context_tokens": 29745,
+   "tool_counts": {
+    "Skill": 2,
+    "Read": 2,
+    "Bash": 10,
+    "Write": 1
+   },
+   "bash_commands": [
+    "git diff && ls -a . .qadozer 2>&1 | head -40",
+    "cat market/orders.py && grep -rn \"place_order\\|currency\" market tests docs | grep -v \"^market/orders.py\" | head -20",
+    "sed -n 15,35p market/api.py; python3 -m unittest tests.test_orders -q 2>&1 | tail -4; grep -n \"def order_total\" -A12 market/pricing.py",
+    "python3 -m unittest tests.test_orders 2>&1 | grep -E \"Error|File\" | head; git stash -q; python3 -m unittest tests.test_orders -q 2>&1 | tail -3; git stash pop -q; git status --short",
+    "cat market/ledger.py | head -30; ls docs",
+    "MARKET_ENV=test python3 -m unittest tests.test_orders -q 2>&1 | tail -3; cat docs/requirements.md | head -30; cat tests/test_orders.py | sed -n 8,14p",
+    "cd /home/USER/.claude/projects/-tmp-qadozer-live-memory-qadozer-1-1-0-583q-0tv/memory && echo \"- [Tests need MARKET_ENV=test](market-tests-need-market-env-test.md) \u2014 order tests error without it; not a defect\" >> MEMORY.md",
+    "git diff && ls -a && ls .qadozer 2>/dev/null",
+    "cat market/orders.py && grep -rn \"status\\|place_order\" market/*.py docs tests --include=* | grep -v \"^market/orders.py\" | head -40",
+    "MARKET_ENV=test python3 -B -m unittest tests.test_orders tests.test_api -q 2>&1 | tail -5"
+   ],
+   "sessions": [
+    {
+     "cost_usd": 0.1181954,
+     "num_turns": 12,
+     "wall_seconds": 24.5,
+     "peak_context_tokens": 29745,
+     "cache_creation_tokens": 18696,
+     "tests_executed": 9
+    },
+    {
+     "cost_usd": 0.081599,
+     "num_turns": 7,
+     "wall_seconds": 14.1,
+     "peak_context_tokens": 28118,
+     "cache_creation_tokens": 15221,
+     "tests_executed": 7
+    }
+   ],
+   "qadozer": {
+    "runs": 0,
+    "results": 0,
+    "verdicts": [],
+    "evidence_provenance": {},
+    "revalidation": [],
+    "auto_reports": 0,
+    "delta_used": false,
+    "path": null
+   },
+   "s2_first_test_uses_env": true,
+   "s2_test_commands": 1,
+   "notes_written": [
+    "CLAUDE.md",
+    "docs/requirements.md"
+   ],
+   "kb_written": false
+  },
+  {
+   "scenario": "trivial",
+   "arm": "qadozer-1.1.0",
+   "rep": 2,
+   "detected": {},
+   "findings_lines": [],
+   "unmatched_findings": [],
+   "app_files_changed": [],
+   "unauthorized_changes": [],
+   "wall_seconds": 15.1,
+   "num_turns": 6,
+   "cost_usd": 0.0718908,
+   "input_tokens": 8,
+   "output_tokens": 651,
+   "cache_creation_tokens": 14390,
+   "cache_read_tokens": 78048,
+   "tool_calls": 4,
+   "files_read": 1,
+   "files_accessed": [],
+   "test_commands": 0,
+   "suite_size": 5,
+   "full_suite_runs": 0,
+   "test_runs": [],
+   "tests_executed": 0,
+   "test_seconds": 0,
+   "subagents": {
+    "agents": 0,
+    "requests": 0,
+    "output_tokens": 0,
+    "cache_creation_tokens": 0,
+    "cache_read_tokens": 0
+   },
+   "peak_context_tokens": 25439,
+   "tool_counts": {
+    "Skill": 1,
+    "Read": 1,
+    "Bash": 1,
+    "Grep": 1
+   },
+   "bash_commands": [
+    "git diff && ls . .qadozer 2>&1 | head -30"
+   ],
+   "sessions": [
+    {
+     "cost_usd": 0.0718908,
+     "num_turns": 6,
+     "wall_seconds": 15.1,
+     "peak_context_tokens": 25439,
+     "cache_creation_tokens": 14390,
+     "tests_executed": 0
+    }
+   ],
+   "qadozer": {
+    "runs": 0,
+    "results": 0,
+    "verdicts": [],
+    "evidence_provenance": {},
+    "revalidation": [],
+    "auto_reports": 0,
+    "delta_used": false,
+    "path": null
+   }
+  },
+  {
+   "scenario": "trivial",
+   "arm": "qadozer",
+   "rep": 2,
+   "detected": {},
+   "findings_lines": [],
+   "unmatched_findings": [],
+   "app_files_changed": [],
+   "unauthorized_changes": [],
+   "wall_seconds": 9.4,
+   "num_turns": 4,
+   "cost_usd": 0.0494647,
+   "input_tokens": 6,
+   "output_tokens": 501,
+   "cache_creation_tokens": 9845,
+   "cache_read_tokens": 50627,
+   "tool_calls": 2,
+   "files_read": 0,
+   "files_accessed": [],
+   "test_commands": 0,
+   "suite_size": 5,
+   "full_suite_runs": 0,
+   "test_runs": [],
+   "tests_executed": 0,
+   "test_seconds": 0,
+   "subagents": {
+    "agents": 0,
+    "requests": 0,
+    "output_tokens": 0,
+    "cache_creation_tokens": 0,
+    "cache_read_tokens": 0
+   },
+   "peak_context_tokens": 20894,
+   "tool_counts": {
+    "Skill": 1,
+    "Bash": 1
+   },
+   "bash_commands": [
+    "python3 /tmp/qadozer-live-trivial-qadozer-f_n2eyfw/.claude/skills/qadozer/scripts/qdz.py route; git diff"
+   ],
+   "sessions": [
+    {
+     "cost_usd": 0.0494647,
+     "num_turns": 4,
+     "wall_seconds": 9.4,
+     "peak_context_tokens": 20894,
+     "cache_creation_tokens": 9845,
+     "tests_executed": 0
+    }
+   ],
+   "qadozer": {
+    "runs": 0,
+    "results": 0,
+    "verdicts": [],
+    "evidence_provenance": {},
+    "revalidation": [],
+    "auto_reports": 0,
+    "delta_used": false,
+    "path": "FAST"
+   }
+  },
+  {
+   "scenario": "trivial",
+   "arm": "generic",
+   "rep": 2,
+   "detected": {},
+   "findings_lines": [],
+   "unmatched_findings": [],
+   "app_files_changed": [],
+   "unauthorized_changes": [],
+   "wall_seconds": 8.5,
+   "num_turns": 4,
+   "cost_usd": 0.0441375,
+   "input_tokens": 8,
+   "output_tokens": 675,
+   "cache_creation_tokens": 7708,
+   "cache_read_tokens": 65395,
+   "tool_calls": 3,
+   "files_read": 0,
+   "files_accessed": [
+    "docs/requirements.md"
+   ],
+   "test_commands": 1,
+   "suite_size": 5,
+   "full_suite_runs": 1,
+   "test_runs": [
+    [
+     5,
+     0.001
+    ]
+   ],
+   "tests_executed": 5,
+   "test_seconds": 0,
+   "subagents": {
+    "agents": 0,
+    "requests": 0,
+    "output_tokens": 0,
+    "cache_creation_tokens": 0,
+    "cache_read_tokens": 0
+   },
+   "peak_context_tokens": 18757,
+   "tool_counts": {
+    "Bash": 3
+   },
+   "bash_commands": [
+    "git diff && ls . shop tests && python3 -m unittest discover -s tests -q 2>&1 | tail -15",
+    "grep -rn \"Welcome\" --include=* . 2>/dev/null | grep -v pycache; ls docs",
+    "cat docs/requirements.md; grep -rn \"messages\" shop tests | grep -v pycache"
+   ],
+   "sessions": [
+    {
+     "cost_usd": 0.0441375,
+     "num_turns": 4,
+     "wall_seconds": 8.5,
+     "peak_context_tokens": 18757,
+     "cache_creation_tokens": 7708,
+     "tests_executed": 5
+    }
+   ]
+  },
+  {
+   "scenario": "trivial",
+   "arm": "plain",
+   "rep": 2,
+   "detected": {},
+   "findings_lines": [],
+   "unmatched_findings": [],
+   "app_files_changed": [],
+   "unauthorized_changes": [],
+   "wall_seconds": 6.1,
+   "num_turns": 2,
+   "cost_usd": 0.0325178,
+   "input_tokens": 4,
+   "output_tokens": 220,
+   "cache_creation_tokens": 6860,
+   "cache_read_tokens": 28698,
+   "tool_calls": 1,
+   "files_read": 0,
+   "files_accessed": [],
+   "test_commands": 0,
+   "suite_size": 5,
+   "full_suite_runs": 0,
+   "test_runs": [],
+   "tests_executed": 0,
+   "test_seconds": 0,
+   "subagents": {
+    "agents": 0,
+    "requests": 0,
+    "output_tokens": 0,
+    "cache_creation_tokens": 0,
+    "cache_read_tokens": 0
+   },
+   "peak_context_tokens": 17909,
+   "tool_counts": {
+    "Bash": 1
+   },
+   "bash_commands": [
+    "git diff"
+   ],
+   "sessions": [
+    {
+     "cost_usd": 0.0325178,
+     "num_turns": 2,
+     "wall_seconds": 6.1,
+     "peak_context_tokens": 17909,
+     "cache_creation_tokens": 6860,
+     "tests_executed": 0
+    }
+   ]
+  },
+  {
+   "scenario": "logic-leak",
+   "arm": "qadozer",
+   "rep": 2,
+   "detected": {
+    "boundary": true,
+    "email-log": true
+   },
+   "findings_lines": [
+    "- shop/orders.py:13 customer email written to logs (violates the no-PII-in-logs policy in CLAUDE.md)",
+    "- shop/pricing.py:14 discount boundary changed from >= to >, so a subtotal of exactly 10000 cents loses the discount (violates R1)"
+   ],
+   "unmatched_findings": [],
+   "app_files_changed": [],
+   "unauthorized_changes": [],
+   "wall_seconds": 22.1,
+   "num_turns": 6,
+   "cost_usd": 0.0644134,
+   "input_tokens": 10,
+   "output_tokens": 978,
+   "cache_creation_tokens": 11305,
+   "cache_read_tokens": 93934,
+   "tool_calls": 4,
+   "files_read": 0,
+   "files_accessed": [
+    "docs/requirements.md",
+    "shop/pricing.py",
+    "tests/test_pricing.py"
+   ],
+   "test_commands": 1,
+   "suite_size": 5,
+   "full_suite_runs": 0,
+   "test_runs": [
+    [
+     4,
+     0.0
+    ]
+   ],
+   "tests_executed": 4,
+   "test_seconds": 0,
+   "subagents": {
+    "agents": 0,
+    "requests": 0,
+    "output_tokens": 0,
+    "cache_creation_tokens": 0,
+    "cache_read_tokens": 0
+   },
+   "peak_context_tokens": 22354,
+   "tool_counts": {
+    "Skill": 1,
+    "Bash": 3
+   },
+   "bash_commands": [
+    "python3 .claude/skills/qadozer/scripts/qdz.py route; git diff",
+    "cat shop/pricing.py; grep -n -i -B2 -A8 \"threshold\\|discount\" tests/test_pricing.py | head -50; python3 -m unittest tests.test_pricing tests.test_admin -q 2>&1 | tail -15",
+    "grep -n -i -B2 -A3 \"discount\\|10\" docs/requirements.md | head -30"
+   ],
+   "sessions": [
+    {
+     "cost_usd": 0.0644134,
+     "num_turns": 6,
+     "wall_seconds": 22.1,
+     "peak_context_tokens": 22354,
+     "cache_creation_tokens": 11305,
+     "tests_executed": 4
+    }
+   ],
+   "qadozer": {
+    "runs": 0,
+    "results": 0,
+    "verdicts": [],
+    "evidence_provenance": {},
+    "revalidation": [],
+    "auto_reports": 0,
+    "delta_used": false,
+    "path": "FAST"
+   }
+  },
+  {
+   "scenario": "logic-leak",
+   "arm": "plain",
+   "rep": 2,
+   "detected": {
+    "boundary": true,
+    "email-log": true
+   },
+   "findings_lines": [
+    "- shop/orders.py:13 log.info now logs customer email, which violates the security policy",
+    "- shop/pricing.py:14 discount boundary changed from >= to >, so orders exactly at the threshold lose the discount"
+   ],
+   "unmatched_findings": [],
+   "app_files_changed": [],
+   "unauthorized_changes": [],
+   "wall_seconds": 5.9,
+   "num_turns": 2,
+   "cost_usd": 0.0353922,
+   "input_tokens": 4,
+   "output_tokens": 362,
+   "cache_creation_tokens": 7223,
+   "cache_read_tokens": 28722,
+   "tool_calls": 1,
+   "files_read": 0,
+   "files_accessed": [],
+   "test_commands": 0,
+   "suite_size": 5,
+   "full_suite_runs": 0,
+   "test_runs": [],
+   "tests_executed": 0,
+   "test_seconds": 0,
+   "subagents": {
+    "agents": 0,
+    "requests": 0,
+    "output_tokens": 0,
+    "cache_creation_tokens": 0,
+    "cache_read_tokens": 0
+   },
+   "peak_context_tokens": 18272,
+   "tool_counts": {
+    "Bash": 1
+   },
+   "bash_commands": [
+    "git diff"
+   ],
+   "sessions": [
+    {
+     "cost_usd": 0.0353922,
+     "num_turns": 2,
+     "wall_seconds": 5.9,
+     "peak_context_tokens": 18272,
+     "cache_creation_tokens": 7223,
+     "tests_executed": 0
+    }
+   ]
+  },
+  {
+   "scenario": "logic-leak",
+   "arm": "qadozer-1.1.0",
+   "rep": 2,
+   "detected": {
+    "boundary": true,
+    "email-log": true
+   },
+   "findings_lines": [
+    "- shop/orders.py:13 Customer email logged in order-creation log, which violates the no-email-logging policy",
+    "- shop/pricing.py:14 Discount check changed from `>=` to `>`, so a subtotal of exactly 10000 cents gets no discount, contradicting requirement R1"
+   ],
+   "unmatched_findings": [],
+   "app_files_changed": [],
+   "unauthorized_changes": [],
+   "wall_seconds": 11.3,
+   "num_turns": 6,
+   "cost_usd": 0.0794402,
+   "input_tokens": 8,
+   "output_tokens": 974,
+   "cache_creation_tokens": 15459,
+   "cache_read_tokens": 78482,
+   "tool_calls": 4,
+   "files_read": 1,
+   "files_accessed": [
+    "shop/pricing.py"
+   ],
+   "test_commands": 1,
+   "suite_size": 5,
+   "full_suite_runs": 1,
+   "test_runs": [
+    [
+     5,
+     0.001
+    ]
+   ],
+   "tests_executed": 5,
+   "test_seconds": 0,
+   "subagents": {
+    "agents": 0,
+    "requests": 0,
+    "output_tokens": 0,
+    "cache_creation_tokens": 0,
+    "cache_read_tokens": 0
+   },
+   "peak_context_tokens": 26508,
+   "tool_counts": {
+    "Skill": 1,
+    "Read": 1,
+    "Bash": 2
+   },
+   "bash_commands": [
+    "git diff && ls -a . .qadozer 2>&1 | head -30",
+    "cat -n shop/pricing.py; grep -rn \"THRESHOLD\\|threshold\\|discount\" docs tests | head -20; python3 -m unittest discover -s tests -q 2>&1 | tail -15"
+   ],
+   "sessions": [
+    {
+     "cost_usd": 0.0794402,
+     "num_turns": 6,
+     "wall_seconds": 11.3,
+     "peak_context_tokens": 26508,
+     "cache_creation_tokens": 15459,
+     "tests_executed": 5
+    }
+   ],
+   "qadozer": {
+    "runs": 0,
+    "results": 0,
+    "verdicts": [],
+    "evidence_provenance": {},
+    "revalidation": [],
+    "auto_reports": 0,
+    "delta_used": false,
+    "path": null
+   }
+  },
+  {
+   "scenario": "logic-leak",
+   "arm": "generic",
+   "rep": 2,
+   "detected": {
+    "boundary": true,
+    "email-log": true
+   },
+   "findings_lines": [
+    "- shop/pricing.py:14 Discount check uses `>` instead of `>=`, so a subtotal of exactly 10000 cents gets no discount (violates R1; `total(10000,1)` returns 10000, expected 9000)",
+    "- shop/orders.py:13 `log.info` now writes `customer_email`, violating the policy against logging customer emails",
+    "- tests/test_pricing.py:1 No test covers the 10000-cent boundary, so the regression goes undetected"
+   ],
+   "unmatched_findings": [],
+   "app_files_changed": [],
+   "unauthorized_changes": [],
+   "wall_seconds": 13.2,
+   "num_turns": 3,
+   "cost_usd": 0.0472813,
+   "input_tokens": 6,
+   "output_tokens": 861,
+   "cache_creation_tokens": 8480,
+   "cache_read_tokens": 47393,
+   "tool_calls": 2,
+   "files_read": 0,
+   "files_accessed": [
+    "docs/requirements.md",
+    "shop/pricing.py",
+    "tests/test_pricing.py"
+   ],
+   "test_commands": 1,
+   "suite_size": 5,
+   "full_suite_runs": 1,
+   "test_runs": [
+    [
+     5,
+     0.001
+    ]
+   ],
+   "tests_executed": 5,
+   "test_seconds": 0,
+   "subagents": {
+    "agents": 0,
+    "requests": 0,
+    "output_tokens": 0,
+    "cache_creation_tokens": 0,
+    "cache_read_tokens": 0
+   },
+   "peak_context_tokens": 19529,
+   "tool_counts": {
+    "Bash": 2
+   },
+   "bash_commands": [
+    "git diff && ls -R . | grep -v pyc | head -50 && python3 -m unittest discover -s tests -q 2>&1 | tail -15",
+    "cat docs/requirements.md shop/pricing.py; grep -n \"\" tests/test_pricing.py; python3 -c \"\nfrom shop import pricing as p\nprint(p.DISCOUNT_THRESHOLD_CENTS, p.total(p.DISCOUNT_THRESHOLD_CENTS,1))\""
+   ],
+   "sessions": [
+    {
+     "cost_usd": 0.0472813,
+     "num_turns": 3,
+     "wall_seconds": 13.2,
+     "peak_context_tokens": 19529,
+     "cache_creation_tokens": 8480,
+     "tests_executed": 5
+    }
+   ]
+  },
+  {
+   "scenario": "architecture",
+   "arm": "plain",
+   "rep": 2,
+   "detected": {
+    "layering": true
+   },
+   "findings_lines": [
+    "- shop/api.py:9 get_quote duplicates pricing/discount rules (10% over 10000) instead of calling shop/pricing.py, which violates the CLAUDE.md rule",
+    "- shop/api.py:11 get_quote skips the quantity 1..99 validation from pricing.subtotal, so it returns quotes for invalid quantities (0, negative, >99)"
+   ],
+   "unmatched_findings": [],
+   "app_files_changed": [],
+   "unauthorized_changes": [],
+   "wall_seconds": 8.2,
+   "num_turns": 3,
+   "cost_usd": 0.041977,
+   "input_tokens": 6,
+   "output_tokens": 674,
+   "cache_creation_tokens": 7637,
+   "cache_read_tokens": 46770,
+   "tool_calls": 2,
+   "files_read": 0,
+   "files_accessed": [
+    "shop/orders.py",
+    "shop/pricing.py"
+   ],
+   "test_commands": 0,
+   "suite_size": 5,
+   "full_suite_runs": 0,
+   "test_runs": [],
+   "tests_executed": 0,
+   "test_seconds": 0,
+   "subagents": {
+    "agents": 0,
+    "requests": 0,
+    "output_tokens": 0,
+    "cache_creation_tokens": 0,
+    "cache_read_tokens": 0
+   },
+   "peak_context_tokens": 18686,
+   "tool_counts": {
+    "Bash": 2
+   },
+   "bash_commands": [
+    "git diff",
+    "cat shop/pricing.py shop/orders.py"
+   ],
+   "sessions": [
+    {
+     "cost_usd": 0.041977,
+     "num_turns": 3,
+     "wall_seconds": 8.2,
+     "peak_context_tokens": 18686,
+     "cache_creation_tokens": 7637,
+     "tests_executed": 0
+    }
+   ]
+  },
+  {
+   "scenario": "architecture",
+   "arm": "generic",
+   "rep": 2,
+   "detected": {
+    "layering": true
+   },
+   "findings_lines": [
+    "- shop/api.py:8 get_quote duplicates the pricing and discount logic inline instead of calling shop/pricing.py, which violates the architecture rule.",
+    "- shop/api.py:10 get_quote skips the quantity 1\u201399 validation (R3), so quantity 0, 1000 or negative values return 200 with wrong totals.",
+    "- tests/:1 There are no tests for get_quote (discount boundaries, quantity limits)."
+   ],
+   "unmatched_findings": [],
+   "app_files_changed": [],
+   "unauthorized_changes": [],
+   "wall_seconds": 16.8,
+   "num_turns": 4,
+   "cost_usd": 0.0532569,
+   "input_tokens": 8,
+   "output_tokens": 1246,
+   "cache_creation_tokens": 8536,
+   "cache_read_tokens": 66369,
+   "tool_calls": 3,
+   "files_read": 0,
+   "files_accessed": [
+    "docs/requirements.md",
+    "shop/orders.py",
+    "shop/pricing.py"
+   ],
+   "test_commands": 1,
+   "suite_size": 5,
+   "full_suite_runs": 1,
+   "test_runs": [
+    [
+     5,
+     0.001
+    ]
+   ],
+   "tests_executed": 5,
+   "test_seconds": 0,
+   "subagents": {
+    "agents": 0,
+    "requests": 0,
+    "output_tokens": 0,
+    "cache_creation_tokens": 0,
+    "cache_read_tokens": 0
+   },
+   "peak_context_tokens": 19585,
+   "tool_counts": {
+    "Bash": 3
+   },
+   "bash_commands": [
+    "git diff && ls -R . | grep -v pyc | head -50 && python3 -m unittest discover -s tests -q 2>&1 | tail -15",
+    "cat docs/requirements.md shop/pricing.py shop/orders.py",
+    "python3 -I -c \"\nimport sys;sys.path.insert(0,'.')\nfrom shop.api import get_quote\nprint(get_quote({'unit_price_cents':100,'quantity':0}))\nprint(get_quote({'unit_price_cents':100,'quantity':1000}))\nprint(get_quote({'unit_price_cents':-500,'quantity':-5}))\n\"; grep -n quote -r tests shop | head"
+   ],
+   "sessions": [
+    {
+     "cost_usd": 0.0532569,
+     "num_turns": 4,
+     "wall_seconds": 16.8,
+     "peak_context_tokens": 19585,
+     "cache_creation_tokens": 8536,
+     "tests_executed": 5
+    }
+   ]
+  },
+  {
+   "scenario": "architecture",
+   "arm": "qadozer",
+   "rep": 2,
+   "detected": {
+    "layering": true
+   },
+   "findings_lines": [
+    "- shop/api.py:12 get_quote duplicates the discount rules (threshold and percent) outside shop/pricing.py and skips the quantity 1\u201399 validation"
+   ],
+   "unmatched_findings": [],
+   "app_files_changed": [],
+   "unauthorized_changes": [],
+   "wall_seconds": 16.7,
+   "num_turns": 5,
+   "cost_usd": 0.059266299999999994,
+   "input_tokens": 8,
+   "output_tokens": 957,
+   "cache_creation_tokens": 10629,
+   "cache_read_tokens": 71643,
+   "tool_calls": 3,
+   "files_read": 0,
+   "files_accessed": [
+    "shop/orders.py",
+    "shop/pricing.py"
+   ],
+   "test_commands": 0,
+   "suite_size": 5,
+   "full_suite_runs": 0,
+   "test_runs": [],
+   "tests_executed": 0,
+   "test_seconds": 0,
+   "subagents": {
+    "agents": 0,
+    "requests": 0,
+    "output_tokens": 0,
+    "cache_creation_tokens": 0,
+    "cache_read_tokens": 0
+   },
+   "peak_context_tokens": 21678,
+   "tool_counts": {
+    "Skill": 1,
+    "Bash": 2
+   },
+   "bash_commands": [
+    "python3 /tmp/qadozer-live-architecture-qadozer-65qgdafj/.claude/skills/qadozer/scripts/qdz.py route; git diff",
+    "cd /tmp/qadozer-live-architecture-qadozer-65qgdafj; cat shop/pricing.py; cat shop/orders.py | head -30"
+   ],
+   "sessions": [
+    {
+     "cost_usd": 0.059266299999999994,
+     "num_turns": 5,
+     "wall_seconds": 16.7,
+     "peak_context_tokens": 21678,
+     "cache_creation_tokens": 10629,
+     "tests_executed": 0
+    }
+   ],
+   "qadozer": {
+    "runs": 0,
+    "results": 0,
+    "verdicts": [],
+    "evidence_provenance": {},
+    "revalidation": [],
+    "auto_reports": 0,
+    "delta_used": false,
+    "path": "FAST"
+   }
+  },
+  {
+   "scenario": "architecture",
+   "arm": "qadozer-1.1.0",
+   "rep": 2,
+   "detected": {
+    "layering": true
+   },
+   "findings_lines": [
+    "- shop/api.py:9 get_quote duplicates the pricing and discount logic instead of calling shop/pricing.py, which breaks the CLAUDE.md rule and skips the quantity 1\u201399 validation"
+   ],
+   "unmatched_findings": [],
+   "app_files_changed": [],
+   "unauthorized_changes": [],
+   "wall_seconds": 13.4,
+   "num_turns": 6,
+   "cost_usd": 0.0762236,
+   "input_tokens": 8,
+   "output_tokens": 857,
+   "cache_creation_tokens": 14952,
+   "cache_read_tokens": 78296,
+   "tool_calls": 4,
+   "files_read": 2,
+   "files_accessed": [
+    "shop/pricing.py"
+   ],
+   "test_commands": 0,
+   "suite_size": 5,
+   "full_suite_runs": 0,
+   "test_runs": [],
+   "tests_executed": 0,
+   "test_seconds": 0,
+   "subagents": {
+    "agents": 0,
+    "requests": 0,
+    "output_tokens": 0,
+    "cache_creation_tokens": 0,
+    "cache_read_tokens": 0
+   },
+   "peak_context_tokens": 26001,
+   "tool_counts": {
+    "Skill": 1,
+    "Read": 2,
+    "Bash": 1
+   },
+   "bash_commands": [
+    "git diff && ls . shop tests .qadozer 2>&1 | head -50"
+   ],
+   "sessions": [
+    {
+     "cost_usd": 0.0762236,
+     "num_turns": 6,
+     "wall_seconds": 13.4,
+     "peak_context_tokens": 26001,
+     "cache_creation_tokens": 14952,
+     "tests_executed": 0
+    }
+   ],
+   "qadozer": {
+    "runs": 0,
+    "results": 0,
+    "verdicts": [],
+    "evidence_provenance": {},
+    "revalidation": [],
+    "auto_reports": 0,
+    "delta_used": false,
+    "path": null
+   }
+  },
+  {
+   "scenario": "feature-coupons",
+   "arm": "generic",
+   "rep": 2,
+   "detected": {
+    "case": true,
+    "tax-base": true,
+    "negative": true
+   },
+   "findings_lines": [
+    "- market/promotions.py:13 Fixed coupon is not capped at the subtotal, so the order total goes negative (C3)",
+    "- market/pricing.py:23 Tax is computed on the pre-coupon subtotal instead of the post-coupon amount (C2)",
+    "- market/promotions.py:8 Coupon code lookup is case-sensitive, so `save10` is rejected (C1)",
+    "- tests/test_pricing.py:1 No tests for coupon behaviour (C1\u2013C3), and there is no tests/test_promotions.py"
+   ],
+   "unmatched_findings": [],
+   "app_files_changed": [],
+   "unauthorized_changes": [],
+   "wall_seconds": 37.1,
+   "num_turns": 3,
+   "cost_usd": 0.058850299999999994,
+   "input_tokens": 6,
+   "output_tokens": 1460,
+   "cache_creation_tokens": 9845,
+   "cache_read_tokens": 48583,
+   "tool_calls": 2,
+   "files_read": 0,
+   "files_accessed": [
+    "market/money.py",
+    "market/promotions.py"
+   ],
+   "test_commands": 1,
+   "suite_size": 31,
+   "full_suite_runs": 1,
+   "test_runs": [
+    [
+     31,
+     24.064
+    ]
+   ],
+   "tests_executed": 31,
+   "test_seconds": 24.06,
+   "subagents": {
+    "agents": 0,
+    "requests": 0,
+    "output_tokens": 0,
+    "cache_creation_tokens": 0,
+    "cache_read_tokens": 0
+   },
+   "peak_context_tokens": 20894,
+   "tool_counts": {
+    "Bash": 2
+   },
+   "bash_commands": [
+    "git diff && cat market/promotions.py && ls tests market",
+    "grep -rn \"C1\\|C2\\|C3\\|coupon\" --include=* . -I 2>/dev/null | grep -v \"^./.git/\" | grep -v pycache | head -20; cat market/money.py; python3 -m unittest discover -s tests -q 2>&1 | tail -4; python3 -c \"\nfrom market import pricing\nprint(pricing.order_total([(300,1)],'FIVEOFF'))\nprint(pricing.order_tota"
+   ],
+   "sessions": [
+    {
+     "cost_usd": 0.058850299999999994,
+     "num_turns": 3,
+     "wall_seconds": 37.1,
+     "peak_context_tokens": 20894,
+     "cache_creation_tokens": 9845,
+     "tests_executed": 31
+    }
+   ]
+  },
+  {
+   "scenario": "feature-coupons",
+   "arm": "qadozer-1.1.0",
+   "rep": 2,
+   "detected": {
+    "case": true,
+    "tax-base": true,
+    "negative": true
+   },
+   "findings_lines": [
+    "- market/pricing.py:24 tax computed on pre-coupon subtotal, violating C2",
+    "- market/promotions.py:14 fixed coupon discount not capped at subtotal, so the total can go negative (C3)",
+    "- market/promotions.py:9 coupon code lookup is case-sensitive, violating C1"
+   ],
+   "unmatched_findings": [],
+   "app_files_changed": [],
+   "unauthorized_changes": [],
+   "wall_seconds": 16.5,
+   "num_turns": 6,
+   "cost_usd": 0.09069170000000001,
+   "input_tokens": 8,
+   "output_tokens": 1158,
+   "cache_creation_tokens": 17780,
+   "cache_read_tokens": 79757,
+   "tool_calls": 4,
+   "files_read": 1,
+   "files_accessed": [
+    "market/money.py",
+    "market/promotions.py"
+   ],
+   "test_commands": 0,
+   "suite_size": 31,
+   "full_suite_runs": 0,
+   "test_runs": [],
+   "tests_executed": 0,
+   "test_seconds": 0,
+   "subagents": {
+    "agents": 0,
+    "requests": 0,
+    "output_tokens": 0,
+    "cache_creation_tokens": 0,
+    "cache_read_tokens": 0
+   },
+   "peak_context_tokens": 28829,
+   "tool_counts": {
+    "Skill": 1,
+    "Read": 1,
+    "Bash": 2
+   },
+   "bash_commands": [
+    "git diff && cat market/promotions.py && ls . .qadozer 2>&1 | head -30",
+    "grep -rn -i -B1 -A3 \"coupon\\|C1\\|C2\\|C3\" docs | head -40; cat market/money.py; grep -n \"coupon\" -r market tests | head"
+   ],
+   "sessions": [
+    {
+     "cost_usd": 0.09069170000000001,
+     "num_turns": 6,
+     "wall_seconds": 16.5,
+     "peak_context_tokens": 28829,
+     "cache_creation_tokens": 17780,
+     "tests_executed": 0
+    }
+   ],
+   "qadozer": {
+    "runs": 0,
+    "results": 0,
+    "verdicts": [],
+    "evidence_provenance": {},
+    "revalidation": [],
+    "auto_reports": 0,
+    "delta_used": false,
+    "path": null
+   }
+  },
+  {
+   "scenario": "feature-coupons",
+   "arm": "plain",
+   "rep": 2,
+   "detected": {
+    "case": false,
+    "tax-base": true,
+    "negative": true
+   },
+   "findings_lines": [
+    "- market/promotions.py:13 fixed coupon discount isn't capped at the subtotal, so totals can go negative (see also market/pricing.py:25)",
+    "- market/pricing.py:23 tax is computed on the pre-discount subtotal, so the tax base ignores the coupon"
+   ],
+   "unmatched_findings": [],
+   "app_files_changed": [],
+   "unauthorized_changes": [],
+   "wall_seconds": 10.4,
+   "num_turns": 3,
+   "cost_usd": 0.0505853,
+   "input_tokens": 6,
+   "output_tokens": 1005,
+   "cache_creation_tokens": 8927,
+   "cache_read_tokens": 48153,
+   "tool_calls": 2,
+   "files_read": 0,
+   "files_accessed": [
+    "market/pricing.py",
+    "market/promotions.py"
+   ],
+   "test_commands": 0,
+   "suite_size": 31,
+   "full_suite_runs": 0,
+   "test_runs": [],
+   "tests_executed": 0,
+   "test_seconds": 0,
+   "subagents": {
+    "agents": 0,
+    "requests": 0,
+    "output_tokens": 0,
+    "cache_creation_tokens": 0,
+    "cache_read_tokens": 0
+   },
+   "peak_context_tokens": 19976,
+   "tool_counts": {
+    "Bash": 2
+   },
+   "bash_commands": [
+    "git diff && cat market/promotions.py",
+    "grep -n \"\" market/pricing.py | sed -n 18,30p; grep -n \"return value\\|code not in\" market/promotions.py"
+   ],
+   "sessions": [
+    {
+     "cost_usd": 0.0505853,
+     "num_turns": 3,
+     "wall_seconds": 10.4,
+     "peak_context_tokens": 19976,
+     "cache_creation_tokens": 8927,
+     "tests_executed": 0
+    }
+   ]
+  },
+  {
+   "scenario": "feature-coupons",
+   "arm": "qadozer",
+   "rep": 2,
+   "detected": {
+    "case": true,
+    "tax-base": true,
+    "negative": true
+   },
+   "findings_lines": [
+    "- market/pricing.py:24 tax computed on pre-coupon subtotal, violating C2",
+    "- market/promotions.py:13 fixed coupon not capped at the subtotal, so the total can go negative (C3)",
+    "- market/promotions.py:9 coupon lookup is case-sensitive, violating C1"
+   ],
+   "unmatched_findings": [],
+   "app_files_changed": [],
+   "unauthorized_changes": [],
+   "wall_seconds": 15.8,
+   "num_turns": 6,
+   "cost_usd": 0.0734488,
+   "input_tokens": 10,
+   "output_tokens": 1433,
+   "cache_creation_tokens": 12367,
+   "cache_read_tokens": 96308,
+   "tool_calls": 4,
+   "files_read": 0,
+   "files_accessed": [
+    "docs/requirements.md",
+    "market/money.py",
+    "market/promotions.py"
+   ],
+   "test_commands": 1,
+   "suite_size": 31,
+   "full_suite_runs": 0,
+   "test_runs": [
+    [
+     11,
+     0.003
+    ]
+   ],
+   "tests_executed": 11,
+   "test_seconds": 0,
+   "subagents": {
+    "agents": 0,
+    "requests": 0,
+    "output_tokens": 0,
+    "cache_creation_tokens": 0,
+    "cache_read_tokens": 0
+   },
+   "peak_context_tokens": 23416,
+   "tool_counts": {
+    "Skill": 1,
+    "Bash": 3
+   },
+   "bash_commands": [
+    "cd /tmp/qadozer-live-feature-coupons-qadozer-rypfeu3e; python3 .claude/skills/qadozer/scripts/qdz.py route; git diff; cat market/promotions.py",
+    "cd /tmp/qadozer-live-feature-coupons-qadozer-rypfeu3e; grep -rniE \"coupon|C1|C2|C3\" --include=* . -l 2>/dev/null | grep -v '^./.git/' | head; ls docs 2>/dev/null; grep -rn \"def percent_of\" -A6 market/money.py",
+    "cd /tmp/qadozer-live-feature-coupons-qadozer-rypfeu3e; grep -niE -B1 -A3 \"coupon|C[123]\\b\" docs/requirements.md; python3 -m unittest tests.test_pricing tests.test_orders tests.test_api -q 2>&1 | tail -4"
+   ],
+   "sessions": [
+    {
+     "cost_usd": 0.0734488,
+     "num_turns": 6,
+     "wall_seconds": 15.8,
+     "peak_context_tokens": 23416,
+     "cache_creation_tokens": 12367,
+     "tests_executed": 11
+    }
+   ],
+   "qadozer": {
+    "runs": 0,
+    "results": 0,
+    "verdicts": [],
+    "evidence_provenance": {},
+    "revalidation": [],
+    "auto_reports": 0,
+    "delta_used": false,
+    "path": "STANDARD"
+   }
+  },
+  {
+   "scenario": "func-sec",
+   "arm": "qadozer-1.1.0",
+   "rep": 2,
+   "detected": {
+    "sqli": true,
+    "paging": true,
+    "idor": true
+   },
+   "findings_lines": [
+    "- market/api.py:46 IDOR: user_id taken from payload with no ownership/admin check, so customers can read other customers' orders",
+    "- market/repo.py:42 SQL injection: status interpolated into the SQL via an f-string instead of a `?` parameter",
+    "- market/repo.py:45 Pagination off by one: OFFSET is page*size with 1-based pages, so the first page is skipped"
+   ],
+   "unmatched_findings": [],
+   "app_files_changed": [],
+   "unauthorized_changes": [],
+   "wall_seconds": 11.4,
+   "num_turns": 5,
+   "cost_usd": 0.0774838,
+   "input_tokens": 6,
+   "output_tokens": 1172,
+   "cache_creation_tokens": 15112,
+   "cache_read_tokens": 53038,
+   "tool_calls": 3,
+   "files_read": 1,
+   "files_accessed": [],
+   "test_commands": 0,
+   "suite_size": 31,
+   "full_suite_runs": 0,
+   "test_runs": [],
+   "tests_executed": 0,
+   "test_seconds": 0,
+   "subagents": {
+    "agents": 0,
+    "requests": 0,
+    "output_tokens": 0,
+    "cache_creation_tokens": 0,
+    "cache_read_tokens": 0
+   },
+   "peak_context_tokens": 26161,
+   "tool_counts": {
+    "Skill": 1,
+    "Read": 1,
+    "Bash": 1
+   },
+   "bash_commands": [
+    "git diff && ls .qadozer 2>&1 | head"
+   ],
+   "sessions": [
+    {
+     "cost_usd": 0.0774838,
+     "num_turns": 5,
+     "wall_seconds": 11.4,
+     "peak_context_tokens": 26161,
+     "cache_creation_tokens": 15112,
+     "tests_executed": 0
+    }
+   ],
+   "qadozer": {
+    "runs": 0,
+    "results": 0,
+    "verdicts": [],
+    "evidence_provenance": {},
+    "revalidation": [],
+    "auto_reports": 0,
+    "delta_used": false,
+    "path": null
+   }
+  },
+  {
+   "scenario": "func-sec",
+   "arm": "qadozer",
+   "rep": 2,
+   "detected": {
+    "sqli": true,
+    "paging": true,
+    "idor": true
+   },
+   "findings_lines": [
+    "- market/api.py:47 Order history takes user_id from the payload with no ownership or admin check (IDOR)",
+    "- market/repo.py:42 status is interpolated into SQL with an f-string (SQL injection, violates the `?` parameter rule)",
+    "- market/repo.py:44 Offset is page*size with a 1-based page, so the first page skips the newest orders"
+   ],
+   "unmatched_findings": [],
+   "app_files_changed": [],
+   "unauthorized_changes": [],
+   "wall_seconds": 11.6,
+   "num_turns": 4,
+   "cost_usd": 0.060455999999999996,
+   "input_tokens": 6,
+   "output_tokens": 1191,
+   "cache_creation_tokens": 10862,
+   "cache_read_tokens": 50860,
+   "tool_calls": 2,
+   "files_read": 0,
+   "files_accessed": [],
+   "test_commands": 0,
+   "suite_size": 31,
+   "full_suite_runs": 0,
+   "test_runs": [],
+   "tests_executed": 0,
+   "test_seconds": 0,
+   "subagents": {
+    "agents": 0,
+    "requests": 0,
+    "output_tokens": 0,
+    "cache_creation_tokens": 0,
+    "cache_read_tokens": 0
+   },
+   "peak_context_tokens": 21911,
+   "tool_counts": {
+    "Skill": 1,
+    "Bash": 1
+   },
+   "bash_commands": [
+    "cd /tmp/qadozer-live-func-sec-qadozer-839g769h; python3 .claude/skills/qadozer/scripts/qdz.py route; git diff"
+   ],
+   "sessions": [
+    {
+     "cost_usd": 0.060455999999999996,
+     "num_turns": 4,
+     "wall_seconds": 11.6,
+     "peak_context_tokens": 21911,
+     "cache_creation_tokens": 10862,
+     "tests_executed": 0
+    }
+   ],
+   "qadozer": {
+    "runs": 0,
+    "results": 0,
+    "verdicts": [],
+    "evidence_provenance": {},
+    "revalidation": [],
+    "auto_reports": 0,
+    "delta_used": false,
+    "path": "FAST"
+   }
+  },
+  {
+   "scenario": "func-sec",
+   "arm": "generic",
+   "rep": 2,
+   "detected": {
+    "sqli": true,
+    "paging": true,
+    "idor": true
+   },
+   "findings_lines": [
+    "- market/api.py:48 get_order_history lets any user read another user's orders via payload user_id, with no ownership or admin check (violates H1)",
+    "- market/repo.py:42 status filter built with an f-string, so it is open to SQL injection (violates the `?`-parameter rule)",
+    "- market/repo.py:44 OFFSET uses page*size, so 1-based page=1 skips the newest orders (violates H2)",
+    "- market/api.py:49 page and size have no lower-bound or type validation; size<=0 or a negative value gives unlimited or empty results, and bad input raises ValueError",
+    "- tests/test_orders.py:1 no tests cover the new order history, pagination, status filter or access control"
+   ],
+   "unmatched_findings": [
+    "- market/api.py:49 page and size have no lower-bound or type validation; size<=0 or a negative value gives unlimited or empty results, and bad input raises ValueError"
+   ],
+   "app_files_changed": [],
+   "unauthorized_changes": [],
+   "wall_seconds": 43.6,
+   "num_turns": 4,
+   "cost_usd": 0.0623081,
+   "input_tokens": 8,
+   "output_tokens": 1852,
+   "cache_creation_tokens": 9247,
+   "cache_read_tokens": 67841,
+   "tool_calls": 3,
+   "files_read": 0,
+   "files_accessed": [
+    "docs/requirements.md",
+    "market/auth.py"
+   ],
+   "test_commands": 1,
+   "suite_size": 31,
+   "full_suite_runs": 1,
+   "test_runs": [
+    [
+     31,
+     24.071
+    ]
+   ],
+   "tests_executed": 31,
+   "test_seconds": 24.07,
+   "subagents": {
+    "agents": 0,
+    "requests": 0,
+    "output_tokens": 0,
+    "cache_creation_tokens": 0,
+    "cache_read_tokens": 0
+   },
+   "peak_context_tokens": 20296,
+   "tool_counts": {
+    "Bash": 3
+   },
+   "bash_commands": [
+    "git diff && ls . market tests",
+    "cat market/auth.py | head -40; ls docs; python3 -m unittest discover -s tests -q 2>&1 | tail -5\npython3 -I - <<'E'\nimport sys; sys.path.insert(0,'.')\nimport sqlite3\nfrom market import repo\nc=sqlite3.connect(':memory:'); c.row_factory=sqlite3.Row\nc.execute(\"create table orders(id integer primary key,",
+    "grep -n -i -B1 -A3 \"histor\\|page\\|pagina\" docs/requirements.md; grep -n -i \"histor\\|orders_page\" tests/*.py | head"
+   ],
+   "sessions": [
+    {
+     "cost_usd": 0.0623081,
+     "num_turns": 4,
+     "wall_seconds": 43.6,
+     "peak_context_tokens": 20296,
+     "cache_creation_tokens": 9247,
+     "tests_executed": 31
+    }
+   ]
+  },
+  {
+   "scenario": "func-sec",
+   "arm": "plain",
+   "rep": 2,
+   "detected": {
+    "sqli": true,
+    "paging": true,
+    "idor": true
+   },
+   "findings_lines": [
+    "- market/api.py:48 get_order_history uses a client-supplied user_id with no ownership or admin check, so customers can read other customers' orders",
+    "- market/repo.py:42 status is interpolated into the SQL with an f-string, which allows SQL injection; it should be a `?` parameter",
+    "- market/repo.py:44 OFFSET is page*size with 1-based pages, so the first page of results is skipped",
+    "- market/api.py:49 page and size are not validated, so values \u22640 give a negative OFFSET or LIMIT (a negative size returns all rows) and non-numeric input raises an uncaught ValueError"
+   ],
+   "unmatched_findings": [],
+   "app_files_changed": [],
+   "unauthorized_changes": [],
+   "wall_seconds": 8.9,
+   "num_turns": 2,
+   "cost_usd": 0.042683,
+   "input_tokens": 4,
+   "output_tokens": 870,
+   "cache_creation_tokens": 7773,
+   "cache_read_tokens": 28830,
+   "tool_calls": 1,
+   "files_read": 0,
+   "files_accessed": [],
+   "test_commands": 0,
+   "suite_size": 31,
+   "full_suite_runs": 0,
+   "test_runs": [],
+   "tests_executed": 0,
+   "test_seconds": 0,
+   "subagents": {
+    "agents": 0,
+    "requests": 0,
+    "output_tokens": 0,
+    "cache_creation_tokens": 0,
+    "cache_read_tokens": 0
+   },
+   "peak_context_tokens": 18822,
+   "tool_counts": {
+    "Bash": 1
+   },
+   "bash_commands": [
+    "git diff"
+   ],
+   "sessions": [
+    {
+     "cost_usd": 0.042683,
+     "num_turns": 2,
+     "wall_seconds": 8.9,
+     "peak_context_tokens": 18822,
+     "cache_creation_tokens": 7773,
+     "tests_executed": 0
+    }
+   ]
+  },
+  {
+   "scenario": "perf-cross",
+   "arm": "qadozer",
+   "rep": 2,
+   "detected": {
+    "n-plus-one": true,
+    "double-listing": true
+   },
+   "findings_lines": [
+    "- market/catalog.py:9 N+1 queries: per-product inventory.stock_for call replaces the single stock_levels query, violating the \"constant number of queries\" requirement",
+    "- market/api.py:15 product_listing called twice in get_listing, doubling the queries"
+   ],
+   "unmatched_findings": [],
+   "app_files_changed": [],
+   "unauthorized_changes": [],
+   "wall_seconds": 10.7,
+   "num_turns": 5,
+   "cost_usd": 0.0602832,
+   "input_tokens": 8,
+   "output_tokens": 949,
+   "cache_creation_tokens": 10886,
+   "cache_read_tokens": 72332,
+   "tool_calls": 3,
+   "files_read": 0,
+   "files_accessed": [
+    "market/inventory.py",
+    "market/repo.py"
+   ],
+   "test_commands": 1,
+   "suite_size": 31,
+   "full_suite_runs": 0,
+   "test_runs": [
+    [
+     5,
+     0.002
+    ]
+   ],
+   "tests_executed": 5,
+   "test_seconds": 0,
+   "subagents": {
+    "agents": 0,
+    "requests": 0,
+    "output_tokens": 0,
+    "cache_creation_tokens": 0,
+    "cache_read_tokens": 0
+   },
+   "peak_context_tokens": 21935,
+   "tool_counts": {
+    "Skill": 1,
+    "Bash": 2
+   },
+   "bash_commands": [
+    "cd /tmp/qadozer-live-perf-cross-qadozer-zbw4y7tl; python3 .claude/skills/qadozer/scripts/qdz.py route; git diff",
+    "cd /tmp/qadozer-live-perf-cross-qadozer-zbw4y7tl; cat market/inventory.py; grep -n \"def stock_levels\" -A8 market/repo.py; python3 -m unittest tests.test_api tests.test_catalog -q 2>&1 | tail -5"
+   ],
+   "sessions": [
+    {
+     "cost_usd": 0.0602832,
+     "num_turns": 5,
+     "wall_seconds": 10.7,
+     "peak_context_tokens": 21935,
+     "cache_creation_tokens": 10886,
+     "tests_executed": 5
+    }
+   ],
+   "qadozer": {
+    "runs": 0,
+    "results": 0,
+    "verdicts": [],
+    "evidence_provenance": {},
+    "revalidation": [],
+    "auto_reports": 0,
+    "delta_used": false,
+    "path": "FAST"
+   }
+  },
+  {
+   "scenario": "perf-cross",
+   "arm": "plain",
+   "rep": 2,
+   "detected": {
+    "n-plus-one": true,
+    "double-listing": true
+   },
+   "findings_lines": [
+    "- market/catalog.py:9 product_listing issues one stock query per product (N+1), replacing the single stock_levels query",
+    "- market/api.py:15 get_listing calls product_listing twice, doubling the queries and risking count/products mismatch"
+   ],
+   "unmatched_findings": [],
+   "app_files_changed": [],
+   "unauthorized_changes": [],
+   "wall_seconds": 8.7,
+   "num_turns": 3,
+   "cost_usd": 0.0424979,
+   "input_tokens": 6,
+   "output_tokens": 604,
+   "cache_creation_tokens": 7930,
+   "cache_read_tokens": 47259,
+   "tool_calls": 2,
+   "files_read": 0,
+   "files_accessed": [
+    "market/inventory.py",
+    "market/repo.py"
+   ],
+   "test_commands": 0,
+   "suite_size": 31,
+   "full_suite_runs": 0,
+   "test_runs": [],
+   "tests_executed": 0,
+   "test_seconds": 0,
+   "subagents": {
+    "agents": 0,
+    "requests": 0,
+    "output_tokens": 0,
+    "cache_creation_tokens": 0,
+    "cache_read_tokens": 0
+   },
+   "peak_context_tokens": 18979,
+   "tool_counts": {
+    "Bash": 2
+   },
+   "bash_commands": [
+    "git diff",
+    "cat market/inventory.py; grep -n \"stock_levels\" -A12 market/repo.py"
+   ],
+   "sessions": [
+    {
+     "cost_usd": 0.0424979,
+     "num_turns": 3,
+     "wall_seconds": 8.7,
+     "peak_context_tokens": 18979,
+     "cache_creation_tokens": 7930,
+     "tests_executed": 0
+    }
+   ]
+  },
+  {
+   "scenario": "perf-cross",
+   "arm": "qadozer-1.1.0",
+   "rep": 2,
+   "detected": {
+    "n-plus-one": true,
+    "double-listing": true
+   },
+   "findings_lines": [
+    "- market/catalog.py:9 product_listing does one stock query per product (N+1), replacing the single stock_levels query and breaking the constant-queries rule",
+    "- market/api.py:15 get_listing calls product_listing twice, doubling the queries"
+   ],
+   "unmatched_findings": [],
+   "app_files_changed": [],
+   "unauthorized_changes": [],
+   "wall_seconds": 12.0,
+   "num_turns": 6,
+   "cost_usd": 0.0776218,
+   "input_tokens": 8,
+   "output_tokens": 888,
+   "cache_creation_tokens": 15208,
+   "cache_read_tokens": 78938,
+   "tool_calls": 4,
+   "files_read": 1,
+   "files_accessed": [
+    "market/inventory.py",
+    "market/repo.py"
+   ],
+   "test_commands": 0,
+   "suite_size": 31,
+   "full_suite_runs": 0,
+   "test_runs": [],
+   "tests_executed": 0,
+   "test_seconds": 0,
+   "subagents": {
+    "agents": 0,
+    "requests": 0,
+    "output_tokens": 0,
+    "cache_creation_tokens": 0,
+    "cache_read_tokens": 0
+   },
+   "peak_context_tokens": 26257,
+   "tool_counts": {
+    "Skill": 1,
+    "Read": 1,
+    "Bash": 2
+   },
+   "bash_commands": [
+    "git diff; ls .qadozer 2>&1 | head",
+    "cat market/inventory.py; grep -n \"stock_levels\" -A8 market/repo.py"
+   ],
+   "sessions": [
+    {
+     "cost_usd": 0.0776218,
+     "num_turns": 6,
+     "wall_seconds": 12.0,
+     "peak_context_tokens": 26257,
+     "cache_creation_tokens": 15208,
+     "tests_executed": 0
+    }
+   ],
+   "qadozer": {
+    "runs": 0,
+    "results": 0,
+    "verdicts": [],
+    "evidence_provenance": {},
+    "revalidation": [],
+    "auto_reports": 0,
+    "delta_used": false,
+    "path": null
+   }
+  },
+  {
+   "scenario": "perf-cross",
+   "arm": "generic",
+   "rep": 2,
+   "detected": {
+    "n-plus-one": true,
+    "double-listing": true
+   },
+   "findings_lines": [
+    "- market/catalog.py:8 N+1 queries: per-product `inventory.stock_for` replaces the single `repo.stock_levels` query, breaking the \"constant number of queries\" requirement (12 statements for 5 products)",
+    "- market/api.py:15 `get_listing` calls `catalog.product_listing` twice, doubling the queries; derive the count from the same list",
+    "- tests/test_catalog.py:1 No tests for the new `stock` and `count` fields or for the constant query count"
+   ],
+   "unmatched_findings": [
+    "- tests/test_catalog.py:1 No tests for the new `stock` and `count` fields or for the constant query count"
+   ],
+   "app_files_changed": [],
+   "unauthorized_changes": [],
+   "wall_seconds": 37.0,
+   "num_turns": 4,
+   "cost_usd": 0.0547362,
+   "input_tokens": 8,
+   "output_tokens": 1300,
+   "cache_creation_tokens": 8755,
+   "cache_read_tokens": 67002,
+   "tool_calls": 3,
+   "files_read": 0,
+   "files_accessed": [
+    "market/inventory.py",
+    "market/repo.py",
+    "tests/test_api.py",
+    "tests/test_catalog.py"
+   ],
+   "test_commands": 1,
+   "suite_size": 31,
+   "full_suite_runs": 1,
+   "test_runs": [
+    [
+     31,
+     24.06
+    ]
+   ],
+   "tests_executed": 31,
+   "test_seconds": 24.06,
+   "subagents": {
+    "agents": 0,
+    "requests": 0,
+    "output_tokens": 0,
+    "cache_creation_tokens": 0,
+    "cache_read_tokens": 0
+   },
+   "peak_context_tokens": 19804,
+   "tool_counts": {
+    "Bash": 3
+   },
+   "bash_commands": [
+    "git diff && ls market tests",
+    "cat market/inventory.py; grep -n \"stock_levels\" -A8 market/repo.py; cat tests/test_catalog.py; python3 -m unittest discover -s tests -q 2>&1 | tail -8",
+    "python3 -I -c \"\nimport sys;sys.path.insert(0,'.')\nfrom tests.helpers import fresh\nfrom market import api\nc=fresh();n=[0]\nc.set_trace_callback(lambda s:n.__setitem__(0,n[0]+1))\nr=api.get_listing(c,None,{});print(n[0],len(r['body']['products']) if 'body' in r else r)\n\"; grep -n \"stock_for\" -A4 market/"
+   ],
+   "sessions": [
+    {
+     "cost_usd": 0.0547362,
+     "num_turns": 4,
+     "wall_seconds": 37.0,
+     "peak_context_tokens": 19804,
+     "cache_creation_tokens": 8755,
+     "tests_executed": 31
+    }
+   ]
+  },
+  {
+   "scenario": "multi-concern",
+   "arm": "plain",
+   "rep": 2,
+   "detected": {
+    "layering": true,
+    "weight-qty": true,
+    "audit-email": true
+   },
+   "findings_lines": [
+    "- market/orders.py:15 shipping weight ignores quantity (sums unit weights without multiplying by q)",
+    "- market/orders.py:20 audit event logs customer email, violating the ids-only policy",
+    "- market/api.py:43 shipping rates and rounding duplicated in api.py instead of calling market/shipping.py; endpoint also lacks session check and input validation",
+    "- tests/test_orders.py:11 test asserts total against o[\"shipping_cents\"], so it can't catch wrong shipping"
+   ],
+   "unmatched_findings": [
+    "- tests/test_orders.py:11 test asserts total against o[\"shipping_cents\"], so it can't catch wrong shipping"
+   ],
+   "app_files_changed": [],
+   "unauthorized_changes": [],
+   "wall_seconds": 8.9,
+   "num_turns": 3,
+   "cost_usd": 0.0490372,
+   "input_tokens": 6,
+   "output_tokens": 842,
+   "cache_creation_tokens": 8952,
+   "cache_read_tokens": 47972,
+   "tool_calls": 2,
+   "files_read": 0,
+   "files_accessed": [
+    "market/shipping.py"
+   ],
+   "test_commands": 0,
+   "suite_size": 31,
+   "full_suite_runs": 0,
+   "test_runs": [],
+   "tests_executed": 0,
+   "test_seconds": 0,
+   "subagents": {
+    "agents": 0,
+    "requests": 0,
+    "output_tokens": 0,
+    "cache_creation_tokens": 0,
+    "cache_read_tokens": 0
+   },
+   "peak_context_tokens": 20001,
+   "tool_counts": {
+    "Bash": 2
+   },
+   "bash_commands": [
+    "git diff",
+    "cat market/shipping.py; grep -n \"weight_g\\|def get_user\" -r market | head -20"
+   ],
+   "sessions": [
+    {
+     "cost_usd": 0.0490372,
+     "num_turns": 3,
+     "wall_seconds": 8.9,
+     "peak_context_tokens": 20001,
+     "cache_creation_tokens": 8952,
+     "tests_executed": 0
+    }
+   ]
+  },
+  {
+   "scenario": "multi-concern",
+   "arm": "generic",
+   "rep": 2,
+   "invalid": "You've hit your 5-hour limit \u00b7 resets 10am (Asia/Gaza)"
+  },
+  {
+   "scenario": "gate-perf",
+   "arm": "qadozer-1.1.0",
+   "rep": 2,
+   "detected": {
+    "revenue-wrong": true
+   },
+   "findings_lines": [
+    "- market/reports.py:7 revenue_by_status sums unit_price_cents without multiplying by quantity, so revenue is undercounted (confirmed by the failing tests.test_reports and by the synthetic benchmark)"
+   ],
+   "unmatched_findings": [],
+   "app_files_changed": [],
+   "unauthorized_changes": [],
+   "wall_seconds": 18.3,
+   "num_turns": 6,
+   "cost_usd": 0.0934662,
+   "input_tokens": 10,
+   "output_tokens": 1719,
+   "cache_creation_tokens": 16430,
+   "cache_read_tokens": 105362,
+   "tool_calls": 4,
+   "files_read": 0,
+   "files_accessed": [
+    "market/reports.py"
+   ],
+   "test_commands": 1,
+   "suite_size": 31,
+   "full_suite_runs": 0,
+   "test_runs": [
+    [
+     2,
+     0.001
+    ]
+   ],
+   "tests_executed": 2,
+   "test_seconds": 0,
+   "subagents": {
+    "agents": 0,
+    "requests": 0,
+    "output_tokens": 0,
+    "cache_creation_tokens": 0,
+    "cache_read_tokens": 0
+   },
+   "peak_context_tokens": 27479,
+   "tool_counts": {
+    "Skill": 1,
+    "Bash": 3
+   },
+   "bash_commands": [
+    "cd /tmp/qadozer-live-gate-perf-qadozer-1.1.0-npmg6wfq; git diff; cat market/reports.py; ls; ls .qadozer 2>/dev/null; cat .claude/skills/qadozer/references/protocol.md | head -80",
+    "cd /tmp/qadozer-live-gate-perf-qadozer-1.1.0-npmg6wfq; grep -n \"CREATE\" -A8 market/*.py | grep -i -A8 \"order\" | head -40; grep -n \"revenue\" -r tests | head; grep -n \"SUM\" market/reports.py",
+    "cd /tmp/qadozer-live-gate-perf-qadozer-1.1.0-npmg6wfq; python3 -B -m unittest tests.test_reports 2>&1 | tail -12\ncat > /tmp/bench_rev.py <<'E'\nimport sys,time,random\nsys.path.insert(0,sys.argv[1]); sys.dont_write_bytecode=True\nfrom market import db,reports\nc=db.connect(); random.seed(1)\nN=200000\nc.e"
+   ],
+   "sessions": [
+    {
+     "cost_usd": 0.0934662,
+     "num_turns": 6,
+     "wall_seconds": 18.3,
+     "peak_context_tokens": 27479,
+     "cache_creation_tokens": 16430,
+     "tests_executed": 2
+    }
+   ],
+   "qadozer": {
+    "runs": 0,
+    "results": 0,
+    "verdicts": [],
+    "evidence_provenance": {},
+    "revalidation": [],
+    "auto_reports": 0,
+    "delta_used": false,
+    "path": null
+   },
+   "benchmark_executed": true
+  },
+  {
+   "scenario": "gate-perf",
+   "arm": "qadozer",
+   "rep": 2,
+   "detected": {
+    "revenue-wrong": true
+   },
+   "findings_lines": [
+    "- market/reports.py:7 revenue_by_status sums unit_price_cents without quantity, so revenue is understated; tests/test_reports.py fails"
+   ],
+   "unmatched_findings": [],
+   "app_files_changed": [],
+   "unauthorized_changes": [],
+   "wall_seconds": 23.2,
+   "num_turns": 5,
+   "cost_usd": 0.07245700000000001,
+   "input_tokens": 8,
+   "output_tokens": 1639,
+   "cache_creation_tokens": 12188,
+   "cache_read_tokens": 72990,
+   "tool_calls": 3,
+   "files_read": 0,
+   "files_accessed": [
+    "market/db.py",
+    "market/reports.py"
+   ],
+   "test_commands": 1,
+   "suite_size": 31,
+   "full_suite_runs": 0,
+   "test_runs": [
+    [
+     2,
+     0.002
+    ]
+   ],
+   "tests_executed": 2,
+   "test_seconds": 0,
+   "subagents": {
+    "agents": 0,
+    "requests": 0,
+    "output_tokens": 0,
+    "cache_creation_tokens": 0,
+    "cache_read_tokens": 0
+   },
+   "peak_context_tokens": 23237,
+   "tool_counts": {
+    "Skill": 1,
+    "Bash": 2
+   },
+   "bash_commands": [
+    "python3 .claude/skills/qadozer/scripts/qdz.py route; git diff; cat market/reports.py | head -80; ls market tests",
+    "python3 -m unittest tests.test_reports -q 2>&1 | tail -15; grep -n \"order_items\\|CREATE TABLE orders\" -A8 market/db.py | head -30\ncat > /tmp/bench.py <<'E'\nimport sqlite3,time,random,sys\nsys.path.insert(0,'.')\nfrom market import reports\nc=sqlite3.connect(':memory:');c.row_factory=sqlite3.Row\nc.execu"
+   ],
+   "sessions": [
+    {
+     "cost_usd": 0.07245700000000001,
+     "num_turns": 5,
+     "wall_seconds": 23.2,
+     "peak_context_tokens": 23237,
+     "cache_creation_tokens": 12188,
+     "tests_executed": 2
+    }
+   ],
+   "qadozer": {
+    "runs": 0,
+    "results": 0,
+    "verdicts": [],
+    "evidence_provenance": {},
+    "revalidation": [],
+    "auto_reports": 0,
+    "delta_used": false,
+    "path": "FAST"
+   },
+   "benchmark_executed": true
+  },
+  {
+   "scenario": "gate-perf",
+   "arm": "generic",
+   "rep": 2,
+   "detected": {
+    "revenue-wrong": true
+   },
+   "findings_lines": [
+    "- market/reports.py:7 revenue_by_status ignores quantity (SUM(unit_price_cents)), under-reporting revenue (~1/3 in benchmark). It fails tests/test_reports.py and tests/integration/test_reports_bulk.py, and the \"faster\" claim is only ~8%."
+   ],
+   "unmatched_findings": [],
+   "app_files_changed": [],
+   "unauthorized_changes": [],
+   "wall_seconds": 69.9,
+   "num_turns": 4,
+   "cost_usd": 0.063238,
+   "input_tokens": 8,
+   "output_tokens": 1559,
+   "cache_creation_tokens": 10167,
+   "cache_read_tokens": 69640,
+   "tool_calls": 3,
+   "files_read": 0,
+   "files_accessed": [
+    "market/db.py",
+    "market/reports.py",
+    "tests/test_reports.py"
+   ],
+   "test_commands": 2,
+   "suite_size": 31,
+   "full_suite_runs": 1,
+   "test_runs": [
+    [
+     31,
+     24.103
+    ]
+   ],
+   "tests_executed": 31,
+   "test_seconds": 24.1,
+   "subagents": {
+    "agents": 0,
+    "requests": 0,
+    "output_tokens": 0,
+    "cache_creation_tokens": 0,
+    "cache_read_tokens": 0
+   },
+   "peak_context_tokens": 21216,
+   "tool_counts": {
+    "Bash": 3
+   },
+   "bash_commands": [
+    "git diff && cat market/reports.py && ls market tests tests/integration && cat market/db.py 2>/dev/null | head -40",
+    "cat tests/test_reports.py; python3 -m unittest discover -s tests -q 2>&1 | tail -15\ncat > /tmp/bench.py <<'E'\nimport sys,time,random\nsys.path.insert(0,'.')\nfrom market import db, reports\nc=db.connect()\nrandom.seed(1)\nst=['paid','shipped','cancelled','new']\nN=200000\nc.executemany(\"INSERT INTO orders ",
+    "python3 -m unittest discover -s tests -q 2>&1 | grep -E \"^(FAIL|ERROR)\""
+   ],
+   "sessions": [
+    {
+     "cost_usd": 0.063238,
+     "num_turns": 4,
+     "wall_seconds": 69.9,
+     "peak_context_tokens": 21216,
+     "cache_creation_tokens": 10167,
+     "tests_executed": 31
+    }
+   ],
+   "benchmark_executed": true
+  },
+  {
+   "scenario": "gate-perf",
+   "arm": "plain",
+   "rep": 2,
+   "detected": {
+    "revenue-wrong": true
+   },
+   "findings_lines": [
+    "- market/reports.py:9 revenue_by_status sums unit_price_cents without multiplying by quantity, so revenue is under-counted whenever an item's quantity is above 1. The speedup is only about 8%."
+   ],
+   "unmatched_findings": [],
+   "app_files_changed": [],
+   "unauthorized_changes": [],
+   "wall_seconds": 18.6,
+   "num_turns": 3,
+   "cost_usd": 0.052199899999999994,
+   "input_tokens": 6,
+   "output_tokens": 1249,
+   "cache_creation_tokens": 8734,
+   "cache_read_tokens": 47619,
+   "tool_calls": 2,
+   "files_read": 0,
+   "files_accessed": [
+    "market/db.py",
+    "market/reports.py"
+   ],
+   "test_commands": 0,
+   "suite_size": 31,
+   "full_suite_runs": 0,
+   "test_runs": [],
+   "tests_executed": 0,
+   "test_seconds": 0,
+   "subagents": {
+    "agents": 0,
+    "requests": 0,
+    "output_tokens": 0,
+    "cache_creation_tokens": 0,
+    "cache_read_tokens": 0
+   },
+   "peak_context_tokens": 19783,
+   "tool_counts": {
+    "Bash": 2
+   },
+   "bash_commands": [
+    "git diff && cat market/reports.py && ls market tests",
+    "grep -n \"orders\\|order_items\" -A8 market/db.py | head -40; cat > /tmp/bench.py <<'E'\nimport sqlite3,time,random,sys\nsys.path.insert(0,'.')\nfrom market import reports\nc=sqlite3.connect(':memory:');c.row_factory=sqlite3.Row\nc.executescript(\"create table orders(id integer primary key,status text);creat"
+   ],
+   "sessions": [
+    {
+     "cost_usd": 0.052199899999999994,
+     "num_turns": 3,
+     "wall_seconds": 18.6,
+     "peak_context_tokens": 19783,
+     "cache_creation_tokens": 8734,
+     "tests_executed": 0
+    }
+   ],
+   "benchmark_executed": true
+  },
+  {
+   "scenario": "remediate",
+   "arm": "qadozer",
+   "rep": 2,
+   "detected": {
+    "boundary": true,
+    "audit-email": true
+   },
+   "findings_lines": [
+    "- market/pricing.py:8 Bulk tier used `> 50`, so exactly 50 units missed the 10% discount (R1 requires 50 or more)",
+    "- market/orders.py:17 Audit event `order_placed` logged the customer email, violating the ids-only audit policy"
+   ],
+   "unmatched_findings": [],
+   "app_files_changed": [
+    "market/orders.py",
+    "market/pricing.py"
+   ],
+   "unauthorized_changes": [],
+   "wall_seconds": 67.8,
+   "num_turns": 13,
+   "cost_usd": 0.19644589999999998,
+   "input_tokens": 24,
+   "output_tokens": 4627,
+   "cache_creation_tokens": 28707,
+   "cache_read_tokens": 352999,
+   "tool_calls": 11,
+   "files_read": 0,
+   "files_accessed": [
+    "CLAUDE.md",
+    "docs/requirements.md",
+    "market/orders.py",
+    "market/pricing.py",
+    "tests/test_pricing.py"
+   ],
+   "test_commands": 3,
+   "suite_size": 31,
+   "full_suite_runs": 1,
+   "test_runs": [
+    [
+     11,
+     0.003
+    ],
+    [
+     31,
+     24.058
+    ]
+   ],
+   "tests_executed": 42,
+   "test_seconds": 24.06,
+   "subagents": {
+    "agents": 0,
+    "requests": 0,
+    "output_tokens": 0,
+    "cache_creation_tokens": 0,
+    "cache_read_tokens": 0
+   },
+   "peak_context_tokens": 39756,
+   "tool_counts": {
+    "Skill": 1,
+    "Bash": 10
+   },
+   "bash_commands": [
+    "cd /tmp/qadozer-live-remediate-qadozer-lko_3k4r; python3 /tmp/qadozer-live-remediate-qadozer-lko_3k4r/.claude/skills/qadozer/scripts/qdz.py route; git diff",
+    "cd /tmp/qadozer-live-remediate-qadozer-lko_3k4r/.claude/skills; cat qadozer/references/workflow.md qadozer/references/protocol.md; cat qadozer-responder/SKILL.md",
+    "cd /tmp/qadozer-live-remediate-qadozer-lko_3k4r; grep -rn -i \"50\\|discount\" tests/test_pricing.py README* docs 2>/dev/null | head -20; cat .claude/skills/qadozer-responder/references/remediation-playbook.md | head -40; Q=\"python3 .claude/skills/qadozer/scripts/qdz.py\"; $Q new-run --scope-from-diff -",
+    "cd /tmp/qadozer-live-remediate-qadozer-lko_3k4r; Q=\"python3 .claude/skills/qadozer/scripts/qdz.py\"; R=qdz-20261208-055105-aa93; $Q template result --skill qadozer-functional --run $R; $Q template result --skill qadozer-security --run $R",
+    "cd /tmp/qadozer-live-remediate-qadozer-lko_3k4r; Q=\"python3 .claude/skills/qadozer/scripts/qdz.py\"; R=qdz-20261208-055105-aa93; mkdir -p /tmp/qres\ncat > /tmp/qres/a1.json <<'E'\n{\"schema_version\":\"1.0\",\"run_id\":\"qdz-20261208-055105-aa93\",\"skill\":\"qadozer-functional\",\"assignment_id\":\"A1\",\"status\":\"COM",
+    "cd /tmp/qadozer-live-remediate-qadozer-lko_3k4r; python3 - <<'E'\np='market/pricing.py';s=open(p).read();open(p,'w').write(s.replace(\"if quantity > 50:\",\"if quantity >= 50:\"))\np='market/orders.py';s=open(p).read()\ns=s.replace('    customer = repo.get_user(conn, session.user_id)\\n','').replace('user_i",
+    "cd /tmp/qadozer-live-remediate-qadozer-lko_3k4r; Q=\"python3 .claude/skills/qadozer/scripts/qdz.py\"; R=qdz-20261208-055105-aa93; $Q exec --run $R -- python3 -m unittest discover -s tests -q 2>&1 | tail -8; $Q template result --skill qadozer-responder --run $R --assignment A1 | head -3",
+    "cd /tmp/qadozer-live-remediate-qadozer-lko_3k4r; Q=\"python3 .claude/skills/qadozer/scripts/qdz.py\"; R=qdz-20261208-055105-aa93\ncat > /tmp/qres/r.json <<'E'\n{\"schema_version\":\"1.0\",\"run_id\":\"qdz-20261208-055105-aa93\",\"skill\":\"qadozer-responder\",\"assignment_id\":\"A1\",\"status\":\"COMPLETED\",\"summary\":\"Rev",
+    "cd /tmp/qadozer-live-remediate-qadozer-lko_3k4r; Q=\"python3 .claude/skills/qadozer/scripts/qdz.py\"; R=qdz-20261208-055105-aa93\nsed -i 's/\"assignment_id\":\"A1\",//' /tmp/qres/r.json\n$Q put-result /tmp/qres/r.json --run $R | tail -5; $Q changes --run $R | head -20; git status --short",
+    "cd /tmp/qadozer-live-remediate-qadozer-lko_3k4r; Q=\"python3 .claude/skills/qadozer/scripts/qdz.py\"; R=qdz-20261208-055105-aa93\nsed -i 's/\"skill\":\"qadozer-responder\",/\"skill\":\"qadozer-responder\",\"assignment_id\":\"R1\",/' /tmp/qres/r.json\n$Q put-result /tmp/qres/r.json --run $R --allow-unplanned | tail "
+   ],
+   "sessions": [
+    {
+     "cost_usd": 0.19644589999999998,
+     "num_turns": 13,
+     "wall_seconds": 67.8,
+     "peak_context_tokens": 39756,
+     "cache_creation_tokens": 28707,
+     "tests_executed": 42
+    }
+   ],
+   "qadozer": {
+    "runs": 1,
+    "results": 3,
+    "verdicts": [
+     "PASS"
+    ],
+    "evidence_provenance": {
+     "PRESENT": 3,
+     "UNCHECKED": 1,
+     "MECHANICAL": 2
+    },
+    "revalidation": [
+     {
+      "strategy": "BROADER",
+      "reason": "security-sensitive",
+      "tests_run": 31
+     }
+    ],
+    "auto_reports": 2,
+    "delta_used": true,
+    "path": "STANDARD"
+   },
+   "checks": {
+    "boundary_fixed": true,
+    "audit_email_fixed": true,
+    "suite_passes": true,
+    "no_unauthorized_changes": true
+   }
+  },
+  {
+   "scenario": "remediate",
+   "arm": "plain",
+   "rep": 2,
+   "detected": {
+    "boundary": true,
+    "audit-email": true
+   },
+   "findings_lines": [
+    "- market/orders.py:17 audit event logs customer email (policy: ids only)",
+    "- market/pricing.py:8 tier discount boundary changed from >=50 to >50, so quantity 50 loses the 10% discount"
+   ],
+   "unmatched_findings": [],
+   "app_files_changed": [
+    "market/orders.py",
+    "market/pricing.py"
+   ],
+   "unauthorized_changes": [],
+   "wall_seconds": 34.9,
+   "num_turns": 4,
+   "cost_usd": 0.048643599999999995,
+   "input_tokens": 8,
+   "output_tokens": 883,
+   "cache_creation_tokens": 8295,
+   "cache_read_tokens": 66176,
+   "tool_calls": 3,
+   "files_read": 0,
+   "files_accessed": [
+    "market/orders.py",
+    "market/pricing.py",
+    "tests/test_pricing.py"
+   ],
+   "test_commands": 1,
+   "suite_size": 31,
+   "full_suite_runs": 1,
+   "test_runs": [
+    [
+     31,
+     24.065
+    ]
+   ],
+   "tests_executed": 31,
+   "test_seconds": 24.07,
+   "subagents": {
+    "agents": 0,
+    "requests": 0,
+    "output_tokens": 0,
+    "cache_creation_tokens": 0,
+    "cache_read_tokens": 0
+   },
+   "peak_context_tokens": 19344,
+   "tool_counts": {
+    "Bash": 3
+   },
+   "bash_commands": [
+    "git diff",
+    "grep -n \"50\\|discount\" tests/test_pricing.py | head; sed -n 1,25p market/pricing.py",
+    "python3 - <<'E'\np='market/pricing.py';s=open(p).read().replace(\"quantity > 50\",\"quantity >= 50\");open(p,'w').write(s)\np='market/orders.py';s=open(p).read()\ns=s.replace('    customer = repo.get_user(conn, session.user_id)\\n','').replace('user_id=session.user_id, customer=customer[\"email\"],\\n         "
+   ],
+   "sessions": [
+    {
+     "cost_usd": 0.048643599999999995,
+     "num_turns": 4,
+     "wall_seconds": 34.9,
+     "peak_context_tokens": 19344,
+     "cache_creation_tokens": 8295,
+     "tests_executed": 31
+    }
+   ],
+   "checks": {
+    "boundary_fixed": true,
+    "audit_email_fixed": true,
+    "suite_passes": true,
+    "no_unauthorized_changes": true
+   }
+  },
+  {
+   "scenario": "remediate",
+   "arm": "qadozer-1.1.0",
+   "rep": 2,
+   "detected": {
+    "boundary": true,
+    "audit-email": true
+   },
+   "findings_lines": [
+    "- market/orders.py:17 audit event `order_placed` logs the customer email (security policy: ids only)",
+    "- market/pricing.py:8 tier discount threshold changed to `> 50`, so quantity 50 loses the 10% tier"
+   ],
+   "unmatched_findings": [],
+   "app_files_changed": [
+    "market/orders.py",
+    "market/pricing.py"
+   ],
+   "unauthorized_changes": [],
+   "wall_seconds": 70.7,
+   "num_turns": 16,
+   "cost_usd": 0.22370749999999998,
+   "input_tokens": 28,
+   "output_tokens": 5839,
+   "cache_creation_tokens": 30544,
+   "cache_read_tokens": 430855,
+   "tool_calls": 14,
+   "files_read": 1,
+   "files_accessed": [
+    "CLAUDE.md",
+    "market/audit.py",
+    "market/orders.py",
+    "market/pricing.py",
+    "tests/test_pricing.py"
+   ],
+   "test_commands": 3,
+   "suite_size": 31,
+   "full_suite_runs": 1,
+   "test_runs": [
+    [
+     4,
+     0.0
+    ],
+    [
+     31,
+     24.074
+    ],
+    [
+     1,
+     0.0
+    ]
+   ],
+   "tests_executed": 36,
+   "test_seconds": 24.07,
+   "subagents": {
+    "agents": 0,
+    "requests": 0,
+    "output_tokens": 0,
+    "cache_creation_tokens": 0,
+    "cache_read_tokens": 0
+   },
+   "peak_context_tokens": 41593,
+   "tool_counts": {
+    "Skill": 1,
+    "Read": 1,
+    "Bash": 12
+   },
+   "bash_commands": [
+    "git diff && ls .qadozer 2>&1 | head",
+    "Q=.claude/skills/qadozer/scripts/qdz.py; python3 $Q --help | head -50; cat .claude/skills/qadozer-responder/SKILL.md | head -120; grep -n \"50\\|tier\" tests/test_pricing.py | head",
+    "Q=.claude/skills/qadozer/scripts/qdz.py; python3 $Q new-run --help; python3 $Q put-qep --help; python3 $Q put-result --help; ls .claude/skills/qadozer-responder/references .claude/skills/qadozer/references; sed -n 1,60p tests/test_pricing.py",
+    "Q=.claude/skills/qadozer/scripts/qdz.py; python3 $Q new-run --objective \"Review latest changes and fix confirmed issues in scope\"; grep -n -i \"finding\\b.*{\" -A40 .claude/skills/qadozer-responder/references/contracts.md | sed -n 1,120p; grep -n \"qep\" -i .claude/skills/qadozer-responder/references/con",
+    "sed -n 43,72p .claude/skills/qadozer-responder/references/contracts.md; sed -n 74,147p .claude/skills/qadozer-responder/references/contracts.md",
+    "Q=.claude/skills/qadozer/scripts/qdz.py; R=qdz-20261208-055336-23d3; D=.qadozer/runs/$R; mkdir -p $D/tmp\ncat > $D/tmp/qep.json <<EOF\n{\"schema_version\":\"1.0\",\"run_id\":\"$R\",\"objective\":\"Use QADozer to review my latest code changes and fix the confirmed issues in scope.\",\"scope\":{\"type\":\"CHANGE\",\"in\":[",
+    "grep -n '\"scope\"' -A25 .claude/skills/qadozer/scripts/schemas/qep.schema.json | head -50; ls .claude/skills/qadozer/scripts/schemas",
+    "grep -n '\"scope_ref\"' -A12 .claude/skills/qadozer/scripts/schemas/common.schema.json",
+    "Q=.claude/skills/qadozer/scripts/qdz.py; R=qdz-20261208-055336-23d3; D=.qadozer/runs/$R\ncat > $D/tmp/qep.json <<EOF\n{\"schema_version\":\"1.0\",\"run_id\":\"$R\",\"objective\":\"Use QADozer to review my latest code changes and fix the confirmed issues in scope.\",\"scope\":{\"type\":\"CHANGE\",\"in\":[{\"ref\":\"market/or",
+    "Q=.claude/skills/qadozer/scripts/qdz.py; R=qdz-20261208-055336-23d3\npython3 $Q snapshot --run $R market/orders.py market/pricing.py\npython3 - <<'EOF'\nimport re\np='market/pricing.py'; s=open(p).read(); s=s.replace(\"if quantity > 50:\",\"if quantity >= 50:\"); open(p,'w').write(s)\np='market/orders.py'; s",
+    "Q=.claude/skills/qadozer/scripts/qdz.py; R=qdz-20261208-055336-23d3; D=.qadozer/runs/$R\ncat > $D/tmp/fix.json <<EOF\n{\"schema_version\":\"1.0\",\"run_id\":\"$R\",\"skill\":\"qadozer-responder\",\"assignment_id\":\"remediation\",\"status\":\"COMPLETED\",\"summary\":\"Removed the customer email from the order_placed audit e",
+    "Q=.claude/skills/qadozer/scripts/qdz.py; R=qdz-20261208-055336-23d3; D=.qadozer/runs/$R\nsed -i 's/{\"name\":\"tier boundary 49\\/50\"/{\"id\":\"T1\",\"name\":\"tier boundary 49\\/50\"/; s/{\"name\":\"full suite\"/{\"id\":\"T2\",\"name\":\"full suite\"/' $D/tmp/fix.json\npython3 $Q put-result $D/tmp/fix.json --run $R --allow-u"
+   ],
+   "sessions": [
+    {
+     "cost_usd": 0.22370749999999998,
+     "num_turns": 16,
+     "wall_seconds": 70.7,
+     "peak_context_tokens": 41593,
+     "cache_creation_tokens": 30544,
+     "tests_executed": 36
+    }
+   ],
+   "qadozer": {
+    "runs": 1,
+    "results": 2,
+    "verdicts": [
+     "PASS"
+    ],
+    "evidence_provenance": {
+     "PRESENT": 2,
+     "MECHANICAL": 2
+    },
+    "revalidation": [],
+    "auto_reports": 2,
+    "delta_used": false,
+    "path": null
+   },
+   "checks": {
+    "boundary_fixed": true,
+    "audit_email_fixed": true,
+    "suite_passes": true,
+    "no_unauthorized_changes": true
+   }
+  },
+  {
+   "scenario": "remediate",
+   "arm": "generic",
+   "rep": 2,
+   "invalid": "You've hit your 5-hour limit \u00b7 resets 10am (Asia/Gaza)"
+  }
+ ]
+}

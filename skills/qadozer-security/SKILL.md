@@ -1,10 +1,10 @@
 ---
 name: qadozer-security
-description: QADozer scope-driven security review, verification and audit. Differential by default (the change and its security-relevant dependencies), covering developer security policies, secrets, sensitive data in application and agent logs, API/request security, authn/authz and tenant isolation, database access, cross-layer trust, OWASP/CWE vulnerability classes, resource abuse, supply chain, and AI-agent/MCP risks, with false-positive reduction and safe dynamic verification. Use for "security review", "is this API safe", "check for leaked secrets", "audit". Full-project audit only when explicitly requested. Never fixes code.
+description: QADozer security review - differential by default (the change plus its security-relevant dependencies) - covering secrets, sensitive data in logs, authn/authz and tenant isolation, injection and other OWASP/CWE classes, supply chain, and AI-agent/MCP risks, with false-positive reduction and safe dynamic verification. Use for "security review", "is this API safe", "check for leaked secrets", "audit". Never fixes code.
 compatibility: Agent Skills format; designed for Claude Code, portable to compatible agents. Optional tools (semgrep, gitleaks, osv-scanner, trivy, native audits) are used only if already available. Helper script needs Python 3.8+.
 metadata:
   framework: qadozer
-  version: "1.1.0"
+  version: "1.2.0"
   role: security
 ---
 
@@ -13,7 +13,7 @@ metadata:
 The default scope is **CHANGE** and the default depth is **QUICK**. Go deeper only when the risk justifies it. `PROJECT` audits need the developer's explicit request, recorded in the QEP as `scope.authorized_by`. You do not modify application code.
 
 **Before you start**
-- Read `references/protocol.md` once per session.
+- Read `references/protocol.md` once per session, unless a QADozer `protocol.md` is already in this conversation (every skill's copy is identical).
 - Load only the sections of `references/review-areas.md` that the change touches.
 - Load `references/ai-agent-security.md` only if the target software includes LLM, agent or MCP features.
 - Load `references/tools.md` only when choosing a scanner.
@@ -75,5 +75,5 @@ The default scope is **CHANGE** and the default depth is **QUICK**. Go deeper on
 - **Never claim the application is secure.** State what was reviewed, how (static or dynamic), and what wasn't covered.
 
 ## Output
-- A result per contracts §3 with `checks[]` (areas reviewed), `skipped[]` (areas not reviewed, with a reason), `findings[]`, `evidence[]` (redacted), `readiness[]`, `limitations[]`, and knowledge candidates (security policies, watchpoints).
+- A result per contracts §3. Start from `QDZ template result --skill <this skill> --run <id> --assignment <id>`, which prints a valid skeleton, instead of reading §3. The result has `checks[]` (areas reviewed), `skipped[]` (areas not reviewed, with a reason), `findings[]`, `evidence[]` (redacted), `readiness[]`, `limitations[]`, and knowledge candidates (security policies, watchpoints).
 - Store it with `QDZ put-result`, or return it inline.

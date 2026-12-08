@@ -26,6 +26,7 @@ It is built as [Agent Skills](https://agentskills.io/), with Claude Code as the 
 - [Installation](#installation)
 - [Usage](#usage)
 - [A real workflow, step by step](#a-real-workflow-step-by-step)
+- [Execution paths: FAST, STANDARD, FULL](#execution-paths-fast-standard-full)
 - [Execution modes: scope vs depth](#execution-modes-scope-vs-depth)
 - [Configuration](#configuration)
 - [Reporting](#reporting)
@@ -124,9 +125,11 @@ Full details: [docs/architecture.md](docs/architecture.md). Binding rules: [core
 
 ```mermaid
 flowchart TD
-    Dev([Developer request]) --> Orc{qadozer<br/>entry skill}
-    Orc -->|single concern| One[One qadozer-* skill<br/>minimal inline contract]
-    Orc -->|workflow| KB[qadozer-docs READ<br/>kb match]
+    Dev([Developer request]) --> Orc{qadozer entry skill<br/>qdz route: FAST / STANDARD / FULL}
+    Orc -->|FAST: small, low-risk, review only| Fast[Inline review<br/>diff + related tests, no run]
+    Orc -->|STANDARD| Std[Relevant skills only<br/>minimal QEP from the diff when a run is needed]
+    Std --> REG
+    Orc -->|FULL| KB[qadozer-docs READ<br/>kb match]
     KB --> AN[qadozer-analyzer<br/>QEP = scope contract]
     AN --> REG[(Run registry<br/>.qadozer/runs/id)]
     REG --> SCH[qdz schedule<br/>gates + dependencies]
@@ -348,6 +351,18 @@ See [`examples/knowledge-base/`](examples/knowledge-base/). The next change unde
 
 ---
 
+## Execution paths: FAST, STANDARD, FULL
+
+The entry skill first runs `qdz route`, a deterministic call that writes nothing, and picks the cheapest orchestration path the change and the request allow:
+
+| Path | Typical trigger | What runs |
+|---|---|---|
+| **FAST** | ≤ 3 files and ≤ 80 changed lines, nothing security-sensitive, a review with no fix or report | An inline review of the diff with the binding protocol essentials, plus the related tests. No run, registry, subagents or report files. |
+| **STANDARD** | larger or security-sensitive changes, one named concern, or a small change plus a fix or report | Only the relevant skills, gated (functional before runtime checks), with a deterministic minimal QEP when a run is needed |
+| **FULL** | ≥ 15 files or ≥ 800 lines, a sensitive multi-file change, or a "full audit" | The complete workflow: analyzer QEP, gates, parallel subagents, consolidated reports, remediation with delta revalidation, knowledge capture |
+
+The request can raise the path, never lower it. **Every application-code fix uses a run and the responder's guarded procedure, whatever the path.** Thresholds are configurable (`routing.*`). Paths are independent of the per-skill depths below.
+
 ## Execution modes: scope vs depth
 
 These are **two independent dimensions**.
@@ -508,14 +523,14 @@ All results below are from actual runs. Details and reproduction steps are in [d
 - **Structural:**
   - `scripts/validate_repo.py` checks the nine skills plus the entry skill, Agent Skills frontmatter rules, size limits, links, vendored-copy sync, schemas, examples, manifests, placeholders and secret patterns.
   - `claude plugin validate .` passes.
-- **Automated tests:** 93 `unittest` cases, passing on Python 3.8, 3.10, 3.13 and 3.14. CI runs 3.8 and 3.13. They include 34 hardening tests:
+- **Automated tests:** 117 `unittest` cases (1.2.0, passing locally on Python 3.10; the 1.1.0 suite also passed on 3.8, 3.13 and 3.14). CI runs 3.8 and 3.13. They include 41 hardening tests and 17 efficiency and routing tests:
   - scope and path-escape enforcement
   - evidence provenance and tampering
   - remediation authorization (no widening by CLI or by the result itself; every modified file is checked)
   - workspace baseline, snapshot and rollback in real git repos
   - automatic reports
 - **Installation:** clean, selective, repeated (update), conflict-protected, uninstall and dry-run installs are tested in temporary directories. The plugin install was tested with the real `claude` CLI in an isolated config directory.
-- **Live agent evaluation** in real headless Claude Code sessions, using pinned `claude-sonnet-5-5`, isolated settings and a synthetic fixture. **All 15 behavioral scenarios were exercised live.** Highlights:
+- **Live agent evaluation** in real headless Claude Code sessions, using pinned `claude-sonnet-5-5`, isolated settings and a synthetic fixture. **13 of the 15 behavioral scenarios were exercised live.** Scenarios 8 (gate blocking) and 11 (finding consolidation) are covered only by deterministic tests, and the v1.1.0 remediation scenario met 7 of its 8 checks. Highlights:
   - A real headless-Chrome E2E run found a UI total that was 10× too high.
   - Authorized fixes ran through the guarded flow, with snapshots, `qdz exec` verification and clean `qdz changes`.
   - "Fix only X" left the other finding untouched.
@@ -523,11 +538,12 @@ All results below are from actual runs. Details and reproduction steps are in [d
   - An N+1 query was confirmed by counting queries.
   - A gotcha captured in one session shaped the first test command of the next.
 
-  The first round exposed five issues (four framework issues and one false positive in the new change check); all were fixed and rerun. One check remains open: live use of `qdz delta`.
-- **Benchmark** (27 sessions, 3 scenarios × 3 arms × 3 repetitions):
-  - On small review tasks, QADozer, plain Claude Code and a generic QA prompt all found every planted defect and changed no files.
-  - QADozer cost **1.5–2.1× more** per session.
-  - **No efficiency advantage was shown at this task size.** Larger, multi-concern work was not benchmarked.
+  The first round exposed five issues (four framework issues and one false positive in the new change check); all were fixed and rerun. The 1.2.0 live run (v3) passed 8 of 10 scenarios, including a live `qdz delta` with targeted revalidation. `perf-db` and `knowledge` were partial (3/4 checks each).
+- **Benchmark 1.2.0** (76 valid sessions, 11 scenarios × 4 arms; **incomplete**: stopped by a usage limit, several cells n = 1):
+  - QADozer 1.2.0 found 32/32 planted defects (plain 34/35, generic 29/30, 1.1.0 31/32).
+  - It cost **15 % less than 1.1.0**, but still about **1.9× plain** Claude Code.
+  - There was no gain on remediation tasks, and no accuracy advantage over plain Claude Code is shown.
+- **Benchmark 1.1.0** (27 sessions): on small review tasks all arms found every defect, and QADozer cost 1.5–2.1× more.
 
 ## Troubleshooting
 
@@ -551,7 +567,7 @@ All results below are from actual runs. Details and reproduction steps are in [d
 
 ## Limitations
 
-- **Efficiency is unproven.** On small review tasks QADozer costs more than plain Claude Code for the same accuracy ([benchmarks](docs/benchmarks.md)). Its value there is control: authorization, gating and evidence labeling. Gains on larger work have not been measured.
+- **Efficiency is unproven.** QADozer 1.2.0 is cheaper than 1.1.0, but it still costs about 1.9× plain Claude Code for similar accuracy, and remediation tasks cost about 4× ([benchmarks](docs/benchmarks.md), incomplete sample). Its value is control: authorization, gating, evidence labeling and targeted revalidation.
 - **Not a sandbox.** QADozer validates results and detects workspace changes after the fact. Prevention comes from your agent's permission settings and sandboxing.
 - **Agent variability.** Skills guide the agent, and the helper enforces the contracts, but agent judgment still varies between runs and models. The live evaluations are small samples, not guarantees.
 - **Environment dependence.** Runtime testing needs a runnable app, its services, test data and accounts. Without them, results are `BLOCKED` or `PARTIAL`.

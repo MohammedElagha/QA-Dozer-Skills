@@ -4,6 +4,8 @@
 Deterministic bookkeeping for QADozer skills so that agents spend reasoning on
 engineering judgment, not on file shuffling:
 
+  template     minimal valid result skeleton for a skill (fill it in instead of reading the contracts)
+  route        FAST/STANDARD/FULL suggestion, related tests and matching knowledge (writes nothing)
   new-run      create a run registry under <knowledge_dir>/runs/<run_id>
   put-qep      validate and store the QADozer Execution Plan (QEP)
   put-result   validate and atomically store one assignment result (+ quick summary)
@@ -12,7 +14,7 @@ engineering judgment, not on file shuffling:
   consolidate  merge results: dedupe findings, apply remediation, compute verdict
   report       render QUICK/STANDARD/DETAILED/MACHINE_READABLE; safe Markdown export
   queue        prioritized remediation queue for the authorized mode
-  delta        what must be revalidated after files changed
+  delta        what must be revalidated after files changed, and the cheapest sufficient test strategy
   kb           knowledge index: match | lint | next-id
   redact       redact secrets from stdin or a file
   tools        detect available testing/security/performance tooling
@@ -40,7 +42,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-VERSION = "1.1.0"
+VERSION = "1.2.0"
 SCHEMA_VERSION = "1.0"
 HERE = Path(__file__).resolve().parent
 
@@ -53,6 +55,8 @@ CONF_ORDER = {"HIGH": 3, "MEDIUM": 2, "LOW": 1}
 CLOSED_REMEDIATION = {"CLOSED", "DISMISSED"}
 ACTIONABLE_STATUS = {"CONFIRMED", "POLICY_VIOLATION"}
 DEFECT_FAILURES = {"CODE_DEFECT", "BUSINESS_LOGIC_VIOLATION", "REGRESSION"}
+# A failure in one of these classes means verification is incomplete, not that the change is clean.
+UNRESOLVED_FAILURES = {"TEST_DEFECT", "ENVIRONMENT_FAILURE", "DEPENDENCY_FAILURE", "REQUIREMENT_AMBIGUITY", "FLAKY_TEST"}
 GATE_STATUSES = {
     "functional": {"PASSED", "PARTIALLY_PASSED", "FAILED", "BLOCKED", "NOT_REQUIRED"},
     "architecture": {"COMPATIBLE", "MINOR_INCONSISTENCY", "SIGNIFICANT_VIOLATION", "BLOCKING_VIOLATION", "NOT_VERIFIED"},
@@ -89,6 +93,8 @@ DEFAULT_CONFIG = {
     "performance": {"workloads": {}, "thresholds": {}, "max_vus": 20, "max_duration": "2m", "baselines_dir": None},
     "safety": {"forbid_hosts": [], "forbid_paths": [], "allow_load_testing": False, "redact_patterns": []},
     "parallel": {"enabled": True, "max_agents": 3},
+    "routing": {"fast_max_files": 3, "fast_max_lines": 80, "full_min_files": 15, "full_min_lines": 800,
+                "sensitive_paths": [], "full_suite_max_seconds": 10, "small_suite_files": 5},
     "artifacts": {"keep_runs": 10},
 }
 
@@ -220,6 +226,34 @@ def redact_text(text: str, pii: bool = False, extra: list | None = None) -> tupl
     for name, rx in rules:
         text = sub_rule(name, rx, text)
     return text, count
+
+
+SECRET_FLAG = re.compile(r"(?i)^-{1,2}[A-Za-z0-9_.-]*(?:password|passwd|pwd|secret|token|api[_-]?key|apikey|access[_-]?key|"
+                         r"private[_-]?key|credential|cookie|session|auth)[A-Za-z0-9_.-]*$")
+
+
+def redact_argv(argv: list, extra: list | None = None) -> list:
+    """Redact secrets in command arguments before they are stored: `--password=x`, `--token x`,
+    `-u user:pass`, `KEY=value` assignments, URL credentials and known token formats."""
+    out, hide_next = [], False
+    for arg in argv:
+        if hide_next:
+            out.append("[REDACTED]")
+            hide_next = False
+            continue
+        flag, eq, _ = arg.partition("=")
+        if SECRET_FLAG.match(flag):
+            if eq:
+                out.append(f"{flag}=[REDACTED]")
+            else:
+                out.append(arg)
+                hide_next = True
+            continue
+        if out and out[-1] in ("-u", "--user") and ":" in arg:
+            out.append(arg.split(":", 1)[0] + ":[REDACTED]")
+            continue
+        out.append(redact_text(arg, extra=extra)[0])
+    return out
 
 
 def redact_obj(obj, extra=None):
@@ -448,7 +482,11 @@ def semantic_result(r: dict) -> tuple[list, list]:
         if t["status"] in ("PASSED", "FAILED", "ERROR") and not (t.get("command") or t.get("evidence")):
             errs.append(f"test {t['id']}: status {t['status']} needs a command or evidence (no unexecuted 'passes')")
         if t["status"] == "FAILED" and not t.get("failure_class"):
-            warns.append(f"test {t['id']}: FAILED without failure_class")
+            warns.append(f"test {t['id']}: FAILED without failure_class (the verdict treats it as a defect)")
+        expect = t.get("expected_exit_code", 0)
+        if t["status"] == "PASSED" and "exit_code" in t and t["exit_code"] != expect:
+            errs.append(f"test {t['id']}: PASSED with exit_code {t['exit_code']} but expected_exit_code is {expect}"
+                        + (" (declare expected_exit_code only for an intentional negative test)" if expect == 0 else ""))
     for m in r.get("measurements", []):
         if not m.get("evidence"):
             errs.append(f"measurement {m['id']}: requires evidence (raw output or benchmark artifact)")
@@ -474,6 +512,8 @@ def semantic_result(r: dict) -> tuple[list, list]:
                     errs.append(f"fix {fx['finding_ids']}: evidence '{e}' not defined in evidence[]")
             if fx["verification"]["status"] == "PASSED" and not fx["verification"].get("evidence"):
                 errs.append(f"fix {fx['finding_ids']}: verification PASSED requires evidence")
+        if r["remediation"].get("fixes") and not r["remediation"].get("revalidation"):
+            warns.append("remediation applied fixes without revalidation{strategy, reason} (see `qdz delta`)")
     hits = find_secrets(r)
     if hits:
         errs.append(f"possible secret values present (redact them): {hits[:5]}")
@@ -848,6 +888,8 @@ def compute_verdict(schedule, findings, tests, readiness, qep, threshold):
     for t in tests:
         if t["status"] == "FAILED" and t.get("failure_class") in DEFECT_FAILURES:
             reasons.append(f"test {t['id']} failed ({t['failure_class']})")
+        elif t["status"] == "FAILED" and not t.get("failure_class"):
+            reasons.append(f"test {t['id']} failed (unclassified - treated as a defect until classified)")
     latest_ready = {}
     for x in readiness:
         latest_ready[(x["gate"], x.get("target") or "*", x["assignment"])] = x
@@ -869,6 +911,8 @@ def compute_verdict(schedule, findings, tests, readiness, qep, threshold):
     for t in tests:
         if t["status"] in ("BLOCKED", "NOT_RUN", "ERROR"):
             partial.append(f"test {t['id']} {t['status']}")
+        elif t["status"] == "FAILED" and t.get("failure_class") in UNRESOLVED_FAILURES:
+            partial.append(f"test {t['id']} FAILED ({t['failure_class']}) - unresolved, verification incomplete")
     for x in latest_ready.values():
         if x["status"] in ("PARTIALLY_PASSED", "BLOCKED"):
             partial.append(f"{x['gate']} readiness {x['status']} for {x.get('target') or 'scope'}")
@@ -877,6 +921,8 @@ def compute_verdict(schedule, findings, tests, readiness, qep, threshold):
     warn = [f"{f['id']} {f['severity']} {f['status']}: {f['title']}" for f in findings if _open(f)]
     warn += [f"test {t['id']} PASSED per agent report only (no evidence artifact located)" for t in tests
              if t["status"] == "PASSED" and t.get("evidence_level") == "AGENT_REPORTED"]
+    warn += [f"test {t['id']} FAILED before this change (PRE_EXISTING_FAILURE)" for t in tests
+             if t["status"] == "FAILED" and t.get("failure_class") == "PRE_EXISTING_FAILURE"]
     warn += [f"architecture {x['status']}" for x in latest_ready.values()
              if x["status"] in ("MINOR_INCONSISTENCY", "SIGNIFICANT_VIOLATION")]
     amb = ((qep or {}).get("oracle") or {}).get("ambiguities") or []
@@ -1205,6 +1251,193 @@ def compute_delta(qep, consolidated, changed: list) -> dict:
             "note": "Rerun only these. Changes outside scope need analyzer review before expanding scope."}
 
 
+# --------------------------------------------------------------------------- routing & cost-aware revalidation
+
+TEST_FILE = re.compile(r"(^|/)(test_[^/]+\.py|[^/]+_test\.(py|go)|[^/]+\.(test|spec)\.[cm]?[jt]sx?|[^/]+Tests?\.(java|kt|cs|php)"
+                       r"|[^/]+_spec\.rb)$")
+SENSITIVE_PATH = re.compile(r"(?i)(auth|login|passw|secret|token|crypt|permission|acl\b|role|admin|session|payment|billing"
+                            r"|checkout|migration|security|credential|oauth|jwt|\.env\b|settings|config)")
+SENSITIVE_CODE = re.compile(r"(?i)\b(password|secret|api[_-]?key|private[_-]?key|token)\b|subprocess|os\.system|\beval\(|\bexec\("
+                            r"|pickle\.loads|yaml\.load\(|execute\(\s*f[\"']|\.raw\(|innerHTML|dangerouslySetInnerHTML"
+                            r"|require_\w+|authori[sz]|permission|csrf|cors")
+FULL_SUITE_CMD = re.compile(r"unittest(\s+-\w+)*\s+discover|(^|\s)pytest(\s+-[\w-]+(=\S+)?)*\s*$|(npm|pnpm|yarn)( run)? test\s*$"
+                            r"|go test \./\.\.\.|cargo test\s*$|(mvn|gradle|\./gradlew) test\s*$|phpunit\s*$|rspec\s*$")
+SKIP_DIRS = {".git", "node_modules", ".qadozer", ".venv", "venv", "__pycache__", "dist", "build", ".tox", "vendor", ".claude"}
+
+
+def list_files(root: Path) -> list:
+    try:
+        out = subprocess.run(["git", "ls-files", "--cached", "--others", "--exclude-standard"], cwd=root,
+                             capture_output=True, text=True, timeout=30)
+        if out.returncode == 0:
+            return [x for x in out.stdout.splitlines() if x and not x.startswith(".qadozer/")]
+    except (OSError, subprocess.SubprocessError):
+        pass
+    files = []
+    for d, dirs, names in os.walk(root):
+        dirs[:] = [x for x in dirs if x not in SKIP_DIRS]
+        files += [str((Path(d) / n).relative_to(root)) for n in names]
+    return files
+
+
+CODE_EXT = {".py", ".js", ".jsx", ".ts", ".tsx", ".mjs", ".cjs", ".go", ".rb", ".php", ".java", ".kt", ".cs", ".rs"}
+IMPORT_LINE = re.compile(r"\s*(import|from|require|use|using|#include|mod)\b|.*\brequire\(|.*\bfrom\s+['\"]")
+
+
+def _import_words(path: Path) -> set:
+    try:
+        with open(path, encoding="utf-8", errors="replace") as fh:
+            head = fh.read(200_000)
+    except OSError:
+        return set()
+    words = set()
+    for line in head.splitlines():
+        if IMPORT_LINE.match(line):
+            words.update(re.findall(r"[A-Za-z_][A-Za-z0-9_]*", line))
+    return words
+
+
+def related_tests(root: Path, changed: list, test_files: list, all_files: list | None = None, depth: int = 3) -> list:
+    """Test files that exercise the changed files: changed tests themselves, and tests named after or importing a
+    changed module or a module that (transitively, up to `depth` levels) imports one. A heuristic that errs
+    toward more tests; callers fall back to the full suite when it finds nothing."""
+    stems = set()
+    for c in changed:
+        p = Path(c)
+        if not TEST_FILE.search(c) and p.stem not in ("__init__", "index", "main", "mod"):
+            stems.add(p.stem)
+    rel = set(c for c in changed if TEST_FILE.search(c))
+    if not stems:
+        return sorted(rel)
+    src = [f for f in (all_files or []) if Path(f).suffix in CODE_EXT and not TEST_FILE.search(f)][:3000]
+    imports = {f: _import_words(root / f) for f in src}
+    for _ in range(depth):  # reverse-dependency closure: modules that import a changed module
+        new = {Path(f).stem for f, w in imports.items() if w & stems and Path(f).stem not in ("__init__",)} - stems
+        if not new:
+            break
+        stems |= new
+    word = re.compile(r"\b(" + "|".join(re.escape(x) for x in sorted(stems)) + r")\b")
+    for t in test_files:
+        if any(re.search(rf"(^|[_/.]){re.escape(st)}([_.]|$)", Path(t).name.replace("test_", "", 1)) for st in stems):
+            rel.add(t)
+            continue
+        if any(word.fullmatch(w) for w in _import_words(root / t)):
+            rel.add(t)
+    return sorted(rel)
+
+
+def last_full_suite_ms(run_dirs: list) -> int | None:
+    best = None
+    for d in run_dirs:
+        for rec in load_execs(d).values():
+            if rec.get("exit_code") in (0, 1) and FULL_SUITE_CMD.search(" ".join(rec.get("argv", []))):
+                best = rec["duration_ms"]
+    return best
+
+
+def revalidation_plan(root: Path, cfg: dict, changed: list, run_dirs: list, sensitive: bool = False) -> dict:
+    r = cfg["routing"]
+    files = list_files(root)
+    tests_all = [f for f in files if TEST_FILE.search(f)]
+    related = related_tests(root, changed, tests_all, files)
+    src = [c for c in changed if not TEST_FILE.search(c)]
+    full_ms = last_full_suite_ms(run_dirs)
+    n, k = len(tests_all), len(related)
+    if not tests_all:
+        st, why = "NO_TESTS", "no test files found: verify with a focused reproduction and report the gap"
+    elif full_ms is not None and full_ms <= r["full_suite_max_seconds"] * 1000:
+        st, why = "FULL_SUITE", f"the full suite last ran in {full_ms / 1000:.1f}s (<= {r['full_suite_max_seconds']}s): as cheap as selecting, and broader"
+    elif n <= r["small_suite_files"]:
+        st, why = "FULL_SUITE", f"small suite ({n} test files): selecting would not save anything"
+    elif src and not related:
+        st, why = "FULL_SUITE", "no test file maps to the changed code: selection would be unreliable"
+    elif 2 * k > n:
+        st, why = "FULL_SUITE", f"the changed code is exercised by most test files ({k} of {n})"
+    elif sensitive:
+        st, why = "BROADER", f"targeted tests first ({k} of {n} files), then the full suite: the change is security-sensitive"
+    else:
+        st, why = "TARGETED", f"{k} of {n} test files exercise the changed code" + (
+            f"; the full suite last took {full_ms / 1000:.0f}s" if full_ms else "")
+    return {"strategy": st, "reason": why, "related_tests": related, "test_files_total": n,
+            "last_full_suite_ms": full_ms}
+
+
+def diff_stats(root: Path, base: str | None) -> list:
+    """[(path, added, removed)] for tracked changes against base (default HEAD) plus untracked files."""
+    stats = {}
+    out = subprocess.run(["git", "diff", "--numstat", base or "HEAD"], cwd=root, capture_output=True, text=True, timeout=30)
+    if out.returncode != 0:
+        raise QdzError(f"git diff failed: {out.stderr.strip()[:200]}")
+    for line in out.stdout.splitlines():
+        a, d, f = line.split("\t", 2)
+        stats[f] = (int(a) if a.isdigit() else 0, int(d) if d.isdigit() else 0)
+    un = subprocess.run(["git", "ls-files", "--others", "--exclude-standard"], cwd=root, capture_output=True, text=True, timeout=30)
+    for f in un.stdout.splitlines():
+        if f and not f.startswith(".qadozer/") and f not in stats:
+            try:
+                with open(root / f, "rb") as fh:
+                    stats[f] = (sum(1 for _ in fh), 0)
+            except OSError:
+                stats[f] = (0, 0)
+    return [(f, a, d) for f, (a, d) in sorted(stats.items())]
+
+
+def compute_route(root: Path, cfg: dict, base: str | None = None) -> dict:
+    """Deterministic FAST / STANDARD / FULL suggestion from the change itself. The request can only raise it
+    (a fix, a report, 'deep' or 'full audit'); it never lowers what the change requires."""
+    r = cfg["routing"]
+    stats = diff_stats(root, base)
+    files = [f for f, _, _ in stats]
+    lines = sum(a + d for _, a, d in stats)
+    added = subprocess.run(["git", "diff", "-U0", base or "HEAD"], cwd=root, capture_output=True, text=True, timeout=30).stdout
+    added = "\n".join(x for x in added.splitlines() if x.startswith("+") and not x.startswith("+++"))
+    sens_paths = [f for f in files if SENSITIVE_PATH.search(f) or any(path_matches(f, g) for g in r["sensitive_paths"])]
+    sens_code = sorted({m.group(0).lower() for m in SENSITIVE_CODE.finditer(added)})
+    untracked = subprocess.run(["git", "ls-files", "--others", "--exclude-standard"], cwd=root, capture_output=True,
+                               text=True, timeout=30).stdout.split()
+    for f in untracked:  # untracked files are not in `git diff`
+        if f in files:
+            try:
+                txt = (root / f).read_text(encoding="utf-8", errors="replace")[:200_000]
+                sens_code = sorted(set(sens_code) | {m.group(0).lower() for m in SENSITIVE_CODE.finditer(txt)})
+            except OSError:
+                pass
+    sensitive = bool(sens_paths or sens_code)
+    reasons = []
+    if not files:
+        path, reasons = "FAST", ["no changes against " + (base or "HEAD")]
+    elif len(files) >= r["full_min_files"] or lines >= r["full_min_lines"]:
+        path = "FULL"
+        reasons.append(f"large change ({len(files)} files, {lines} lines)")
+    elif len(files) > r["fast_max_files"] or lines > r["fast_max_lines"] or sensitive:
+        path = "STANDARD"
+        if len(files) > r["fast_max_files"] or lines > r["fast_max_lines"]:
+            reasons.append(f"{len(files)} files, {lines} lines (FAST limit {r['fast_max_files']} files / {r['fast_max_lines']} lines)")
+    else:
+        path = "FAST"
+        reasons.append(f"small change ({len(files)} file(s), {lines} lines), nothing security-sensitive")
+    if sens_paths:
+        reasons.append("sensitive paths: " + ", ".join(sens_paths[:5]))
+    if sens_code:
+        reasons.append("sensitive constructs: " + ", ".join(sens_code[:6]))
+    if sensitive and path == "STANDARD" and len(files) > r["fast_max_files"]:
+        path = "FULL"
+    plan = revalidation_plan(root, cfg, files, sorted(runs_dir(root, cfg).glob("*")) if runs_dir(root, cfg).is_dir() else [],
+                             sensitive)
+    kb = None
+    idx = kb_dir(root, cfg) / "INDEX.md"
+    if idx.is_file():
+        kb = kb_match(parse_index(idx), files, [], False)
+        try:  # entry docs are relative to the knowledge dir; print them relative to the project so they can be opened
+            pre = idx.parent.resolve().relative_to(root.resolve()).as_posix()
+        except ValueError:
+            pre = idx.parent.as_posix()
+        kb = [dict(k, doc=f"{pre}/{k['doc']}" if k.get("doc") else "") for k in kb]
+    return {"path": path, "reasons": reasons, "files": [{"path": f, "added": a, "removed": d} for f, a, d in stats],
+            "lines_changed": lines, "sensitive": sensitive, "related_tests": plan["related_tests"],
+            "test_files_total": plan["test_files_total"], "knowledge": kb}
+
+
 # --------------------------------------------------------------------------- knowledge index
 
 KB_LINE = re.compile(r"^-\s+(K-\d{3,})\s*\|\s*([A-Z_]+)\s*\|\s*([A-Z_]+)\s*\|(.*)$")
@@ -1446,8 +1679,19 @@ def check_evidence(r: dict, root: Path, run_dir: Path, policy: str) -> tuple:
         linked = [execs[ev["exec_id"]] for ev in r.get("evidence", []) if ev["id"] in ids and ev.get("exec_id") in execs]
         if "exit_code" in t and linked and all(x["exit_code"] != t["exit_code"] for x in linked):
             errs.append(f"test {t['id']}: exit_code {t['exit_code']} contradicts the recorded execution")
-        if t["status"] == "PASSED" and linked and len(linked) == 1 and linked[0]["exit_code"] != 0 and "exit_code" not in t:
-            warns.append(f"test {t['id']} PASSED but its recorded execution exited {linked[0]['exit_code']}")
+        if t["status"] == "PASSED" and linked:
+            # The latest cited execution decides; expected_exit_code marks an intentional negative test.
+            order = list(execs)
+            latest = max(linked, key=lambda x: order.index(x["exec_id"]))
+            expect = t.get("expected_exit_code", 0)
+            if latest["exit_code"] != expect:
+                errs.append(f"test {t['id']} PASSED but its execution {latest['exec_id']} exited {latest['exit_code']} "
+                            f"(expected {expect}; set expected_exit_code only for an intentional negative test, "
+                            f"otherwise report FAILED or ERROR)")
+            for x in linked:
+                if x is not latest and x["exit_code"] != expect:
+                    warns.append(f"test {t['id']}: earlier execution {x['exec_id']} exited {x['exit_code']} "
+                                 f"(cite only the run that reflects the reported status, or classify FLAKY_TEST)")
     for m in r.get("measurements", []):
         if not any(status.get(i) in PROVENANCE_OK for i in m.get("evidence", [])):
             msg = f"measurement {m['id']}: raw output could not be located"
@@ -1787,7 +2031,9 @@ def auto_report(run_dir: Path, root: Path, cfg: dict, r: dict) -> list:
     if r["skill"] == "qadozer-responder" and triggers.get("remediation"):
         fire.append((f"remediation:{r['assignment_id']}:{r.get('completed_at')}", "STANDARD", False))
     if qep and not pending and triggers.get("review"):
-        fire.append((f"review:r{qep.get('revision', 1)}:c{n_resp}:n{len(results)}", "STANDARD", True))
+        # stored results (reruns included), so a delta rerun after remediation refreshes the final report
+        n_stored = len(results) + len(list((run_dir / "results" / "history").glob("*.json")))
+        fire.append((f"review:r{qep.get('revision', 1)}:c{n_resp}:n{n_stored}", "STANDARD", True))
     fire = [x for x in fire if x[0] not in st["emitted"]]
     if fire:  # one report per stored result, however many triggers coincide
         st["emitted"] += [k for k, _, _ in fire]
@@ -1826,6 +2072,12 @@ def cmd_new_run(a, root, cfg):
     d = runs_dir(root, cfg) / rid
     if d.exists():
         raise QdzError(f"run already exists: {d}")
+    q = None
+    if a.scope_from_diff or a.skills or a.remediation:  # build and validate the plan before creating anything
+        q = minimal_qep(root, rid, a)
+        errs, _ = validate_doc("qep", q)
+        if errs:
+            raise QdzError("minimal QEP invalid: " + "; ".join(errs[:3]))
     (d / "results").mkdir(parents=True)
     gi = base / ".gitignore"
     if not gi.exists():
@@ -1836,9 +2088,70 @@ def cmd_new_run(a, root, cfg):
     if dirty is not None:
         atomic_write(d / "baseline.json", dump({"head": git_head(root), "dirty": dirty, "taken_at": now_iso()}))
     append_event(d, {"event": "run_started", "objective": a.objective or ""})
-    print(dump({"run_id": rid, "run_dir": str(d.relative_to(root)),
-                "baseline": "git" if dirty is not None else "none (not a git workspace)"}), end="")
+    out = {"run_id": rid, "run_dir": str(d.relative_to(root)),
+           "baseline": "git" if dirty is not None else "none (not a git workspace)"}
+    if q:
+        q["revision"], q["created_at"] = 1, now_iso()
+        atomic_write(d / "qep.json", dump(q))
+        append_event(d, {"event": "analysis_completed", "revision": 1, "minimal": True})
+        st = _state(d)
+        st["wave"] = [x["id"] for x in compute_schedule(q, []) if x["state"] in ("READY", "READY_PARTIAL")]
+        _save_state(d, st)
+        out["qep"] = {"scope_in": [x["ref"] for x in q["scope"]["in"]],
+                      "assignments": [f"{x['id']} {x['skill']}" for x in q["assignments"]],
+                      "remediation": q.get("remediation")}
+    print(dump(out), end="")
     return 0
+
+
+RUNTIME_SKILLS = {"qadozer-e2e", "qadozer-performance"}
+
+
+UNPLANNED_SKILLS = ("qadozer-responder", "qadozer-reporter", "qadozer-docs", "qadozer-analyzer")
+
+
+def minimal_qep(root: Path, rid: str, a) -> dict:
+    """A deterministic minimal QEP (scope contract) for the STANDARD path and for inline reviews that lead to a fix:
+    scope = the changed files, one RUN assignment per named skill, runtime skills gated on functional readiness,
+    and only the remediation the developer stated. The analyzer is still used when scope or risk is unclear."""
+    changed = [c for c in git_changed(root, a.base) if not c.startswith(".qadozer/")] if a.scope_from_diff else []
+    extra = [x.strip() for x in (a.scope or "").split(",") if x.strip()]
+    refs = list(dict.fromkeys(changed + extra))
+    if not refs:
+        raise QdzError("minimal QEP needs a scope: --scope-from-diff (with changes present) or --scope a,b")
+    skills = [x.strip() if x.strip().startswith("qadozer-") else "qadozer-" + x.strip()
+              for x in (a.skills or "").split(",") if x.strip()]
+    unknown = [x for x in skills if x not in SKILLS]
+    if unknown:
+        raise QdzError(f"unknown skill(s): {', '.join(unknown)}")
+    # coordination skills are never planned: the responder works from --remediation, the reporter and docs from results
+    skipped = [x for x in skills if x in UNPLANNED_SKILLS]
+    skills = list(dict.fromkeys(x for x in skills if x not in UNPLANNED_SKILLS))
+    if skipped:
+        print(f"[qadozer] not planned as assignments: {', '.join(skipped)} (the responder acts through --remediation)",
+              file=sys.stderr)
+    asgs, fun = [], None
+    for i, sk in enumerate(skills, 1):
+        x = {"id": f"A{i}", "skill": sk, "action": "RUN", "reason": "selected for this change (minimal plan)",
+             "depth": a.depth, "scope_refs": refs}
+        if sk == "qadozer-functional":
+            fun = x["id"]
+        asgs.append(x)
+    for x in asgs:
+        if x["skill"] in RUNTIME_SKILLS and fun:
+            x["depends_on"] = [{"assignment": fun, "gate": "functional"}]
+            x["parallel_safe"] = False
+    q = {"schema_version": SCHEMA_VERSION, "run_id": rid, "objective": a.objective or "review of the current change",
+         "scope": {"type": "CHANGE", "authorized_by": "developer request",
+                   "in": [{"ref": r, "kind": "file"} for r in refs]},
+         "risk": {"level": a.risk}, "assignments": asgs}
+    if a.base:
+        q["base_ref"] = a.base
+    if a.remediation:
+        q["remediation"] = {"mode": a.remediation}
+        if a.select:
+            q["remediation"]["selected"] = [x.strip() for x in a.select.split(",") if x.strip()]
+    return q
 
 
 def _print_issues(errs, warns, label):
@@ -1918,7 +2231,8 @@ def cmd_put_result(a, root, cfg):
     if qep:
         ids = {x["id"]: x for x in qep["assignments"]}
         asg = ids.get(r["assignment_id"])
-        if asg is None and not a.allow_unplanned:
+        # responder results are never planned assignments; check_remediation enforces their authorization
+        if asg is None and not a.allow_unplanned and r["skill"] != "qadozer-responder":
             raise QdzError(f"assignment {r['assignment_id']} is not in the QEP (use --allow-unplanned for revalidation results)")
         if asg and asg["skill"] != r["skill"]:
             raise QdzError(f"assignment {r['assignment_id']} belongs to {asg['skill']}, not {r['skill']}")
@@ -1971,7 +2285,97 @@ def cmd_schedule(a, root, cfg):
     d = resolve_run(root, cfg, a.run)
     qep, results = load_run(d)
     sched = compute_schedule(qep, results)
-    print(dump({"run_id": d.name, "assignments": sched}), end="")
+    if a.json:
+        print(dump({"run_id": d.name, "assignments": sched}), end="")
+        return 0
+    for x in sched:
+        extra = (x.get("reason") or ("waiting for " + ",".join(x["waiting_for"]) if x.get("waiting_for") else "")
+                 or ("targets " + ",".join(x["allowed_targets"]) if x.get("allowed_targets") else ""))
+        print(f"{x['id']} {x['skill'].replace('qadozer-', '')} {x['state']}"
+              + (" parallel-safe" if x.get("parallel_safe") and x["state"] in ("READY", "READY_PARTIAL") else "")
+              + (f" - {extra}" if extra else ""))
+    return 0
+
+
+PREFIX = {"qadozer-functional": "FUN", "qadozer-security": "SEC", "qadozer-architecture": "ARC",
+          "qadozer-performance": "PRF", "qadozer-e2e": "E2E", "qadozer-responder": "RSP"}
+GATE_OF = {"qadozer-functional": ("functional", "PASSED"), "qadozer-architecture": ("architecture", "COMPATIBLE")}
+
+
+def result_template(skill: str, run_id: str, aid: str) -> dict:
+    """A minimal valid result skeleton: fill the <...> values, delete what you did not do."""
+    ev = {"id": "E1", "type": "test_output", "ref": "<log path printed by qdz exec>", "exec_id": "<X001-xxxx>",
+          "summary": "<what it shows>"}
+    r = {"schema_version": SCHEMA_VERSION, "run_id": run_id, "skill": skill, "assignment_id": aid,
+         "status": "COMPLETED", "summary": "<one line>",
+         "tests": [{"id": "T1", "name": "<what was checked>", "command": "<command>", "status": "PASSED", "exit_code": 0,
+                    "evidence": ["E1"]}],
+         "evidence": [ev], "files_written": []}
+    if skill != "qadozer-responder":
+        r["findings"] = [{"id": f"{PREFIX.get(skill, 'FUN')}-001", "source_skills": [skill], "category": "<logic|security|...>",
+                          "title": "<title>", "severity": "HIGH", "confidence": "HIGH", "status": "CONFIRMED",
+                          "scope_relation": "IN_SCOPE", "location": {"file": "<path>", "lines": "10-12"},
+                          "expected": "<requirement>", "actual": "<observed>", "evidence": ["E1"]}]
+    if skill in GATE_OF:
+        r["readiness"] = [{"gate": GATE_OF[skill][0], "status": GATE_OF[skill][1]}]
+    if skill == "qadozer-responder":
+        r["files_written"] = [{"path": "<file>", "purpose": "APPLICATION_FIX", "kept": True}]
+        r["remediation"] = {"mode": "<the authorized mode>", "cycle": 1, "fixes": [
+            {"finding_ids": ["<FUN-001>"], "root_cause": "<cause>", "attempt": 1, "files": ["<file>"],
+             "change_summary": "<what changed>", "verification": {"method": "<check>", "status": "PASSED", "evidence": ["E1"]}}],
+            "revalidation": {"strategy": "<TARGETED|FULL_SUITE|BROADER|NO_TESTS from qdz delta>", "reason": "<why>",
+                             "tests_run": 0},
+            "rollback": "qdz rollback --run <id> --finding <FUN-001> --yes"}
+    return r
+
+
+TEMPLATE_NOTES = [
+    "# enums: test status PASSED|FAILED|ERROR|SKIPPED|BLOCKED|NOT_RUN (FAILED needs failure_class); finding status "
+    "CONFIRMED|SUSPECTED|POLICY_VIOLATION|HARDENING|FALSE_POSITIVE|NOT_VERIFIED; severity CRITICAL|HIGH|MEDIUM|LOW|INFO",
+    "# failure_class CODE_DEFECT|BUSINESS_LOGIC_VIOLATION|REGRESSION|TEST_DEFECT|ENVIRONMENT_FAILURE|DEPENDENCY_FAILURE|"
+    "REQUIREMENT_AMBIGUITY|PRE_EXISTING_FAILURE|FLAKY_TEST; scope_relation IN_SCOPE|DEPENDENCY|IMPACTED|OUT_OF_SCOPE",
+    "# evidence without exec_id: {\"id\", \"type\": file|diff|log_excerpt|..., \"ref\": \"path:line\"}. "
+    "More fields (measurements, blockers, skipped, limitations, knowledge_candidates): contracts.md section 3.",
+]
+
+
+def cmd_template(a, root, cfg):
+    if a.kind == "result":
+        skill = a.skill if a.skill.startswith("qadozer-") else "qadozer-" + a.skill
+        if skill not in SKILLS:
+            raise QdzError(f"unknown skill {a.skill}")
+        run_id, planned = a.run or "<run_id>", []
+        if a.run:
+            d = resolve_run(root, cfg, a.run)
+            run_id = d.name
+            if (d / "qep.json").is_file():
+                planned = [x["id"] for x in load_json(d / "qep.json").get("assignments", []) if x.get("skill") == skill]
+        if a.assignment and planned and a.assignment not in planned:
+            raise QdzError(f"assignment {a.assignment} is not {skill}'s in this run; planned: {', '.join(planned)}")
+        aid = a.assignment or ("R1" if skill == "qadozer-responder" else
+                               planned[0] if len(planned) == 1 else "<assignment id from the QEP>")
+        print(json.dumps(result_template(skill, run_id, aid), ensure_ascii=False))
+        for line in TEMPLATE_NOTES:
+            print(line)
+    return 0
+
+
+def cmd_route(a, root, cfg):
+    r = compute_route(root, cfg, a.base)
+    if a.json:
+        print(dump(r), end="")
+        return 0
+    lines = f"+{sum(f['added'] for f in r['files'])}/-{sum(f['removed'] for f in r['files'])}"
+    print(f"[qadozer] route {r['path']}: {'; '.join(r['reasons'])}")
+    print("changed: " + (", ".join(f"{f['path']} (+{f['added']}/-{f['removed']})" for f in r["files"][:12]) or "none")
+          + (f" ... {len(r['files']) - 12} more" if len(r["files"]) > 12 else "") + f" [{lines}]")
+    print(f"related tests: {', '.join(r['related_tests'][:10]) or 'none found'} "
+          f"({len(r['related_tests'])} of {r['test_files_total']} test files)")
+    if r["knowledge"] is None:
+        print("knowledge: no index")
+    else:
+        print("knowledge: " + ("; ".join(f"{k['id']} {k['type']} {k['summary'][:90]} -> {k['doc'] or 'the index'}"
+                                         for k in r["knowledge"][:5]) or "no entry matches the changed paths"))
     return 0
 
 
@@ -2023,9 +2427,15 @@ def cmd_delta(a, root, cfg):
     d = resolve_run(root, cfg, a.run)
     qep = load_json(d / "qep.json") if (d / "qep.json").is_file() else None
     cons = load_json(d / "consolidated.json") if (d / "consolidated.json").is_file() else None
-    changed = a.changed or git_changed(root, a.base)
+    changed = [x.strip() for c in (a.changed or []) for x in c.split(",") if x.strip()] or git_changed(root, a.base)
     out = compute_delta(qep, cons, changed)
-    append_event(d, {"event": "delta_computed", "changed": len(changed)})
+    sens = any(f.get("category") == "security" or "qadozer-security" in f.get("source_skills", [])
+               for f in (cons or {}).get("findings", []) if f["id"] in {x["id"] for x in out["reverify_findings"]})
+    plan = revalidation_plan(root, cfg, changed, [d], sens)
+    out["revalidation"] = {k: plan[k] for k in ("strategy", "reason", "related_tests", "test_files_total", "last_full_suite_ms")}
+    out["note"] = ("Rerun only these assignments. Verify with the revalidation strategy (escalate if risk requires); "
+                   "record it in remediation.revalidation. Changes outside scope need analyzer review before expanding scope.")
+    append_event(d, {"event": "delta_computed", "changed": len(changed), "strategy": plan["strategy"]})
     print(dump(out), end="")
     return 0
 
@@ -2132,10 +2542,11 @@ def cmd_exec(a, root, cfg):
         code, out = 127, f"[qadozer] could not start: {exc}".encode()
     dur = int((_dt.datetime.now(_dt.timezone.utc) - start).total_seconds() * 1000)
     text = redact_text(out.decode("utf-8", "replace"), extra=cfg["safety"].get("redact_patterns"))[0]
-    header = f"$ {' '.join(argv)}\n[qadozer] exec {xid} exit={code} duration_ms={dur}\n\n"
+    shown = redact_argv(argv, cfg["safety"].get("redact_patterns"))
+    header = f"$ {' '.join(shown)}\n[qadozer] exec {xid} exit={code} duration_ms={dur}\n\n"
     log = d / "artifacts" / f"exec-{xid}.log"
     private_write(log, (header + text).encode("utf-8"))
-    rec = {"exec_id": xid, "argv": argv, "exit_code": code, "started_at": start.replace(microsecond=0).isoformat(),
+    rec = {"exec_id": xid, "argv": shown, "exit_code": code, "started_at": start.replace(microsecond=0).isoformat(),
            "duration_ms": dur, "log": str(log.relative_to(root)), "sha256": sha256_file(log)}
     append_jsonl(d / "executions.jsonl", rec)
     tail = text.strip().splitlines()[-a.tail:] if a.tail else []
@@ -2233,14 +2644,31 @@ def build_parser():
     p.add_argument("--root", help="workspace root (default: git toplevel or cwd)")
     p.add_argument("--version", action="version", version=f"qdz {VERSION}")
     sub = p.add_subparsers(dest="cmd", required=True)
-    s = sub.add_parser("new-run"); s.add_argument("--objective"); s.add_argument("--id"); s.set_defaults(fn=cmd_new_run)
+    s = sub.add_parser("new-run"); s.add_argument("--objective"); s.add_argument("--id")
+    s.add_argument("--scope-from-diff", action="store_true", help="also store a minimal QEP scoped to the changed files")
+    s.add_argument("--scope", help="comma-separated extra in-scope refs for the minimal QEP")
+    s.add_argument("--skills", help="comma-separated skills to plan (e.g. functional,security)")
+    s.add_argument("--depth", default="QUICK", choices=["QUICK", "FOCUSED", "DEEP"])
+    s.add_argument("--risk", default="MEDIUM", choices=["LOW", "MEDIUM", "HIGH", "CRITICAL"])
+    s.add_argument("--remediation", choices=["REVIEW_ONLY", "SUGGEST_FIXES", "FIX_SELECTED", "SAFE_AUTO_FIX", "FULL_REMEDIATION"],
+                   help="only the mode the developer stated")
+    s.add_argument("--select", help="finding ids the developer named (FIX_SELECTED)")
+    s.add_argument("--base", help="git base ref for the diff")
+    s.set_defaults(fn=cmd_new_run)
     s = sub.add_parser("validate"); s.add_argument("kind", choices=sorted(KINDS)); s.add_argument("file")
     s.add_argument("--quiet", action="store_true"); s.set_defaults(fn=cmd_validate)
     s = sub.add_parser("put-qep"); s.add_argument("file"); s.add_argument("--run", required=True); s.set_defaults(fn=cmd_put_qep)
     s = sub.add_parser("put-result"); s.add_argument("file"); s.add_argument("--run", required=True)
     s.add_argument("--allow-unplanned", action="store_true"); s.add_argument("--quiet", action="store_true")
     s.set_defaults(fn=cmd_put_result)
-    s = sub.add_parser("schedule"); s.add_argument("--run", default="latest"); s.set_defaults(fn=cmd_schedule)
+    s = sub.add_parser("schedule"); s.add_argument("--run", default="latest"); s.add_argument("--json", action="store_true")
+    s.set_defaults(fn=cmd_schedule)
+    s = sub.add_parser("template", help="print a minimal valid result skeleton for a skill (one JSON line + enum notes)")
+    s.add_argument("kind", choices=["result"]); s.add_argument("--skill", required=True)
+    s.add_argument("--run"); s.add_argument("--assignment"); s.set_defaults(fn=cmd_template)
+    s = sub.add_parser("route", help="FAST/STANDARD/FULL suggestion, related tests and matching knowledge (writes nothing)")
+    s.add_argument("--base", help="git base ref (default HEAD)"); s.add_argument("--json", action="store_true")
+    s.set_defaults(fn=cmd_route)
     s = sub.add_parser("consolidate"); s.add_argument("--run", default="latest")
     s.add_argument("--merge", action="append", help="comma-separated finding ids proven equivalent")
     s.add_argument("--json", action="store_true"); s.set_defaults(fn=cmd_consolidate)

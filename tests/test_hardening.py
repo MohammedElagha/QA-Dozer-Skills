@@ -200,6 +200,72 @@ class TestEvidence(Scoped):
         self.assertEqual(rc, 1)
         self.assertIn("beyond end of file", err)
 
+    def _verdict(self, rid):
+        return qdz.consolidate_run(self.root / f".qadozer/runs/{rid}", qdz.DEFAULT_CONFIG, root=self.root, write=False)
+
+    def _failed(self, rid, **t):
+        self.new_run(rid, self.plan(rid))
+        xid, log, _ = self.exec_(rid, sys.executable, "-c", "raise SystemExit(1)")
+        r = self.passing(rid, [{"id": "E1", "type": "test_output", "ref": log, "exec_id": xid}],
+                         status="FAILED", exit_code=1, **t)
+        r["readiness"] = []
+        rc, _, err = self.put(rid, r)
+        self.assertEqual(rc, 0, err)
+        return self._verdict(rid)
+
+    def test_unresolved_failed_test_never_gives_clean_pass(self):
+        self.assertEqual(self._failed("run-v1")["verdict"], "FAIL")  # unclassified = defect until classified
+        for i, fc in enumerate(("ENVIRONMENT_FAILURE", "FLAKY_TEST", "TEST_DEFECT", "DEPENDENCY_FAILURE")):
+            c = self._failed(f"run-v2{i}", failure_class=fc)
+            self.assertEqual(c["verdict"], "PARTIAL", fc)
+            self.assertIn("unresolved", " ".join(c["verdict_reasons"]))
+        self.assertEqual(self._failed("run-v3", failure_class="PRE_EXISTING_FAILURE")["verdict"], "PASS_WITH_WARNINGS")
+        self.assertEqual(self._failed("run-v4", failure_class="CODE_DEFECT")["verdict"], "FAIL")
+
+    def test_passed_test_with_failing_execution_rejected(self):
+        self.new_run("run-x1", self.plan("run-x1"))
+        xid, log, _ = self.exec_("run-x1", sys.executable, "-c", "raise SystemExit(2)")
+        ev = [{"id": "E1", "type": "test_output", "ref": log, "exec_id": xid}]
+        rc, _, err = self.put("run-x1", self.passing("run-x1", ev))
+        self.assertEqual(rc, 1)
+        self.assertIn("PASSED but its execution", err)
+        rc, _, err = self.put("run-x1", self.passing("run-x1", [], exit_code=2, evidence=[]))
+        self.assertEqual(rc, 1)
+        self.assertIn("expected_exit_code is 0", err)
+
+    def test_latest_of_several_executions_decides(self):
+        self.new_run("run-x2", self.plan("run-x2"))
+        x1, l1, _ = self.exec_("run-x2", sys.executable, "-c", "raise SystemExit(0)")
+        x2, l2, _ = self.exec_("run-x2", sys.executable, "-c", "raise SystemExit(1)")
+        ev = [{"id": "E1", "type": "test_output", "ref": l1, "exec_id": x1},
+              {"id": "E2", "type": "test_output", "ref": l2, "exec_id": x2}]
+        rc, _, err = self.put("run-x2", self.passing("run-x2", ev, evidence=["E1", "E2"]))
+        self.assertEqual(rc, 1)
+        self.assertIn(f"execution {x2} exited 1", err)
+
+    def test_intentional_negative_test_accepted(self):
+        self.new_run("run-x3", self.plan("run-x3"))
+        xid, log, _ = self.exec_("run-x3", sys.executable, "-c", "raise SystemExit(2)")
+        ev = [{"id": "E1", "type": "test_output", "ref": log, "exec_id": xid}]
+        rc, _, err = self.put("run-x3", self.passing("run-x3", ev, exit_code=2, expected_exit_code=2))
+        self.assertEqual(rc, 0, err)
+        self.assertEqual(self._verdict("run-x3")["verdict"], "PASS")
+        rc, _, err = self.put("run-x3", self.passing("run-x3", ev, expected_exit_code=3))
+        self.assertEqual(rc, 1)
+
+    def test_exec_redacts_sensitive_arguments(self):
+        self.new_run("run-x4", self.plan("run-x4"))
+        secrets_ = ["hunter2secret9", "ghp_" + "a1" * 20, "pw1234", "s3cr3tvalue"]  # qadozer:allow-secret-fixture
+        _, log, _ = self.exec_("run-x4", sys.executable, "-u", "-c", "pass", f"--password={secrets_[0]}",  # qadozer:allow-secret-fixture
+                               "--token", secrets_[1], f"DATABASE_URL=postgres://u:{secrets_[2]}@h/db",  # qadozer:allow-secret-fixture
+                               "-u", f"admin:{secrets_[3]}")
+        stored = (self.root / ".qadozer/runs/run-x4/executions.jsonl").read_text() + (self.root / log).read_text()
+        for s in secrets_:
+            self.assertNotIn(s, stored)
+        rec = json.loads((self.root / ".qadozer/runs/run-x4/executions.jsonl").read_text())
+        self.assertEqual(rec["argv"][1:4], ["-u", "-c", "pass"])  # harmless arguments kept for evidence
+        self.assertIn("--token", rec["argv"])
+
     def test_agent_cannot_set_provenance(self):
         errs, _ = qdz.validate_doc("result", result("x", "qadozer-functional", "A1", evidence=[
             {"id": "E1", "type": "file", "ref": "src/a.py", "provenance": "MECHANICAL"}]))
@@ -409,6 +475,26 @@ class TestAutoReports(Workspace):
         _, out, _ = self.put("run-a2", result("run-a2", "qadozer-e2e", "A3"))
         self.assertIn("exported docs/qa/report.md", out)
         self.assertIn("QADozer", (self.root / "docs/qa/report.md").read_text())
+
+    def test_rerun_after_remediation_refreshes_final_report(self):
+        q = qep("run-ar", [asg("A1", "qadozer-functional")])
+        self.new_run("run-ar", q)
+        r = result("run-ar", "qadozer-functional", "A1", evidence=EV, readiness=[{"gate": "functional", "status": "FAILED"}],
+                   findings=[finding("FUN-001", "qadozer-functional", location={"file": "src/a.py"})])
+        self.put("run-ar", r)
+        self.put("run-ar", dict(r, readiness=[{"gate": "functional", "status": "PASSED"}], findings=[]))  # delta rerun
+        reports = sorted((self.root / ".qadozer/runs/run-ar/reports").glob("report-r*.md"))
+        self.assertEqual(len(reports), 2)
+        self.assertNotIn("Verdict: FAIL", reports[-1].read_text())
+
+    def test_result_templates_are_valid_when_filled(self):
+        for sk in ("qadozer-functional", "qadozer-security", "qadozer-architecture", "qadozer-performance",
+                   "qadozer-e2e", "qadozer-responder"):
+            r = json.loads(json.dumps(qdz.result_template(sk, "run-t", "A1")).replace("<X001-xxxx>", "X001-abcd")
+                           .replace("<FUN-001>", "FUN-001").replace("<the authorized mode>", "FIX_SELECTED")
+                           .replace("<TARGETED|FULL_SUITE|BROADER|NO_TESTS from qdz delta>", "TARGETED"))
+            errs, _ = qdz.validate_doc("result", r)
+            self.assertEqual(errs, [], sk)
 
     def test_auto_reports_can_be_disabled(self):
         self.new_run("run-a3", self.plan("run-a3"))

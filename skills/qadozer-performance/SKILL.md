@@ -1,10 +1,10 @@
 ---
 name: qadozer-performance
-description: QADozer performance engineering. Starts with a cheap static review (complexity, N+1 and duplicate queries, chatty cross-layer calls, blocking I/O, caching, resource lifecycle) and escalates only when justified to real measurements - code benchmarks, query plans, server resource profiling, browser performance, and progressive load/stress tests with abort conditions - comparing against baselines without fabricating numbers. Use for "benchmark this", "is this slow", "N+1?", "load test the endpoint", "memory leak?". Never fixes code.
+description: QADozer performance engineering - a cheap static review first (complexity, N+1 and duplicate queries, chatty cross-layer calls, blocking I/O, caching), escalating only when justified to real benchmarks, query plans, profiling or bounded load tests, never fabricating numbers. Use for "benchmark this", "is this slow", "N+1?", "load test the endpoint", "memory leak?". Never fixes code.
 compatibility: Agent Skills format; designed for Claude Code, portable to compatible agents. Optional tools (k6, Locust, Artillery, wrk, hyperfine, Lighthouse, Playwright/Chrome DevTools, profilers) are used only if available and authorized. Helper script needs Python 3.8+.
 metadata:
   framework: qadozer
-  version: "1.1.0"
+  version: "1.2.0"
   role: performance
 ---
 
@@ -13,7 +13,7 @@ metadata:
 Progressive escalation: **static review → targeted benchmark → resource/DB profiling → load test.** Stop at the first level that answers the question. You do not modify application code.
 
 **Before you start**
-- Read `references/protocol.md` once per session.
+- Read `references/protocol.md` once per session, unless a QADozer `protocol.md` is already in this conversation (every skill's copy is identical).
 - Read `references/methods.md` for the measurement method you are about to use.
 - Read `references/load-testing.md` **only** before any load, stress, spike, soak or breakpoint test.
 - `QDZ` = `python3 ${CLAUDE_SKILL_DIR}/scripts/qdz.py`.
@@ -71,5 +71,5 @@ Progressive escalation: **static review → targeted benchmark → resource/DB p
 - Record unexecuted checks in `skipped[]`. Record measurement constraints (noisy machine, small dataset, emulation) in `limitations[]`.
 
 ## Output
-- A result per contracts §3 with `measurements[]`, `findings[]`, `evidence[]`, `skipped[]`, `limitations[]`, and knowledge candidates (reusable baselines with environment and commit).
+- A result per contracts §3. Start from `QDZ template result --skill <this skill> --run <id> --assignment <id>`, which prints a valid skeleton, instead of reading §3. The result has `measurements[]`, `findings[]`, `evidence[]`, `skipped[]`, `limitations[]`, and knowledge candidates (reusable baselines with environment and commit).
 - Store it with `QDZ put-result`, or return it inline.

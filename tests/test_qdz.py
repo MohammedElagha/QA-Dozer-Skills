@@ -245,11 +245,14 @@ class TestSchedule(Workspace):
 
     def test_unplanned_result_requires_flag(self):
         self.new_run("run-s", self.plan())
-        rc, _, err = self.put("run-s", result("run-s", "qadozer-responder", "R1"))
+        rc, _, err = self.put("run-s", result("run-s", "qadozer-security", "X9"))
         self.assertEqual(rc, 2)
         self.assertIn("not in the QEP", err)
-        rc, _, _ = self.put("run-s", result("run-s", "qadozer-responder", "R1"), "--allow-unplanned")
+        rc, _, _ = self.put("run-s", result("run-s", "qadozer-security", "X9"), "--allow-unplanned")
         self.assertEqual(rc, 0)
+        # responder results are never planned; their authorization is enforced by the remediation contract instead
+        rc, _, err = self.put("run-s", result("run-s", "qadozer-responder", "R1"))
+        self.assertEqual(rc, 0, err)
 
     def test_wrong_skill_for_assignment_rejected(self):
         self.new_run("run-s", self.plan())
@@ -467,10 +470,12 @@ class TestRemediation(Workspace):
         self.assertEqual(a["FUN-002"], "EXHAUSTED")
         self.assertEqual(a["FUN-001"], "EXHAUSTED")  # cycle limit (2) reached for the workflow
         self.put(rid, fix(2, "PASSED", 2), "--allow-unplanned")
+        # the rerun refreshes the automatic final report; its consolidation records the change
+        auto = json.loads((self.root / f".qadozer/runs/{rid}/consolidated.json").read_text())
+        self.assertTrue(any("FUN-002 remediation_status" in ch for ch in auto["changes"]))
         c = self.consolidate(rid)
         f2 = next(f for f in c["findings"] if f["id"] == "FUN-002")
         self.assertEqual((f2["remediation_status"], f2["verification_status"]), ("CLOSED", "PASSED"))
-        self.assertTrue(any("FUN-002 remediation_status" in ch for ch in c["changes"]))
 
     def test_example_flow_end_to_end(self):
         d = self.new_run("qdz-example-coupon", json.loads((EXAMPLE / "qep.json").read_text()))
