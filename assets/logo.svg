@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-label="QADozer logo">
+<title>QADozer</title>
+<defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F59E0B"/><stop offset="1" stop-color="#EA580C"/></linearGradient></defs>
+<polygon points="256,24 457,140 457,372 256,488 55,372 55,140" fill="#1B1E23" stroke="#3A4049" stroke-width="8" stroke-linejoin="round"/>
+<g stroke="#6B7480" stroke-width="10" stroke-linecap="round"><line x1="112" y1="356" x2="400" y2="356"/></g>
+<g stroke="#3A4049" stroke-width="10" stroke-linecap="round"><line x1="150" y1="390" x2="362" y2="390"/><line x1="196" y1="424" x2="316" y2="424"/></g>
+<path d="M132 126 H262 Q212 230 262 316 L300 340 H132 Z" fill="url(#lg)"/>
+<rect x="132" y="126" width="22" height="214" fill="#000" opacity="0.18"/>
+<path d="M300 244 L338 284 L412 186" fill="none" stroke="#F5F7FA" stroke-width="30" stroke-linecap="square" stroke-linejoin="miter"/>
+</svg>

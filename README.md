@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="assets/cover.png" alt="QADozer: Test Smart. Dig Deep. Waste Nothing. Scope-Driven Quality Engineering for AI Coding Agents." width="100%"/>
+
 # QADozer
 
 **Test Smart. Dig Deep. Waste Nothing.**
@@ -10,6 +12,11 @@ A scope-driven testing, review, remediation and engineering-memory framework for
 It is built as [Agent Skills](https://agentskills.io/), with Claude Code as the primary target.
 
 [![validate](https://github.com/MohammedElagha/QA-Dozer-Skills/actions/workflows/validate.yml/badge.svg)](https://github.com/MohammedElagha/QA-Dozer-Skills/actions/workflows/validate.yml)
+[![version](https://img.shields.io/badge/version-1.2.0-F59E0B)](CHANGELOG.md)
+[![Python 3.8+](https://img.shields.io/badge/python-3.8%2B-3A4049?logo=python&logoColor=white)](#installation)
+[![Agent Skills](https://img.shields.io/badge/Agent%20Skills-9%20skills-1B1E23)](#the-nine-skills)
+[![Claude Code plugin](https://img.shields.io/badge/Claude%20Code-plugin-EA580C)](#quick-start)
+[![dependencies](https://img.shields.io/badge/dependencies-stdlib%20only-6B7480)](#optional-tooling)
 
 `Analyze → Review → Test → Report → Fix → Verify → Learn`
 
@@ -17,8 +24,30 @@ It is built as [Agent Skills](https://agentskills.io/), with Claude Code as the 
 
 ---
 
+## Quick start
+
+**1. Install** (inside Claude Code):
+
+```text
+/plugin marketplace add MohammedElagha/QA-Dozer-Skills
+/plugin install qadozer@qa-dozer-skills
+```
+
+**2. Ask:**
+
+```text
+Use QADozer to review my latest code changes.
+```
+
+**3. Read the result:** QADozer scopes the change, runs only the checks it needs, and reports a verdict backed by evidence. No external services; the helper needs only Python 3.8+.
+
+Prefer copying skills into a project instead? See [Copy installation](#copy-installation-project-personal-or-any-agent-skills-directory). More options: [Installation](#installation) · [Usage](#usage) · [Execution paths](#execution-paths-fast-standard-full).
+
+---
+
 ## Contents
 
+- [Quick start](#quick-start)
 - [Overview](#overview)
 - [Key features](#key-features)
 - [The nine skills](#the-nine-skills)
@@ -218,7 +247,7 @@ flowchart LR
 
 QADozer needs **no external services**. The helper needs **Python 3.8+** (stdlib only). Optional testing tools are detected, never installed automatically.
 
-### Quick start: Claude Code plugin
+### Claude Code plugin
 
 Inside Claude Code:
 
