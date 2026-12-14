@@ -4,7 +4,7 @@ description: QADozer engineering memory - a small, verified project knowledge ba
 compatibility: Agent Skills format; works with Claude Code, OpenAI Codex, Cursor and other compatible agents. Helper script needs Python 3.8+.
 metadata:
   framework: qadozer
-  version: "1.3.0"
+  version: "1.3.1"
   role: knowledge
 ---
 

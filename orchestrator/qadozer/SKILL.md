@@ -4,7 +4,7 @@ description: QADozer entry point. Routes a review, test or fix request to a FAST
 compatibility: Agent Skills format; works with Claude Code, OpenAI Codex and Cursor; uses the agent's subagents for parallel work when available, otherwise runs sequentially. Requires the qadozer-* skills installed alongside; helper script needs Python 3.8+.
 metadata:
   framework: qadozer
-  version: "1.3.0"
+  version: "1.3.1"
   role: orchestration
 ---
 
@@ -25,13 +25,13 @@ The request can only **raise** the path:
 
 | Path | When |
 |---|---|
-| FAST | `route` says FAST, and the request is a review or check with no fix, report, export, knowledge capture, "deep" or "full" |
+| FAST | `route` says FAST, its `risk seed` does not say "risk requires" a higher path, and the request is a review or check with no fix, report, export, knowledge capture, "deep" or "full" |
 | STANDARD | `route` says STANDARD; or a FAST-sized change plus a fix, report, export or knowledge request; or one named concern that needs a skill's method (security review, benchmark, E2E) |
-| FULL | `route` says FULL; or the developer asks for a full or deep audit; or several concerns need gated runtime testing (dynamic security, load, E2E) |
+| FULL | `route` says FULL; or the risk seed says "risk requires FULL" (HIGH or CRITICAL risk, even on a tiny diff; this is mandatory, not a suggestion); or the developer asks for a full or deep audit; or several concerns need gated runtime testing (dynamic security, load, E2E) |
 
 State the path and the reason in one line. Escalate if evidence shows more risk. Never de-escalate to skip a required check.
 
-`route` also prints a `risk seed` line. When it shows MEDIUM or higher on a STANDARD or FULL path, run **qadozer-risk-assessment** (see `references/workflow.md`): its category risks raise the path when needed (LOW -> FAST, MEDIUM -> STANDARD, HIGH or CRITICAL -> FULL) and decide which skills run, at what depth, and which gates are mandatory. Say so when it raises the path. A path you or the developer chose is never allowed to skip a mandatory security or data-integrity gate.
+`route` also prints a `risk seed` line. When it shows HIGH or CRITICAL on any path (a small FAST-sized diff included), or MEDIUM on a STANDARD or FULL path, adopt the path it says "risk requires" and run **qadozer-risk-assessment** (see `references/workflow.md`): its category risks raise the path when needed (LOW -> FAST, MEDIUM -> STANDARD, HIGH or CRITICAL -> FULL) and decide which skills run, at what depth, and which gates are mandatory. Say so when it raises the path. A path you or the developer chose is never allowed to skip a mandatory security or data-integrity gate.
 
 ## 2. FAST path
 Work inline. There is no run, registry, subagent, report file or reference read. Use at most **one more tool call** before you answer:

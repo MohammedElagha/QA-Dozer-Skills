@@ -117,6 +117,21 @@ Every required scenario has a deterministic check of the contract and helper beh
 
 ## 4. Live agent evaluation
 
+### v4 (1.3.0 risk stage, 2026-12-14): live agent validation, not unit tests
+
+24 real headless Claude Code sessions (2.1.346, `claude-sonnet-5-5`) compared 1.2.0 with 1.3.0 on six risk scenarios, plus 8 re-run sessions after the 1.3.1 changes. Spent $2.73. Details and numbers: [benchmarks](benchmarks.md#130-risk-stage-live-validation-2026-12-14).
+
+| Check | Method | Result |
+|---|---|---|
+| LOW code change gets minimal validation | live, `risk-lowfix` ×2 per arm | passed: FAST, related tests only, about $0.058 |
+| Docs-only change skips irrelevant checks | live `risk-docs` ×2 and CLI seed | passed: FAST, no tests, no run |
+| HIGH/CRITICAL deepens only relevant checks | CLI plan (auth change); live `risk-txn`, `risk-crit` | CLI passed. **Live: not demonstrated**, the 1.3.0 agents stayed on FAST/inline and created no QEP in 12 of 12 runs (4 original, 8 re-runs), so no deepened checks were planned |
+| Disabled mandatory skill is blocked before execution | CLI probe, new unit test | **issue found and fixed** (was NOT_TESTED); now BLOCKED. Not exercised by a live agent |
+| Risk refinement consumes analyzer findings without rescanning | unit tests only | not exercised live (no run reached the analyzer) |
+| Reassessment reruns only changed checks | unit tests (`Reassessment`) | not exercised live |
+
+Confirmed issues: (1) disabled gate skill not blocked (fixed); (2) `route` requested the assessment only on STANDARD/FULL (fixed, but a wording change did not change live behavior); (3) agents ignore "risk requires FULL" on small diffs when the request is review-only (**open**).
+
 ### v3 (1.2.0), 2026-12-08
 
 The `live` harness ran once on Claude Code 2.1.339 with `claude-sonnet-5-5` pinned, one session per scenario (two for `knowledge`). It spent $1.43 against an $8 budget. Raw results: [`tests/live/results-live-2026-12-08.json`](../tests/live/results-live-2026-12-08.json).

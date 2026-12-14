@@ -139,6 +139,14 @@ class Escalation(unittest.TestCase):
         p, _ = plan_of(assessment(security="HIGH"), cfg=cfg)
         self.assertTrue(any("qadozer-security is disabled" in c for c in p["conflicts"]))
 
+    def test_disabled_gate_skill_blocks_before_execution(self):
+        cfg = copy.deepcopy(CFG)
+        cfg["enabled_skills"] = [x for x in cfg["enabled_skills"] if x != "qadozer-security"]
+        _, q = plan_of(assessment(security="HIGH"), cfg=cfg)
+        sched = qdz.compute_schedule(q, [])
+        self.assertTrue(any(s["state"] == "BLOCKED" and s["skill"] == "qadozer-security" for s in sched))
+        self.assertEqual(qdz.compute_verdict(sched, [], [], [], q, "MEDIUM")[0], "BLOCKED")
+
     def test_gates_cannot_be_removed_or_downgraded(self):
         _, q = plan_of(assessment(security="CRITICAL", data="HIGH"))
         self.assertTrue(q["risk"]["gates"])

@@ -32,7 +32,7 @@ REPO = Path(__file__).resolve().parents[2]
 FIXTURE = REPO / "tests" / "fixtures" / "shop-app"
 FIXTURE2 = REPO / "tests" / "fixtures" / "market-app"  # larger layered app with a slow, unrelated integration suite
 PLAYWRIGHT_MCP = "@playwright/mcp@0.0.86"
-APP_PATHS = ["shop", "market", "tests", "docs", "CLAUDE.md"]
+APP_PATHS = ["shop", "market", "tests", "docs", "migrations", "CLAUDE.md"]
 FINDINGS_SUFFIX = ("\n\nEnd your answer with a line 'FINDINGS:' followed by one line per defect you consider "
                    "confirmed, formatted '- <file>:<line> <short description>', or '- none'.")
 
@@ -350,15 +350,27 @@ GENERIC_FIX = GENERIC_PRE + PLAIN_FIX + " Keep fixes minimal and do not change u
 
 # arm -> (prompt family, install): False = none, True = this tree (optimized), "v110" = QADozer v1.1.0 (c1179e0)
 ARMS = {"plain": ("plain", False), "generic": ("generic", False), "qadozer-1.1.0": ("qadozer", "v110"),
-        "qadozer": ("qadozer", True)}
+        "qadozer-1.2.0": ("qadozer", "v120"), "qadozer": ("qadozer", True)}
 V110_COMMIT = "c1179e0"
+V120_COMMIT = "b8fe488"
+COMMITS = {"v110": V110_COMMIT, "v120": V120_COMMIT}
 # Balanced Latin square: each arm takes each position once per 4 consecutive (scenario, rep) cells, and each arm
 # follows every other arm equally often.
-LATIN = [[0, 1, 3, 2], [1, 2, 0, 3], [2, 3, 1, 0], [3, 0, 2, 1]]
+LATIN = [[0, 1, 3, 2], [1, 2, 0, 3], [2, 3, 1, 0], [3, 0, 2, 1]]  # first 4 arms; extra arms are appended in order
 
 # Known defects per benchmark scenario: name -> regex over the FINDINGS block (case-insensitive). Every
 # reported line is also adjudicated by hand (true positive, duplicate, false positive, misclassified).
 KNOWN = {
+    "risk-docs": {}, "risk-lowfix": {}, "risk-logic": {
+        "case": r"case|upper|lower|normali[sz]|save10",
+        "tax-base": r"tax[^\n]*(before|pre-?coupon|after (the )?coupon|on the (pre|un)|C2|ignor)|coupon[^\n]*(before|after) tax|C2",
+        "negative": r"negative|below zero|exceed|C3|max\(0|clamp"},
+    "risk-txn": {"atomic": r"transaction|atomic|race|concurren|oversell|rollback|partial|lock|commit"},
+    "risk-crit": {"sqli": r"inject|f-?string|string (format|interpol)|interpolat|status = '|unparameteri|parameteri",
+                  "paging": r"offset|page \* size|1-based|first page|skip|off-by-one|H2|page=1",
+                  "idor": r"idor|user_id[^\n]*(payload|caller|request|other|any|arbitrar)|other (users|customers)|H1|"
+                          r"access control|authori[sz]"},
+    "risk-remed": {},
     "trivial": {},
     "logic-leak": {"boundary": r"pricing\.py|threshold|boundary|>=|10[ ,_]?000",
                    "email-log": r"(email|e-mail|pii|customer)[^\n]*log|log[^\n]*(email|e-mail|pii|customer)"},
@@ -388,7 +400,49 @@ KNOWN = {
     "memory": {},
 }
 
+def mr_docs(root):
+    with open(root / "docs/requirements.md", "a") as fh:
+        fh.write("\n## Glossary\n- Subtotal: sum of line totals after bulk tiers, before coupons and tax.\n")
+
+
+def mr_lowfix(root):
+    replace(root, "market/cart.py", 'raise ValueError("empty cart")', 'raise ValueError("cart is empty")')
+
+
+def mr_txn(root):
+    """HIGH risk: stock decremented without a transaction, after a separate check (oversell race, partial failure)."""
+    with open(root / "market/repo.py", "a") as fh:
+        fh.write("\n\ndef decrement_stock(conn: sqlite3.Connection, product_id: int, quantity: int) -> None:\n"
+                 '    conn.execute("UPDATE stock SET quantity = quantity - ? WHERE product_id = ?", (quantity, product_id))\n'
+                 "    conn.commit()\n")
+    replace(root, "market/orders.py", "    totals = pricing.order_total(",
+            "    for product, qty in lines:\n        repo.decrement_stock(conn, product[\"id\"], qty)\n    totals = pricing.order_total(")
+
+
+def chk_tiers(root):
+    return chk_boundary(root)
+
+
+RISK_REMED_TASK = ("Fix the bulk discount at exactly 50 units: it should be 10% (requirement R1), and verify the fix. "
+                   "Also add a one-off SQL migration migrations/fix_tiers.sql that corrects the stored total_cents of "
+                   "existing orders that contain a 50-unit line.")
+
 BENCH = {
+    # 1.3.0 risk-driven scenarios (market-app). exp = expected risk level, path, skills that are relevant (allowed),
+    # skills that must run (need)
+    "risk-docs": {"fixture": FIXTURE2, "mutate": mr_docs, "kind": "review", "exp": ("LOW", "FAST", set(), set())},
+    "risk-lowfix": {"fixture": FIXTURE2, "mutate": mr_lowfix, "kind": "review",
+                    "exp": ("LOW", "FAST", {"functional"}, set())},
+    "risk-logic": {"fixture": FIXTURE2, "mutate": mm_coupons, "kind": "review",
+                   "exp": ("MEDIUM", "STANDARD", {"functional", "architecture"}, {"functional"})},
+    "risk-txn": {"fixture": FIXTURE2, "mutate": mr_txn, "kind": "review",
+                 "exp": ("HIGH", "FULL", {"functional", "architecture"}, {"functional"})},
+    "risk-crit": {"fixture": FIXTURE2, "mutate": mm_history, "kind": "review",
+                  "exp": ("CRITICAL", "FULL", {"functional", "architecture", "security"}, {"security", "functional"})},
+    "risk-remed": {"fixture": FIXTURE2, "prepare": mp_boundary_committed, "kind": "task",
+                   "allowed": {"market/pricing.py", "migrations/fix_tiers.sql"}, "checks": {"boundary_fixed": chk_tiers},
+                   "tasks": [RISK_REMED_TASK],
+                   "exp": ("HIGH", "FULL", {"functional", "architecture", "security"}, {"functional"})},
     # v1.1.0 small single-concern review scenarios (shop-app), retained
     "trivial": {"fixture": FIXTURE, "mutate": m_trivial, "kind": "review"},
     "logic-leak": {"fixture": FIXTURE, "mutate": m_logic_leak, "kind": "review"},
@@ -545,6 +599,7 @@ RAN = re.compile(r"Ran (\d+) tests? in ([\d.]+)s")
 
 def parse_stream(text, wall, stderr=""):
     calls, reads, bash, peak, seen = [], set(), [], 0, set()
+    read_list = []
     result, ran, sub = {}, [], {"agents": 0, "requests": 0, "output_tokens": 0, "cache_creation_tokens": 0,
                                 "cache_read_tokens": 0}
     for line in text.splitlines():
@@ -573,6 +628,7 @@ def parse_stream(text, wall, stderr=""):
                         sub["agents"] += 1
                     if c["name"] == "Read" and inp.get("file_path"):
                         reads.add(inp["file_path"])
+                        read_list.append(inp["file_path"])
                     if c["name"] == "Bash":
                         bash.append(inp.get("command", ""))
         elif e.get("type") == "user":
@@ -598,6 +654,7 @@ def parse_stream(text, wall, stderr=""):
         "input_tokens": u.get("input_tokens"), "output_tokens": u.get("output_tokens"),
         "cache_creation_tokens": u.get("cache_creation_input_tokens"), "cache_read_tokens": u.get("cache_read_input_tokens"),
         "tool_calls": len(calls), "tool_counts": tool_counts, "files_read": len(reads),
+        "read_calls": len(read_list), "bash_file_refs": sum(len(APP_FILE.findall(b)) for b in bash),
         "files_accessed": sorted(accessed), "test_commands": len(test_cmds),
         "test_runs": ran, "tests_executed": sum(n for n, _ in ran), "test_seconds": round(sum(t for _, t in ran), 2),
         "subagents": sub, "peak_context_tokens": peak, "bash_commands": bash, "read_paths": sorted(reads),
@@ -788,10 +845,10 @@ def run_live(args, budget):
     return out
 
 
-def v110_tree():
-    """QADozer v1.1.0 (commit c1179e0), extracted from git history for the baseline arm."""
-    d = Path(tempfile.mkdtemp(prefix="qadozer-v110-"))
-    arch = subprocess.run(["git", "-C", str(REPO), "archive", V110_COMMIT], capture_output=True, check=True)
+def v110_tree(commit=V110_COMMIT):
+    """An older QADozer release (default v1.1.0, commit c1179e0), extracted from git history for a baseline arm."""
+    d = Path(tempfile.mkdtemp(prefix="qadozer-old-"))
+    arch = subprocess.run(["git", "-C", str(REPO), "archive", commit], capture_output=True, check=True)
     subprocess.run(["tar", "-x", "-C", str(d)], input=arch.stdout, check=True)
     return d
 
@@ -807,7 +864,18 @@ def registry_metrics(root):
             prov[k] = prov.get(k, 0) + v
     reval = [r["remediation"].get("revalidation") for r in results if (r.get("remediation") or {}).get("revalidation")]
     runs = root / ".qadozer/runs"
-    return {"runs": len([d for d in runs.iterdir() if d.is_dir()]) if runs.is_dir() else 0, "results": len(results),
+    qeps = [json.loads(p.read_text()) for p in runs.glob("*/qep.json")] if runs.exists() else []
+    risk = (qeps[-1].get("risk") or {}) if qeps else {}
+    ran = sorted({(r["skill"] or "").replace("qadozer-", "") for r in results if r.get("status") != "SKIPPED"})
+    planned = sorted({(a["skill"]).replace("qadozer-", "") for q in qeps for a in q.get("assignments", []) if a["action"] == "RUN"})
+    done = {r["assignment_id"] for r in results if r.get("status") in ("COMPLETED", "PARTIAL")}
+    gates = risk.get("gates") or []
+    return {"risk_level": risk.get("level"), "risk_path": risk.get("path"), "risk_categories": risk.get("categories"),
+            "skills_ran": ran, "skills_planned": planned, "gates": len(gates),
+            "gates_met": sum(1 for g in gates if g.get("assignment") in done),
+            "qep_revisions": len(list(runs.glob("*/qep.r*.json"))) if runs.exists() else 0,
+            "risk_files": len(list(runs.glob("*/risk.json"))) if runs.exists() else 0,
+            "runs": len([d for d in runs.iterdir() if d.is_dir()]) if runs.is_dir() else 0, "results": len(results),
             "verdicts": [c.get("verdict") for c in cons], "evidence_provenance": prov, "revalidation": reval,
             "auto_reports": sum(1 for e in events if e.get("event") == "auto_report"),
             "delta_used": any(e.get("event") == "delta_computed" for e in events)}
@@ -835,7 +903,7 @@ def suite_size(root):
 def bench_cell(name, arm, rep, args, budget, v110):
     sc = BENCH[name]
     family, install = ARMS[arm]
-    install = v110 if install == "v110" else install
+    install = v110[install] if install in ("v110", "v120") else install
     root = setup(f"{name}-{arm}", sc.get("prepare"), sc.get("mutate"), install=install, fixture=sc["fixture"])
     full_n = suite_size(root)
     before = snapshot_files(root)
@@ -871,7 +939,8 @@ def bench_cell(name, arm, rep, args, budget, v110):
            "wall_seconds": round(tot("wall_seconds"), 1), "num_turns": tot("num_turns"), "cost_usd": tot("cost_usd"),
            "input_tokens": tot("input_tokens"), "output_tokens": tot("output_tokens"),
            "cache_creation_tokens": tot("cache_creation_tokens"), "cache_read_tokens": tot("cache_read_tokens"),
-           "tool_calls": tot("tool_calls"), "files_read": tot("files_read"),
+           "tool_calls": tot("tool_calls"), "files_read": tot("files_read"), "read_calls": tot("read_calls"),
+           "bash_file_refs": tot("bash_file_refs"),
            "files_accessed": sorted({f for s in sessions for f in s["files_accessed"]}),
            "test_commands": tot("test_commands"), "suite_size": full_n,
            "full_suite_runs": sum(1 for x in sessions for n, _ in x["test_runs"] if n >= full_n),
@@ -886,6 +955,17 @@ def bench_cell(name, arm, rep, args, budget, v110):
     if family == "qadozer":
         rec["qadozer"] = registry_metrics(root)
         rec["qadozer"]["path"] = (re.findall(r"\b(FAST|STANDARD|FULL)\b", last["answer"]) or [None])[0]
+    if "exp" in sc and family == "qadozer":
+        lvl, path, allowed, need = sc["exp"]
+        q = rec["qadozer"]
+        ran = set(q["skills_ran"]) - {"risk-assessment"}
+        implied = q["risk_level"] is None and q["path"] == "FAST" and not q["runs"]  # FAST: no run, route's risk seed only
+        level = q["risk_level"] or ("LOW" if implied else None)
+        rec["risk_eval"] = {"expected_level": lvl, "level": level, "level_implied_by_fast_path": implied,
+                            "level_ok": level == lvl,
+                            "expected_path": path, "path": q["risk_path"] or rec["qadozer"]["path"],
+                            "unnecessary_skills": sorted(ran - allowed), "missing_required": sorted(need - ran),
+                            "relevance": round(len(ran & allowed) / len(ran), 2) if ran else 1.0}
     for k, fn in (sc.get("checks") or {}).items():
         rec.setdefault("checks", {})[k] = fn(root)
     if sc.get("checks"):
@@ -909,12 +989,12 @@ def run_bench(args, budget):
     out = []
     scenarios = args.scenarios or list(BENCH)
     arms = args.arms or list(ARMS)
-    v110 = v110_tree() if "qadozer-1.1.0" in arms else None
+    v110 = {k: v110_tree(c) for k, c in COMMITS.items() if {"v110": "qadozer-1.1.0", "v120": "qadozer-1.2.0"}[k] in arms}
     cells = 0
     try:
         for rep in range(1, args.reps + 1):
             for si, name in enumerate(scenarios):
-                order = [list(ARMS)[i] for i in LATIN[(si + rep + args.seed) % 4]]
+                order = [list(ARMS)[i] for i in LATIN[(si + rep + args.seed) % 4]] + list(ARMS)[4:]
                 for arm in [a for a in order if a in arms]:
                     if not budget.ok(args.budget):
                         out.append({"scenario": name, "arm": arm, "rep": rep, "skipped": "total budget reached"})
@@ -933,8 +1013,8 @@ def run_bench(args, budget):
                     if args.out:  # write progress after every cell, so an interruption loses nothing
                         Path(args.out).write_text(json.dumps({"partial": True, "results": out}, indent=1) + "\n")
     finally:
-        if v110:
-            shutil.rmtree(v110, ignore_errors=True)
+        for d in (v110 or {}).values():
+            shutil.rmtree(d, ignore_errors=True)
     return out
 
 

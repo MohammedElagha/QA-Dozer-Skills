@@ -2,6 +2,22 @@
 
 All notable changes to this project are documented here. The project uses [Semantic Versioning](https://semver.org/).
 
+## [1.3.1] - 2026-12-14
+
+Patch release from a focused live validation of the 1.3.0 risk stage (results in [docs/benchmarks.md](docs/benchmarks.md#130-risk-stage-live-validation-2026-12-14) and [docs/validation.md](docs/validation.md)). No new features.
+
+### Fixed
+- **A mandatory gate whose skill is disabled was only reported, not blocked.** `risk plan` listed a conflict, but the schedule still showed the gate's assignment as `READY` and `consolidate` gave `NOT_TESTED`. Now `compute_schedule` marks that assignment `BLOCKED` before anything runs, and `compute_verdict` returns `BLOCKED` with the reason (a failing finding still wins with `FAIL`). Test: `test_disabled_gate_skill_blocks_before_execution`.
+- **`route` asked for risk assessment only on STANDARD or FULL paths.** A HIGH risk seed on a FAST-sized diff printed "risk requires FULL" without "run qadozer-risk-assessment". HIGH and CRITICAL seeds now request it on any path (MEDIUM still only on STANDARD or FULL, so small changes stay cheap).
+
+### Changed
+- The entry skill's path table now says a "risk requires" line is mandatory. See the limitation below: in live runs this only partly changed agent behavior.
+- Evaluation harness: arm `qadozer-1.2.0`, six `risk-*` scenarios, and metrics for risk level, skills run, gates met, QEP revisions and repeated reads.
+
+### Verification and known limitation
+- 144 automated tests pass. Live results are in the docs and are **not** unit tests.
+- **Not fixed:** with a HIGH or CRITICAL seed on a small diff, headless review-only agents still often skip the risk assessment and work inline (12 of 12 runs of the 1.3.0 arm, before and after the wording change, created no QEP; after the second wording change 2 of 4 stated the FULL path in their answer but still worked inline). The risk stage therefore did not change behavior in those runs.
+
 ## [1.3.0] - 2026-12-14
 
 Two changes: a **risk assessment stage** between analysis and the QEP, and cross-platform compatibility (one skill tree for Claude Code, OpenAI Codex and Cursor). Existing skills, commands and contracts keep working. Every new field is optional, and runs without a risk assessment behave as in 1.2.0.

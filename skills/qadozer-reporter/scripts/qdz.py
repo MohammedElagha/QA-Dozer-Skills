@@ -43,7 +43,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-VERSION = "1.3.0"
+VERSION = "1.3.1"
 SCHEMA_VERSION = "1.0"
 HERE = Path(__file__).resolve().parent
 
@@ -631,11 +631,18 @@ def compute_schedule(qep: dict | None, results: list) -> list:
         {"id": r["assignment_id"], "skill": r["skill"], "action": "RUN", "reason": "standalone"} for r in results
     ]
     by_id = {a["id"]: a for a in assignments}
+    # a mandatory risk gate whose skill is disabled in config can never run: blocked before execution
+    off = {m.group(1): c for c in ((qep or {}).get("risk") or {}).get("conflicts", [])
+           for m in [re.match(r"(qadozer-[\w-]+) is disabled in config", c)] if m}
+    gated = {by_id[g["assignment"]]["id"] for g in ((qep or {}).get("risk") or {}).get("gates", [])
+             if g.get("assignment") in by_id and by_id[g["assignment"]]["skill"] in off}
     out = []
     for a in assignments:
         st = {"id": a["id"], "skill": a["skill"], "action": a["action"], "depth": a.get("depth"),
               "parallel_safe": a.get("parallel_safe", True)}
-        if a["action"] == "SKIP":
+        if a["id"] in gated and a["id"] not in latest and a["action"] == "RUN":
+            st.update(state="BLOCKED", gate_blocked=True, reason=off[a["skill"]])
+        elif a["action"] == "SKIP":
             st.update(state="SKIPPED", reason=a.get("reason"))
         elif a["id"] in latest:
             rs = latest[a["id"]]["status"]
@@ -909,6 +916,9 @@ def compute_verdict(schedule, findings, tests, readiness, qep, threshold):
             reasons.append(f"{gate} readiness {x['status']} for {target} ({aid})")
     if reasons:
         return "FAIL", reasons
+    gate_blocked = [s for s in run if s.get("gate_blocked")]
+    if gate_blocked:  # a mandatory risk gate cannot run (skill disabled): never PARTIAL/PASS, say why
+        return "BLOCKED", [f"{s['id']} blocked: {s.get('reason', '')}" for s in gate_blocked]
     if not executed:
         if any(s["state"] == "BLOCKED" for s in run):
             return "BLOCKED", [f"{s['id']} blocked: {s.get('reason', '')}" for s in run if s["state"] == "BLOCKED"]
@@ -2365,7 +2375,7 @@ def cmd_route(a, root, cfg):
         lv = {n: c["level"] for n, c in seed["categories"].items() if _rl(c["level"]) >= 2}
         ov = _max_level("LOW", *lv.values())
         r["risk"] = {"overall": ov, "categories": lv, "required_path": required_path(ov),
-                     "assess": _rl(ov) >= 2 and PATH_RANK[r["path"]] >= 2}
+                     "assess": _rl(ov) >= 3 or (_rl(ov) >= 2 and PATH_RANK[r["path"]] >= 2)}
     if a.json:
         print(dump(r), end="")
         return 0

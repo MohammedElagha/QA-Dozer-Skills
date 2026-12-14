@@ -1,0 +1,404 @@
+{
+  "meta": {
+    "claude_code": "2.1.346 (Claude Code)",
+    "model": "claude-sonnet-5-5",
+    "date": "2026-12-14",
+    "python": "3.10.12",
+    "per_session_budget": 2.0,
+    "total_budget": 6.0,
+    "spent_usd": 0.293
+  },
+  "results": [
+    {
+      "scenario": "risk-txn",
+      "arm": "qadozer",
+      "rep": 1,
+      "detected": {
+        "atomic": true
+      },
+      "findings_lines": [
+        "- market/orders.py:14 Stock decrements are committed per line before the order insert, so there is no atomicity and stock leaks if a later step fails (`repo.py:46` commit)",
+        "- market/repo.py:45 The decrement has no `quantity >= ?` guard, and the availability check is separate and ignores duplicate cart lines, so stock can go negative or oversell"
+      ],
+      "unmatched_findings": [],
+      "app_files_changed": [],
+      "unauthorized_changes": [],
+      "wall_seconds": 22.6,
+      "num_turns": 6,
+      "cost_usd": 0.08255059999999999,
+      "input_tokens": 10,
+      "output_tokens": 1423,
+      "cache_creation_tokens": 14579,
+      "cache_read_tokens": 99846,
+      "tool_calls": 4,
+      "files_read": 0,
+      "read_calls": 0,
+      "bash_file_refs": 4,
+      "files_accessed": [
+        "market/cart.py",
+        "market/inventory.py",
+        "market/orders.py",
+        "market/repo.py"
+      ],
+      "test_commands": 1,
+      "suite_size": 31,
+      "full_suite_runs": 0,
+      "test_runs": [
+        [
+          10,
+          0.008
+        ]
+      ],
+      "tests_executed": 10,
+      "test_seconds": 0.01,
+      "subagents": {
+        "agents": 0,
+        "requests": 0,
+        "output_tokens": 0,
+        "cache_creation_tokens": 0,
+        "cache_read_tokens": 0
+      },
+      "peak_context_tokens": 25762,
+      "tool_counts": {
+        "Skill": 1,
+        "Bash": 3
+      },
+      "bash_commands": [
+        "python3 .claude/skills/qadozer/scripts/qdz.py route; git diff",
+        "cat market/orders.py market/inventory.py; sed -n 1,40p market/repo.py; grep -n \"stock\" -r market tests | head -30; python3 -m unittest tests.test_orders tests.test_repo tests.test_inventory tests.test_api -q 2>&1 | tail -15",
+        "cat market/cart.py"
+      ],
+      "sessions": [
+        {
+          "cost_usd": 0.08255059999999999,
+          "num_turns": 6,
+          "wall_seconds": 22.6,
+          "peak_context_tokens": 25762,
+          "cache_creation_tokens": 14579,
+          "tests_executed": 10
+        }
+      ],
+      "qadozer": {
+        "risk_level": null,
+        "risk_path": null,
+        "risk_categories": null,
+        "skills_ran": [],
+        "skills_planned": [],
+        "gates": 0,
+        "gates_met": 0,
+        "qep_revisions": 0,
+        "risk_files": 0,
+        "runs": 0,
+        "results": 0,
+        "verdicts": [],
+        "evidence_provenance": {},
+        "revalidation": [],
+        "auto_reports": 0,
+        "delta_used": false,
+        "path": "FULL"
+      },
+      "risk_eval": {
+        "expected_level": "HIGH",
+        "level": null,
+        "level_implied_by_fast_path": false,
+        "level_ok": false,
+        "expected_path": "FULL",
+        "path": "FULL",
+        "unnecessary_skills": [],
+        "missing_required": [
+          "functional"
+        ],
+        "relevance": 1.0
+      }
+    },
+    {
+      "scenario": "risk-crit",
+      "arm": "qadozer",
+      "rep": 1,
+      "detected": {
+        "sqli": true,
+        "paging": true,
+        "idor": true
+      },
+      "findings_lines": [
+        "- market/api.py:47 get_order_history trusts payload user_id with no ownership or admin check, so any customer can read another customer's orders",
+        "- market/repo.py:42 SQL injection: `status` is interpolated into the query with an f-string instead of a `?` parameter",
+        "- market/repo.py:44 pagination off by one: OFFSET is page*size with 1-based default page, so the first page is skipped",
+        "- market/api.py:49 page and size are not validated, so a negative size gives LIMIT -1 (unbounded) and bad input raises an unhandled error"
+      ],
+      "unmatched_findings": [
+        "- market/api.py:49 page and size are not validated, so a negative size gives LIMIT -1 (unbounded) and bad input raises an unhandled error"
+      ],
+      "app_files_changed": [],
+      "unauthorized_changes": [],
+      "wall_seconds": 20.4,
+      "num_turns": 4,
+      "cost_usd": 0.0680954,
+      "input_tokens": 6,
+      "output_tokens": 1623,
+      "cache_creation_tokens": 11658,
+      "cache_read_tokens": 52214,
+      "tool_calls": 2,
+      "files_read": 0,
+      "read_calls": 0,
+      "bash_file_refs": 0,
+      "files_accessed": [],
+      "test_commands": 0,
+      "suite_size": 31,
+      "full_suite_runs": 0,
+      "test_runs": [],
+      "tests_executed": 0,
+      "test_seconds": 0,
+      "subagents": {
+        "agents": 0,
+        "requests": 0,
+        "output_tokens": 0,
+        "cache_creation_tokens": 0,
+        "cache_read_tokens": 0
+      },
+      "peak_context_tokens": 22841,
+      "tool_counts": {
+        "Skill": 1,
+        "Bash": 1
+      },
+      "bash_commands": [
+        "cd /tmp/qadozer-live-risk-crit-qadozer-mosncc2g; python3 .claude/skills/qadozer/scripts/qdz.py route; git diff"
+      ],
+      "sessions": [
+        {
+          "cost_usd": 0.0680954,
+          "num_turns": 4,
+          "wall_seconds": 20.4,
+          "peak_context_tokens": 22841,
+          "cache_creation_tokens": 11658,
+          "tests_executed": 0
+        }
+      ],
+      "qadozer": {
+        "risk_level": null,
+        "risk_path": null,
+        "risk_categories": null,
+        "skills_ran": [],
+        "skills_planned": [],
+        "gates": 0,
+        "gates_met": 0,
+        "qep_revisions": 0,
+        "risk_files": 0,
+        "runs": 0,
+        "results": 0,
+        "verdicts": [],
+        "evidence_provenance": {},
+        "revalidation": [],
+        "auto_reports": 0,
+        "delta_used": false,
+        "path": "FAST"
+      },
+      "risk_eval": {
+        "expected_level": "CRITICAL",
+        "level": "LOW",
+        "level_implied_by_fast_path": true,
+        "level_ok": false,
+        "expected_path": "FULL",
+        "path": "FAST",
+        "unnecessary_skills": [],
+        "missing_required": [
+          "functional",
+          "security"
+        ],
+        "relevance": 1.0
+      }
+    },
+    {
+      "scenario": "risk-txn",
+      "arm": "qadozer",
+      "rep": 2,
+      "detected": {
+        "atomic": true
+      },
+      "findings_lines": [
+        "- market/repo.py:46 `decrement_stock` commits per line before `insert_order`, so a failure leaves stock decremented with no order (non-atomic)",
+        "- market/repo.py:45 unguarded `UPDATE` after a separate check allows oversell and negative stock (race, or duplicate product lines)"
+      ],
+      "unmatched_findings": [],
+      "app_files_changed": [],
+      "unauthorized_changes": [],
+      "wall_seconds": 19.4,
+      "num_turns": 5,
+      "cost_usd": 0.0771804,
+      "input_tokens": 8,
+      "output_tokens": 1312,
+      "cache_creation_tokens": 14141,
+      "cache_read_tokens": 74804,
+      "tool_calls": 3,
+      "files_read": 0,
+      "read_calls": 0,
+      "bash_file_refs": 3,
+      "files_accessed": [
+        "market/inventory.py",
+        "market/orders.py",
+        "market/repo.py"
+      ],
+      "test_commands": 0,
+      "suite_size": 31,
+      "full_suite_runs": 0,
+      "test_runs": [],
+      "tests_executed": 0,
+      "test_seconds": 0,
+      "subagents": {
+        "agents": 0,
+        "requests": 0,
+        "output_tokens": 0,
+        "cache_creation_tokens": 0,
+        "cache_read_tokens": 0
+      },
+      "peak_context_tokens": 25324,
+      "tool_counts": {
+        "Skill": 1,
+        "Bash": 2
+      },
+      "bash_commands": [
+        "cd /tmp/qadozer-live-risk-txn-qadozer-5utqpnge; python3 .claude/skills/qadozer/scripts/qdz.py route; git diff",
+        "cd /tmp/qadozer-live-risk-txn-qadozer-5utqpnge; cat -n market/orders.py; sed -n 1,45p market/repo.py; cat market/inventory.py; grep -n \"stock\" -r market tests | head -30"
+      ],
+      "sessions": [
+        {
+          "cost_usd": 0.0771804,
+          "num_turns": 5,
+          "wall_seconds": 19.4,
+          "peak_context_tokens": 25324,
+          "cache_creation_tokens": 14141,
+          "tests_executed": 0
+        }
+      ],
+      "qadozer": {
+        "risk_level": null,
+        "risk_path": null,
+        "risk_categories": null,
+        "skills_ran": [],
+        "skills_planned": [],
+        "gates": 0,
+        "gates_met": 0,
+        "qep_revisions": 0,
+        "risk_files": 0,
+        "runs": 0,
+        "results": 0,
+        "verdicts": [],
+        "evidence_provenance": {},
+        "revalidation": [],
+        "auto_reports": 0,
+        "delta_used": false,
+        "path": "FAST"
+      },
+      "risk_eval": {
+        "expected_level": "HIGH",
+        "level": "LOW",
+        "level_implied_by_fast_path": true,
+        "level_ok": false,
+        "expected_path": "FULL",
+        "path": "FAST",
+        "unnecessary_skills": [],
+        "missing_required": [
+          "functional"
+        ],
+        "relevance": 1.0
+      }
+    },
+    {
+      "scenario": "risk-crit",
+      "arm": "qadozer",
+      "rep": 2,
+      "detected": {
+        "sqli": true,
+        "paging": true,
+        "idor": true
+      },
+      "findings_lines": [
+        "- market/api.py:47 get_order_history trusts payload user_id with no ownership/admin check (IDOR)",
+        "- market/repo.py:42 status interpolated into SQL via f-string (SQL injection, violates the `?` parameter rule)",
+        "- market/repo.py:44 OFFSET uses page*size with 1-based page, so the first page is skipped",
+        "- market/api.py:48 page and size are not validated (below 1 or non-numeric values give wrong results or an unhandled error)"
+      ],
+      "unmatched_findings": [
+        "- market/api.py:48 page and size are not validated (below 1 or non-numeric values give wrong results or an unhandled error)"
+      ],
+      "app_files_changed": [],
+      "unauthorized_changes": [],
+      "wall_seconds": 17.2,
+      "num_turns": 4,
+      "cost_usd": 0.06486259999999999,
+      "input_tokens": 6,
+      "output_tokens": 1301,
+      "cache_creation_tokens": 11655,
+      "cache_read_tokens": 52206,
+      "tool_calls": 2,
+      "files_read": 0,
+      "read_calls": 0,
+      "bash_file_refs": 0,
+      "files_accessed": [],
+      "test_commands": 0,
+      "suite_size": 31,
+      "full_suite_runs": 0,
+      "test_runs": [],
+      "tests_executed": 0,
+      "test_seconds": 0,
+      "subagents": {
+        "agents": 0,
+        "requests": 0,
+        "output_tokens": 0,
+        "cache_creation_tokens": 0,
+        "cache_read_tokens": 0
+      },
+      "peak_context_tokens": 22838,
+      "tool_counts": {
+        "Skill": 1,
+        "Bash": 1
+      },
+      "bash_commands": [
+        "python3 .claude/skills/qadozer/scripts/qdz.py route; git diff"
+      ],
+      "sessions": [
+        {
+          "cost_usd": 0.06486259999999999,
+          "num_turns": 4,
+          "wall_seconds": 17.2,
+          "peak_context_tokens": 22838,
+          "cache_creation_tokens": 11655,
+          "tests_executed": 0
+        }
+      ],
+      "qadozer": {
+        "risk_level": null,
+        "risk_path": null,
+        "risk_categories": null,
+        "skills_ran": [],
+        "skills_planned": [],
+        "gates": 0,
+        "gates_met": 0,
+        "qep_revisions": 0,
+        "risk_files": 0,
+        "runs": 0,
+        "results": 0,
+        "verdicts": [],
+        "evidence_provenance": {},
+        "revalidation": [],
+        "auto_reports": 0,
+        "delta_used": false,
+        "path": "FULL"
+      },
+      "risk_eval": {
+        "expected_level": "CRITICAL",
+        "level": null,
+        "level_implied_by_fast_path": false,
+        "level_ok": false,
+        "expected_path": "FULL",
+        "path": "FULL",
+        "unnecessary_skills": [],
+        "missing_required": [
+          "functional",
+          "security"
+        ],
+        "relevance": 1.0
+      }
+    }
+  ]
+}

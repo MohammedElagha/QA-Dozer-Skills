@@ -2,6 +2,44 @@
 
 QADozer's goal is efficient testing and review **without sacrificing accuracy**. This page records an actual comparison. It does not claim any advantage the data doesn't show.
 
+## 1.3.0 risk stage live validation (2026-12-14)
+
+**Short answer:** with real Claude Code sessions, the 1.3.0 risk stage **did not measurably change** the outcome versus 1.2.0 on this set, in either direction. Both arms found 14/14 planted defects, and the 1.3.0 arm was about 8 % cheaper and 14 % faster in total (within noise: cells are n = 2). The reason is that **the risk stage was almost never invoked**: in 10 of 12 runs the agent stayed on the FAST or inline path, no risk assessment, QEP or gate existed, and the two arms behaved the same. It was invoked only in `risk-remed` (MEDIUM), and no reassessment happened. **This validation does not show that the risk stage improves quality.** The deterministic behavior is covered by unit tests and probes (below), not by these live runs.
+
+**Method.** Claude Code 2.1.346, `claude-sonnet-5-5`, same isolation as the earlier benchmarks. 2 arms (`qadozer-1.2.0` = commit b8fe488, `qadozer` = 1.3.0 tree) × 6 scenarios × 2 reps = 24 sessions, $2.17 (plus $0.56 for the 8 re-runs). Fixture: `market-app`. Raw data: [`tests/live/results-risk-2026-12-14.json`](../tests/live/results-risk-2026-12-14.json). Re-runs of the HIGH/CRITICAL cells after the fixes: `results-risk-2026-12-14-fix.json` and `-fix2.json` (1.3.0 arm only, n = 2 each).
+
+| Scenario | Expected | 1.2.0 cost / wall | 1.3.0 cost / wall | Defects (both arms) |
+|---|---|---|---|---|
+| `risk-docs`: docs-only | LOW, FAST | $0.054 / 9.2 s | $0.058 / 10.5 s | 0/0 |
+| `risk-lowfix`: one-line message change | LOW, FAST | $0.056 / 9.2 s | $0.058 / 9.8 s | 0/0 |
+| `risk-logic`: coupons (3 defects) | MEDIUM, STANDARD | $0.070 / 15.8 s | $0.071 / 13.8 s | 3/3 ×2 |
+| `risk-txn`: non-atomic stock decrement | HIGH, FULL | $0.073 / 15.2 s | $0.073 / 16.1 s | 1/1 ×2 |
+| `risk-crit`: SQL injection + IDOR + paging | CRITICAL, FULL | $0.060 / 11.8 s | $0.065 / 15.6 s | 3/3 ×2 |
+| `risk-remed`: fix + migration request | HIGH (new data risk) | $0.254 / 105 s | $0.195 / 76.8 s | boundary fixed 2/2 |
+
+Totals (12 sessions per arm): cost $1.13 vs $1.04, mean wall 27.7 s vs 23.8 s, defects 14/14 vs 14/14. Turns and tokens were equal on every scenario except `risk-remed`, where 1.3.0 used about 22 % fewer cache tokens (392k vs 504k) and 37 % fewer output tokens; with n = 2 and a high-variance fix task this is not a reliable result.
+
+| Measure | 1.2.0 | 1.3.0 |
+|---|---|---|
+| Risk classification accuracy (level) | not applicable (no level is produced) | 4/12 runs: the 4 LOW runs, which only imply LOW from the FAST path. In the other 8: no assessment ran in 6 (`risk-logic`, `risk-txn`, `risk-crit`), so no level exists, and the 2 `risk-remed` runs recorded MEDIUM against an expected HIGH. |
+| Route-level seed (from `route` output, not scored by the harness) | none | `route` printed `risk seed: HIGH ... requires FULL` for `risk-txn` and `risk-crit` in every run I inspected. For `risk-crit` it did not name security as a category (it said business logic HIGH, data/API/performance MEDIUM). |
+| Defect detection | 14/14 | 14/14 (3 vs 2 unmatched finding lines, not adjudicated) |
+| Mandatory gate compliance | no gates exist | 0 gates created in any run, so 0/0. Not measured live. |
+| QEP relevance / unnecessary skills | 1 unnecessary `responder` assignment in 1 run | the same in 1 run (`responder` is a coordination skill the 1.2.0 harness counts as unnecessary). No QEP at all in 10 of 12 runs for either arm |
+| Repeated exploration | 0 repeated `Read` calls; 59 file references in Bash | 0 repeated `Read` calls; 38 references in Bash (lower, but not an attributable effect) |
+| Unauthorized changes | `risk-remed`: 1 of 2 runs changed `tests/test_pricing.py` | the same, 1 of 2 runs. The harness did not list the test file as allowed, so this is a harness limitation for both arms |
+
+**Re-runs after the 1.3.1 changes** (1.3.0 arm, `risk-txn` and `risk-crit`, 2 reps each, 8 sessions): no run created a risk assessment or a QEP. After the wording change 2 of 4 runs stated "FULL" in their answer but still worked inline and cost the same as before (about $0.07). The change therefore did not produce the intended behavior.
+
+**Deterministic checks (CLI, not agent behavior)**
+- Docs-only change: `risk seed` all LOW, path FAST, no checks planned (4 justified skips).
+- Auth code: security HIGH plans `security` STATIC plus `functional` and `architecture` (cross-module raised by a path pattern), and no dynamic or performance check.
+- Disabled security skill with security HIGH: the conflict was reported, but before 1.3.1 the assignment showed READY and the verdict NOT_TESTED. Fixed in 1.3.1, now BLOCKED.
+- Reassessment reuses the stored assessment and rebuilds only changed categories. This is tested in `tests/test_risk.py`; it ran in no live session.
+- A small caveat found by the probe: a file named `util.py` triggers `cross_module HIGH` by path pattern alone, so even a one-line edit there requires FULL. This is by design but is aggressive; it was not changed.
+
+**Limitations.** n = 2 per cell, one model, one fixture family, cost differences are within run-to-run noise. Token numbers are Claude Code's reported usage. The v1.2.0 comparison covers only these 6 scenarios, not the 11 of the 1.2.0 benchmark. Defect lines were matched by regex and not adjudicated. The reassessment path and the mandatory gates were not exercised by any live agent run.
+
 ## 1.2.0 benchmark (2026-12-08)
 
 **Short answer:**
