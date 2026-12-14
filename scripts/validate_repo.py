@@ -16,7 +16,7 @@ sys.path.insert(0, str(REPO / "core"))
 import qdz  # noqa: E402
 
 REQUIRED = ["qadozer-analyzer", "qadozer-architecture", "qadozer-functional", "qadozer-security",
-            "qadozer-performance", "qadozer-e2e", "qadozer-reporter", "qadozer-responder", "qadozer-docs"]
+            "qadozer-performance", "qadozer-e2e", "qadozer-reporter", "qadozer-responder", "qadozer-docs", "qadozer-risk-assessment"]
 PORTABLE_FIELDS = {"name", "description", "license", "compatibility", "metadata", "allowed-tools"}
 NAME_RE = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
 TEXT_EXT = {".md", ".py", ".sh", ".json", ".yml", ".yaml", ".txt", ".js", ".toml"}

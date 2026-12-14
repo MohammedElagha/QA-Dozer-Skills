@@ -4,7 +4,7 @@ description: QADozer architecture and coding-pattern review - checks a change ag
 compatibility: Agent Skills format; works with Claude Code, OpenAI Codex, Cursor and other compatible agents. Helper script needs Python 3.8+.
 metadata:
   framework: qadozer
-  version: "1.2.0"
+  version: "1.3.0"
   role: review
 ---
 

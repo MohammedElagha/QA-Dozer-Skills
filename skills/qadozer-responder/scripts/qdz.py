@@ -31,6 +31,7 @@ Exit codes: 0 ok, 1 validation/gate failure, 2 usage or environment error.
 from __future__ import annotations
 
 import argparse
+import copy
 import datetime as _dt
 import fnmatch
 import json
@@ -42,13 +43,14 @@ import subprocess
 import sys
 from pathlib import Path
 
-VERSION = "1.2.0"
+VERSION = "1.3.0"
 SCHEMA_VERSION = "1.0"
 HERE = Path(__file__).resolve().parent
 
 SKILLS = [
     "qadozer-analyzer", "qadozer-architecture", "qadozer-functional", "qadozer-security",
     "qadozer-performance", "qadozer-e2e", "qadozer-reporter", "qadozer-responder", "qadozer-docs",
+    "qadozer-risk-assessment",
 ]
 SEV_ORDER = {"CRITICAL": 5, "HIGH": 4, "MEDIUM": 3, "LOW": 2, "INFO": 1}
 CONF_ORDER = {"HIGH": 3, "MEDIUM": 2, "LOW": 1}
@@ -93,6 +95,7 @@ DEFAULT_CONFIG = {
     "performance": {"workloads": {}, "thresholds": {}, "max_vus": 20, "max_duration": "2m", "baselines_dir": None},
     "safety": {"forbid_hosts": [], "forbid_paths": [], "allow_load_testing": False, "redact_patterns": []},
     "parallel": {"enabled": True, "max_agents": 3},
+    "risk": {"sensitive_paths": {}, "rules": [], "unknown_floor": "MEDIUM"},
     "routing": {"fast_max_files": 3, "fast_max_lines": 80, "full_min_files": 15, "full_min_lines": 800,
                 "sensitive_paths": [], "full_suite_max_seconds": 10, "small_suite_files": 5},
     "artifacts": {"keep_runs": 10},
@@ -396,6 +399,13 @@ def semantic_qep(q: dict) -> tuple[list, list]:
                 errs.append(f"assignment {a['id']}: depends_on unknown assignment {d['assignment']}")
             if d["assignment"] == a["id"]:
                 errs.append(f"assignment {a['id']}: depends on itself")
+    byid = {a["id"]: a for a in q.get("assignments", [])}
+    for g in (q.get("risk") or {}).get("gates", []):  # mandatory risk gates cannot be removed or downgraded
+        a = byid.get(g.get("assignment"))
+        if (not a or a["action"] != "RUN" or a["skill"] != g["skill"]
+                or DEPTH_RANK.get(a.get("depth") or "QUICK", 1) < DEPTH_RANK[g["min_depth"]]):
+            errs.append(f"mandatory risk gate {g['id']} ({g['category']}: {g['skill']} >= {g['min_depth']}) "
+                        "is missing, skipped or downgraded in the assignments")
     if not errs:
         cyc = _find_cycle(q.get("assignments", []))
         if cyc:
@@ -534,6 +544,7 @@ KINDS = {
     "qep": ("qep.schema.json", semantic_qep),
     "result": ("result.schema.json", semantic_result),
     "config": ("config.schema.json", semantic_config),
+    "risk": ("risk.schema.json", lambda doc: ([], [])),
 }
 
 
@@ -2107,7 +2118,7 @@ def cmd_new_run(a, root, cfg):
 RUNTIME_SKILLS = {"qadozer-e2e", "qadozer-performance"}
 
 
-UNPLANNED_SKILLS = ("qadozer-responder", "qadozer-reporter", "qadozer-docs", "qadozer-analyzer")
+UNPLANNED_SKILLS = ("qadozer-responder", "qadozer-reporter", "qadozer-docs", "qadozer-analyzer", "qadozer-risk-assessment")
 
 
 def minimal_qep(root: Path, rid: str, a) -> dict:
@@ -2179,21 +2190,8 @@ def cmd_put_qep(a, root, cfg):
     _print_issues(errs, warns, "qep")
     if errs:
         return 1
-    target = d / "qep.json"
-    if target.exists():
-        prev = load_json(target)
-        rev = prev.get("revision", 1)
-        atomic_write(d / f"qep.r{rev}.json", target.read_text(encoding="utf-8"))
-        q["revision"] = rev + 1
-    else:
-        q.setdefault("revision", 1)
-    q.setdefault("created_at", now_iso())
-    atomic_write(target, dump(q))
-    append_event(d, {"event": "analysis_completed", "revision": q["revision"]})
-    st = _state(d)
-    st["wave"] = [x["id"] for x in compute_schedule(q, load_run(d)[1]) if x["state"] in ("READY", "READY_PARTIAL")]
-    _save_state(d, st)
-    print(f"stored qep revision {q['revision']} -> {target.relative_to(root)}")
+    store_qep_revision(d, q)
+    print(f"stored qep revision {q['revision']} -> {(d / 'qep.json').relative_to(root)}")
     _print_ready(d)
     return 0
 
@@ -2362,6 +2360,12 @@ def cmd_template(a, root, cfg):
 
 def cmd_route(a, root, cfg):
     r = compute_route(root, cfg, a.base)
+    seed = seed_assessment(root, cfg, a.base) if r["files"] else None
+    if seed:
+        lv = {n: c["level"] for n, c in seed["categories"].items() if _rl(c["level"]) >= 2}
+        ov = _max_level("LOW", *lv.values())
+        r["risk"] = {"overall": ov, "categories": lv, "required_path": required_path(ov),
+                     "assess": _rl(ov) >= 2 and PATH_RANK[r["path"]] >= 2}
     if a.json:
         print(dump(r), end="")
         return 0
@@ -2369,6 +2373,11 @@ def cmd_route(a, root, cfg):
     print(f"[qadozer] route {r['path']}: {'; '.join(r['reasons'])}")
     print("changed: " + (", ".join(f"{f['path']} (+{f['added']}/-{f['removed']})" for f in r["files"][:12]) or "none")
           + (f" ... {len(r['files']) - 12} more" if len(r["files"]) > 12 else "") + f" [{lines}]")
+    if seed:
+        rk = r["risk"]
+        print(f"risk seed: {rk['overall']} ({', '.join(f'{n} {v}' for n, v in rk['categories'].items()) or 'no category above LOW'})"
+              + (f"; risk requires {rk['required_path']}" + (" - run qadozer-risk-assessment" if rk["assess"] else "")
+                 if PATH_RANK[rk["required_path"]] > PATH_RANK[r["path"]] or rk["assess"] else ""))
     print(f"related tests: {', '.join(r['related_tests'][:10]) or 'none found'} "
           f"({len(r['related_tests'])} of {r['test_files_total']} test files)")
     if r["knowledge"] is None:
@@ -2639,6 +2648,536 @@ def cmd_changes(a, root, cfg):
     return 1 if out["errors"] else 0
 
 
+# --------------------------------------------------------------------------- risk assessment (analysis -> risk -> QEP)
+
+RISK_ORDER = {"LOW": 1, "MEDIUM": 2, "HIGH": 3, "CRITICAL": 4}
+RISK_CATEGORIES = ["change_scope", "cross_module", "business_logic", "security", "data", "api_contract",
+                   "performance", "concurrency", "regression", "infrastructure"]
+RISK_DEPTH = {"MEDIUM": "QUICK", "HIGH": "FOCUSED", "CRITICAL": "DEEP"}
+DEPTH_RANK = {"SKIP": 0, "QUICK": 1, "FOCUSED": 2, "DEEP": 3}
+PATH_RANK = {"FAST": 1, "STANDARD": 2, "FULL": 3}
+# Categories whose missing evidence is raised to risk.unknown_floor (unknown is not safe).
+FLOOR_ON_MISSING = {"security", "data", "business_logic", "api_contract"}
+# category -> [(skill, mode, minimum category level)]. Depth comes from the category's own level.
+CATEGORY_CHECKS = {
+    "security": [("qadozer-security", "STATIC", "MEDIUM"), ("qadozer-functional", None, "HIGH"),
+                 ("qadozer-security", "DYNAMIC", "CRITICAL")],
+    "data": [("qadozer-functional", None, "MEDIUM"), ("qadozer-security", "STATIC", "HIGH"),
+             ("qadozer-architecture", None, "HIGH")],
+    "business_logic": [("qadozer-functional", None, "MEDIUM")],
+    "api_contract": [("qadozer-functional", None, "MEDIUM"), ("qadozer-architecture", None, "MEDIUM")],
+    "cross_module": [("qadozer-architecture", None, "MEDIUM"), ("qadozer-functional", None, "HIGH")],
+    "regression": [("qadozer-functional", None, "MEDIUM"), ("qadozer-e2e", None, "HIGH")],
+    "performance": [("qadozer-performance", "STATIC", "MEDIUM"), ("qadozer-performance", "BENCHMARK", "CRITICAL")],
+    "concurrency": [("qadozer-functional", None, "MEDIUM"), ("qadozer-performance", "STATIC", "HIGH")],
+    "infrastructure": [("qadozer-security", "STATIC", "MEDIUM"), ("qadozer-architecture", None, "HIGH")],
+    "change_scope": [("qadozer-architecture", None, "HIGH")],
+}
+CATEGORY_FOCUS = {
+    "security": ["authn/authz on every entry point touched", "input validation and injection", "secrets/PII in logs and responses"],
+    "data": ["transaction rollback on partial failure", "null/boundary values and constraints", "concurrent updates; migration reversibility"],
+    "business_logic": ["rule boundaries and rounding", "error and empty-input paths"],
+    "api_contract": ["response shape/status codes unchanged for existing clients", "required vs optional fields"],
+    "cross_module": ["callers of the shared component", "layering and import direction"],
+    "regression": ["existing behavior next to the change", "tests that cover the touched code"],
+    "performance": ["queries or calls inside loops", "unbounded result sets and payloads"],
+    "concurrency": ["shared mutable state", "ordering and idempotency of retries"],
+    "infrastructure": ["config/secret handling", "deploy and rollback impact"],
+    "change_scope": ["size and complexity of the change"],
+}
+GATE_RULES = [  # (category, minimum level, skill, mode, minimum depth by level)
+    ("security", "HIGH", "qadozer-security", "STATIC", {"HIGH": "FOCUSED", "CRITICAL": "DEEP"}),
+    ("data", "HIGH", "qadozer-functional", None, {"HIGH": "FOCUSED", "CRITICAL": "DEEP"}),
+    ("data", "HIGH", "qadozer-security", "STATIC", {"HIGH": "QUICK", "CRITICAL": "FOCUSED"}),
+]
+RISK_PATH = {
+    "security": re.compile(r"(?i)(auth|login|passw|secret|token|crypt|permission|\bacl\b|role|session|credential|oauth|jwt|csrf|cors|sanitiz)"),
+    "data": re.compile(r"(?i)(migrat|schema|\.sql$|(^|/)(db|database|models?|repo|repositor\w*)(/|\.|_)|transaction|ledger)"),
+    "api_contract": re.compile(r"(?i)(api|route|controller|endpoint|openapi|swagger|graphql|\.proto$|serializ)"),
+    "business_logic": re.compile(r"(?i)(payment|billing|checkout|order|pricing|price|invoice|coupon|discount|cart|\btax|money|refund|ledger|inventory)"),
+    "infrastructure": re.compile(r"(?i)(dockerfile|docker-compose|\.github/|\.gitlab|terraform|\.tf$|k8s|helm|nginx|\.env|deploy|\.ya?ml$"
+                                 r"|jenkins|ansible|requirements\.txt|package(-lock)?\.json|pyproject|composer\.(json|lock)|go\.(mod|sum)|cargo\.)"),
+    "cross_module": re.compile(r"(?i)(^|/)(common|shared|core|utils?|lib|base|middleware|kernel)(/|\.)"),
+}
+RISK_CODE = {
+    "data": re.compile(r"(?i)\b(drop|truncate|alter)\s+(table|column|index|database)|delete\s+from|\bupdate\s+\w+\s+set\b"
+                       r"|\.commit\(|rollback|begin\s+transaction|executemany|bulk_"),
+    "destructive": re.compile(r"(?i)\b(drop\s+(table|column|database)|truncate\b)"),
+    "performance": re.compile(r"(?i)(select\s.+\sfrom|\.query\(|\.execute\(|requests\.(get|post)|fetch\(|sleep\(|while\s+true|\.all\(\))"),
+    "concurrency": re.compile(r"(?i)\b(thread|threading|lock|mutex|asyncio|async\s+def|await|atomic|multiprocessing|worker|celery|queue)\b"),
+}
+UI_PATH = re.compile(r"(?i)(\.(jsx|tsx|vue|svelte|html|css|scss)$|(^|/)(templates?|views?|components?|pages?|public|static)/)")
+DOC_EXT = {".md", ".txt", ".rst", ".adoc"}
+
+
+def _rl(level: str) -> int:
+    return RISK_ORDER[level]
+
+
+def _max_level(*levels) -> str:
+    return max(levels, key=_rl)
+
+
+def derive_level(c: dict) -> str:
+    """Declared level, raised (never lowered below the declared level) by impact/likelihood/blast/reversibility factors."""
+    declared = c.get("level") or "LOW"
+    f = c.get("factors")
+    if not f:
+        return declared
+    lvl = {"LOW": 1, "MEDIUM": 2, "HIGH": 3, "CRITICAL": 4}.get(f.get("impact", "LOW"), 1)
+    if lvl >= 3 and (f.get("reversibility") == "IRREVERSIBLE" or f.get("blast_radius") == "SYSTEM"):
+        lvl += 1
+    if f.get("likelihood") == "LOW" and lvl <= 2:  # low likelihood only softens low-impact risks
+        lvl -= 1
+    names = {1: "LOW", 2: "MEDIUM", 3: "HIGH", 4: "CRITICAL"}
+    return _max_level(declared, names[max(1, min(4, lvl))])
+
+
+def _rule_floors(files: list, cfg: dict) -> dict:
+    """Project rules and sensitive paths: {category: (level, reason)} floors from changed files (path rules only)."""
+    out = {}
+    rk = cfg.get("risk", {})
+    for cat, globs in (rk.get("sensitive_paths") or {}).items():
+        hit = [f for f in files if any(path_matches(f, g) for g in globs)]
+        if hit:
+            out[cat] = (_max_level("HIGH", out.get(cat, ("LOW", ""))[0]), f"sensitive path {hit[0]}")
+    for r in rk.get("rules") or []:
+        if r.get("paths") and not r.get("pattern"):
+            hit = [f for f in files if any(path_matches(f, g) for g in r["paths"])]
+            if hit:
+                cur = out.get(r["category"], ("LOW", ""))
+                if _rl(r["level"]) > _rl(cur[0]):
+                    out[r["category"]] = (r["level"], r.get("reason") or f"project rule on {hit[0]}")
+    return out
+
+
+def effective_risk(assess: dict, cfg: dict) -> dict:
+    """Per-category effective levels. Evidence gaps and project rules can only raise a level, never lower it."""
+    cats = assess.get("categories") or {}
+    files = (assess.get("affected") or {}).get("files") or []
+    floors = _rule_floors(files, cfg)
+    unk_floor = cfg.get("risk", {}).get("unknown_floor", "MEDIUM")
+    eff = {}
+    for name in RISK_CATEGORIES:
+        c = cats.get(name)
+        if c is None:
+            c = {"level": "LOW", "evidence_state": "MISSING"}
+        lvl, why = derive_level(c), []
+        state = c.get("evidence_state") or "INFERRED"
+        if state == "MISSING" and name in FLOOR_ON_MISSING and _rl(lvl) < _rl(unk_floor):
+            lvl = unk_floor
+            why.append("no evidence: raised to " + unk_floor)
+        if name in floors and _rl(floors[name][0]) > _rl(lvl):
+            lvl = floors[name][0]
+            why.append(floors[name][1])
+        eff[name] = {"level": lvl, "declared": c.get("level") or "LOW", "evidence_state": state, "raised_by": why,
+                     "triggers": list(c.get("triggers") or []) + why, "evidence": c.get("evidence") or [],
+                     "refs": c.get("refs") or [], "scenarios": c.get("scenarios") or []}
+    return eff
+
+
+def risk_confidence(eff: dict) -> str:
+    missing = [n for n, e in eff.items() if e["evidence_state"] == "MISSING"]
+    inferred = [n for n, e in eff.items() if e["evidence_state"] == "INFERRED"]
+    if len(missing) > 2 or any(_rl(eff[n]["level"]) >= 3 for n in missing):
+        return "LOW"
+    if missing or len(inferred) > 2:
+        return "MEDIUM"
+    return "HIGH"
+
+
+def required_path(overall: str) -> str:
+    return {"LOW": "FAST", "MEDIUM": "STANDARD"}.get(overall, "FULL")
+
+
+def _check_key(skill, mode):
+    return (skill, mode)
+
+
+def build_risk_plan(assess: dict, cfg: dict, selected: str | None = None) -> dict:
+    """Pure function: assessment -> required path, checks, mandatory gates, skips, conflicts. No I/O."""
+    eff = effective_risk(assess, cfg)
+    overall = _max_level(*[e["level"] for e in eff.values()])  # max: low categories can never dilute a high one
+    req = required_path(overall)
+    path = req if not selected or PATH_RANK[selected] < PATH_RANK[req] else selected
+    escalations, conflicts = [], []
+    if selected and PATH_RANK[selected] < PATH_RANK[req]:
+        top = [f"{n} {e['level']}" for n, e in eff.items() if _rl(e["level"]) >= _rl(overall) and _rl(overall) >= 3] or [overall]
+        escalations.append(f"selected mode {selected} raised to {req}: overall risk {overall} ({', '.join(top[:4])})")
+    need, skipped = {}, {}
+    ui = bool(assess.get("ui_touched"))
+    files = (assess.get("affected") or {}).get("files") or []
+    for cat, checks in CATEGORY_CHECKS.items():
+        e = eff[cat]
+        for skill, mode, minlvl in checks:
+            k = _check_key(skill, mode)
+            if _rl(e["level"]) < _rl(minlvl) or (skill == "qadozer-e2e" and not ui):
+                why = "no UI in scope" if skill == "qadozer-e2e" and _rl(e["level"]) >= _rl(minlvl) else f"{cat} is {e['level']} (needs {minlvl}+)"
+                skipped.setdefault(k, why)
+                continue
+            n = need.setdefault(k, {"depth": "QUICK", "cats": [], "refs": [], "focus": []})
+            if DEPTH_RANK[RISK_DEPTH[e["level"]]] > DEPTH_RANK[n["depth"]]:
+                n["depth"] = RISK_DEPTH[e["level"]]
+            n["cats"].append(cat)
+            n["refs"] += e["refs"] or files
+            n["focus"] += CATEGORY_FOCUS.get(cat, []) + e["scenarios"]
+    gates = []
+    for cat, minlvl, skill, mode, depths in GATE_RULES:
+        lvl = eff[cat]["level"]
+        if _rl(lvl) < _rl(minlvl):
+            continue
+        k = _check_key(skill, mode)
+        n = need.setdefault(k, {"depth": "QUICK", "cats": [], "refs": list(eff[cat]["refs"] or files), "focus": []})
+        if cat not in n["cats"]:
+            n["cats"].append(cat)
+        if DEPTH_RANK[depths[lvl]] > DEPTH_RANK[n["depth"]]:
+            n["depth"] = depths[lvl]
+        skipped.pop(k, None)
+        g = {"category": cat, "skill": skill, "min_depth": depths[lvl],
+             "reason": f"{cat} risk {lvl} requires {skill.replace('qadozer-', '')}"
+                       f"{' ' + mode if mode else ''} at {depths[lvl]}+ (cannot be skipped or downgraded)"}
+        if mode:
+            g["mode"] = mode
+        gates.append(g)
+    enabled = set(cfg.get("enabled_skills") or SKILLS)
+    for g in gates:
+        if g["skill"] not in enabled:
+            conflicts.append(f"{g['skill']} is disabled in config but mandatory gate '{g['category']}' requires it: "
+                             "gate stays unmet and the verdict cannot PASS")
+    if path != req and PATH_RANK[path] > PATH_RANK[req]:
+        escalations.append(f"mode {path} chosen above risk-required {req}: assignments still follow category risk")
+    order = [("qadozer-architecture", None), ("qadozer-functional", None), ("qadozer-security", "STATIC"),
+             ("qadozer-performance", "STATIC"), ("qadozer-security", "DYNAMIC"), ("qadozer-performance", "BENCHMARK"),
+             ("qadozer-e2e", None)]
+    plan = []
+    for k in order:
+        if k not in need:
+            continue
+        n = need[k]
+        x = {"_key": k, "skill": k[0], "action": "RUN", "depth": n["depth"],
+             "reason": "risk: " + ", ".join(f"{c} {eff[c]['level']}" for c in dict.fromkeys(n["cats"])),
+             "scope_refs": list(dict.fromkeys(n["refs"])), "focus": list(dict.fromkeys(n["focus"])),
+             "risk_categories": list(dict.fromkeys(n["cats"])),
+             "parallel_safe": not (k[0] == "qadozer-e2e" or k[1] in ("DYNAMIC", "BENCHMARK"))}
+        if k[1]:
+            x["mode"] = k[1]
+        deps = []
+        if k[0] in ("qadozer-e2e",) or k[1] == "BENCHMARK":
+            deps.append(("qadozer-functional", None, "functional"))
+        if k[1] == "DYNAMIC":
+            deps += [("qadozer-security", "STATIC", "security_safety"), ("qadozer-functional", None, "functional")]
+        x["_deps"] = [d for d in deps if (d[0], d[1]) in need]
+        plan.append(x)
+    return {"eff": eff, "overall": overall, "confidence": risk_confidence(eff), "required_path": req, "selected_path": selected,
+            "path": path, "escalations": escalations, "conflicts": conflicts, "gates": gates, "assignments": plan,
+            "skipped": {f"{k[0]}{':' + k[1] if k[1] else ''}": v for k, v in skipped.items()
+                        if k not in need}}
+
+
+def merge_plan(q: dict, plan: dict) -> dict:
+    """Merge the risk plan into the QEP incrementally. Existing assignments keep their ids; those whose depth or
+    scope grew are 'invalidated' (rerun); nothing already planned is ever dropped or downgraded."""
+    asg = q.setdefault("assignments", [])
+    runs = {(x["skill"], x.get("mode")): x for x in asg if x["action"] == "RUN"}
+    used = {x["id"] for x in asg}
+
+    def new_id():
+        n = 1
+        while f"A{n}" in used:
+            n += 1
+        used.add(f"A{n}")
+        return f"A{n}"
+    out = {"added": [], "invalidated": [], "unchanged": []}
+    ids = {}
+    for p in plan["assignments"]:
+        k, cur = p["_key"], runs.get(p["_key"])
+        if cur is None:
+            x = {kk: v for kk, v in p.items() if not kk.startswith("_")}
+            x["id"] = new_id()
+            asg.append(x)
+            runs[k] = x
+            out["added"].append(x["id"])
+        else:
+            deeper = DEPTH_RANK[p["depth"]] > DEPTH_RANK.get(cur.get("depth") or "QUICK", 1)
+            wider = bool(set(p["scope_refs"]) - set(cur.get("scope_refs") or []))
+            if deeper or wider:
+                cur["depth"] = p["depth"] if deeper else cur.get("depth", p["depth"])
+                cur["scope_refs"] = list(dict.fromkeys((cur.get("scope_refs") or []) + p["scope_refs"]))
+                cur["focus"] = list(dict.fromkeys((cur.get("focus") or []) + p["focus"]))
+                cur["reason"] = p["reason"]
+                out["invalidated"].append(cur["id"])
+            else:
+                out["unchanged"].append(cur["id"])
+            cur["risk_categories"] = list(dict.fromkeys((cur.get("risk_categories") or []) + p["risk_categories"]))
+        ids[k] = runs[k]["id"]
+    for p in plan["assignments"]:
+        x = runs[p["_key"]]
+        deps = [{"assignment": ids[(s, m)], "gate": g} for s, m, g in p["_deps"]]
+        have = {d["assignment"] for d in x.get("depends_on", [])}
+        add = [d for d in deps if d["assignment"] not in have and d["assignment"] != x["id"]]
+        if add:
+            x["depends_on"] = x.get("depends_on", []) + add
+        if not p["parallel_safe"]:
+            x["parallel_safe"] = False
+    ran = {s for s, _ in runs}
+    asg[:] = [x for x in asg if not (x["action"] == "SKIP" and x["skill"] in ran and x.get("risk_categories") is not None)]
+    have_skip = {x["skill"] for x in asg}
+    for sk in ("qadozer-architecture", "qadozer-functional", "qadozer-security", "qadozer-performance", "qadozer-e2e"):
+        if sk in have_skip:
+            continue
+        why = [v for k2, v in plan["skipped"].items() if k2.split(":")[0] == sk]
+        asg.append({"id": new_id(), "skill": sk, "action": "SKIP", "depth": "SKIP", "risk_categories": [],
+                    "reason": "risk assessment: " + (why[0] if why else "no category requires it")})
+    old = {g["id"]: g for g in (q.get("risk") or {}).get("gates", [])}
+    gates = list(old.values())
+    for g in plan["gates"]:
+        key = (g["category"], g["skill"], g.get("mode"))
+        cur = next((o for o in gates if (o["category"], o["skill"], o.get("mode")) == key), None)
+        tgt = runs[(g["skill"], g.get("mode"))]
+        if cur:
+            if DEPTH_RANK[g["min_depth"]] > DEPTH_RANK[cur["min_depth"]]:
+                cur["min_depth"] = g["min_depth"]
+            cur["assignment"] = tgt["id"]
+        else:
+            g = dict(g, assignment=tgt["id"], id=f"G{len(gates) + 1}")
+            gates.append(g)
+        if DEPTH_RANK[tgt.get("depth") or "QUICK"] < DEPTH_RANK[(cur or g)["min_depth"]]:
+            tgt["depth"] = (cur or g)["min_depth"]
+    skips = [f"{k}: {v}" for k, v in plan["skipped"].items()]
+    eff = plan["eff"]
+    q["risk"] = {"level": plan["overall"], "confidence": plan["confidence"], "path": plan["path"],
+                 "selected_path": plan["selected_path"] or plan["path"],
+                 "factors": [f"{n}: {t}" for n, e in eff.items() if _rl(e["level"]) >= 2 for t in e["triggers"][:2]][:10],
+                 "categories": {n: e["level"] for n, e in eff.items()}, "gates": gates, "skipped": skips,
+                 "escalations": plan["escalations"], "conflicts": plan["conflicts"]}
+    return out
+
+
+def _waves(asg: list) -> list:
+    run = [x for x in asg if x["action"] == "RUN"]
+    level, left = {}, list(run)
+    for _ in range(len(run) + 1):
+        for x in list(left):
+            deps = [d["assignment"] for d in x.get("depends_on", []) if d["assignment"] in {r["id"] for r in run}]
+            if all(d in level for d in deps):
+                level[x["id"]] = 1 + max([level[d] for d in deps], default=0)
+                left.remove(x)
+    waves = {}
+    for x in run:
+        waves.setdefault(level.get(x["id"], 1), []).append(x)
+    return [{"wave": n, "run": [x["id"] for x in v], "parallel": [x["id"] for x in v if x.get("parallel_safe", True)]
+             if len(v) > 1 else []} for n, v in sorted(waves.items())]
+
+
+def risk_report(assess: dict, plan: dict, q: dict, changes: dict | None = None) -> dict:
+    eff, risk = plan["eff"], q["risk"]
+    out = {"overall": plan["overall"], "confidence": plan["confidence"], "categories": risk["categories"],
+           "path": plan["path"], "required_path": plan["required_path"], "escalations": plan["escalations"],
+           "conflicts": plan["conflicts"],
+           "evidence": {n: {"triggers": e["triggers"][:4], "evidence": e["evidence"][:4]} for n, e in eff.items() if _rl(e["level"]) >= 2},
+           "affected": assess.get("affected") or {},
+           "required": [{"id": x["id"], "skill": x["skill"].replace("qadozer-", ""), "mode": x.get("mode"), "depth": x.get("depth"),
+                         "categories": x.get("risk_categories", [])} for x in q["assignments"] if x["action"] == "RUN"],
+           "gates": risk["gates"], "skipped": risk["skipped"], "order": _waves(q["assignments"]),
+           "unknowns": list(dict.fromkeys((assess.get("unknowns") or []) +
+                                          [f"{n}: no evidence" for n, e in eff.items() if e["evidence_state"] == "MISSING"])),
+           "limitations": assess.get("limitations") or []}
+    if changes:
+        out["plan_changes"] = changes
+    return out
+
+
+def _added_by_file(root: Path, base: str | None) -> dict:
+    out = subprocess.run(["git", "diff", "-U0", base or "HEAD"], cwd=root, capture_output=True, text=True, timeout=30).stdout
+    cur, text = None, {}
+    for line in out.splitlines():
+        if line.startswith("+++ "):
+            cur = line[6:] if line.startswith("+++ b/") else None
+        elif cur and line.startswith("+"):
+            text[cur] = text.get(cur, "") + line[1:] + "\n"
+    for f in subprocess.run(["git", "ls-files", "--others", "--exclude-standard"], cwd=root, capture_output=True,
+                            text=True, timeout=30).stdout.split():
+        try:
+            text[f] = (root / f).read_text(encoding="utf-8", errors="replace")[:200_000]
+        except OSError:
+            pass
+    return text
+
+
+def seed_assessment(root: Path, cfg: dict, base: str | None = None) -> dict:
+    """Cheap deterministic first pass from the diff only (paths, constructs, size). The risk-assessment skill refines it
+    with analyzer findings; it never replaces the analyzer and never scans the codebase."""
+    stats = diff_stats(root, base)
+    stats = [s for s in stats if not s[0].startswith(".qadozer/")]
+    files = [f for f, _, _ in stats]
+    removed = {f: d for f, _, d in stats}
+    lines = sum(a + d for _, a, d in stats)
+    text = _added_by_file(root, base)
+    code = [f for f in files if Path(f).suffix in CODE_EXT and not TEST_FILE.search(f)]
+    nontest = [f for f in files if Path(f).suffix not in DOC_EXT and not TEST_FILE.search(f)]
+    r = cfg["routing"]
+    cats = {n: {"level": "LOW", "evidence_state": "OBSERVED" if files else "MISSING", "evidence": [], "triggers": [], "refs": []}
+            for n in RISK_CATEGORIES}
+
+    def raise_(cat, level, trigger, refs=()):
+        c = cats[cat]
+        if _rl(level) > _rl(c["level"]):
+            c["level"] = level
+        c["triggers"].append(trigger)
+        c["refs"] = list(dict.fromkeys(c["refs"] + list(refs)))
+        c["evidence"] += [f"diff: {x}" for x in refs][:3]
+    if not nontest:
+        pass  # docs/tests only: every category stays LOW
+    else:
+        for cat in ("security", "data", "api_contract", "business_logic", "infrastructure", "cross_module"):
+            ph = [f for f in (nontest if cat in ("infrastructure", "data") else code) if RISK_PATH[cat].search(f)]
+            if cat == "security":
+                ch = [f for f in code if SENSITIVE_CODE.search(text.get(f, ""))]
+            elif cat == "data":
+                ch = [f for f in nontest if RISK_CODE["data"].search(text.get(f, ""))]
+            else:
+                ch = []
+            if cat == "security" and (ph or ch):
+                raise_(cat, "HIGH" if ph else "MEDIUM", "sensitive " + ("path " + ph[0] if ph else "construct in " + ch[0]), ph or ch)
+            elif cat == "data" and (ph or ch):
+                lvl = "HIGH" if ph and ch else "MEDIUM"
+                bad = [f for f in files if RISK_CODE["destructive"].search(text.get(f, ""))]
+                if bad:
+                    lvl = "CRITICAL" if any(RISK_PATH["data"].search(f) for f in bad) else "HIGH"
+                raise_(cat, lvl, "destructive schema/data operation in " + bad[0] if bad else "data path/operation " + (ph or ch)[0], ph or ch)
+            elif cat == "api_contract" and ph:
+                raise_(cat, "HIGH" if any(removed.get(f) for f in ph) else "MEDIUM", "API surface change " + ph[0], ph)
+            elif cat == "business_logic" and ph:
+                raise_(cat, "HIGH", "money/order/pricing logic " + ph[0], ph)
+            elif cat == "infrastructure" and ph:
+                raise_(cat, "HIGH" if any(re.search(r"(?i)prod", f) for f in ph) else "MEDIUM", "infra/deploy/dependency file " + ph[0], ph)
+            elif cat == "cross_module" and ph:
+                raise_(cat, "HIGH", "shared component " + ph[0], ph)
+        tops = {f.split("/")[0] if "/" in f else "." for f in code}
+        if len(tops) >= 3:
+            raise_("cross_module", "MEDIUM", f"change spans {len(tops)} top-level modules", code[:3])
+        for cat in ("performance", "concurrency"):
+            ch = [f for f in code if RISK_CODE[cat].search(text.get(f, ""))]
+            if ch:
+                lvl = "HIGH" if cat == "concurrency" and cats["data"]["level"] != "LOW" else "MEDIUM"
+                raise_(cat, lvl, f"{cat} construct in {ch[0]}", ch)
+        if code and cats["business_logic"]["level"] == "LOW" and lines:
+            cats["business_logic"]["evidence_state"] = "INFERRED"  # semantics need the analyzer's reading
+        if code:
+            rt = revalidation_plan(root, cfg, files, [], False)["related_tests"]
+            if not rt:
+                raise_("regression", "MEDIUM", "no related tests found for the changed code", code[:2])
+                cats["regression"]["evidence_state"] = "INFERRED"
+    if len(files) >= r["full_min_files"] or lines >= r["full_min_lines"]:
+        raise_("change_scope", "HIGH", f"large change ({len(files)} files, {lines} lines)")
+    elif len(files) > r["fast_max_files"] or lines > r["fast_max_lines"]:
+        raise_("change_scope", "MEDIUM", f"{len(files)} files, {lines} lines")
+    for rule in cfg.get("risk", {}).get("rules") or []:  # pattern rules need the diff text
+        if rule.get("pattern"):
+            pat = re.compile(rule["pattern"])
+            hit = [f for f in files if (not rule.get("paths") or any(path_matches(f, g) for g in rule["paths"])) and pat.search(text.get(f, ""))]
+            if hit:
+                raise_(rule["category"], rule["level"], rule.get("reason") or f"project rule /{rule['pattern']}/ in {hit[0]}", hit)
+    for cat, (lvl, why) in _rule_floors(files, cfg).items():
+        raise_(cat, lvl, why, [f for f in files if any(path_matches(f, g) for g in
+                                                       (cfg["risk"].get("sensitive_paths", {}).get(cat, []) +
+                                                        [g2 for rl in cfg["risk"].get("rules", []) if rl["category"] == cat for g2 in rl.get("paths", [])]))][:3])
+    return {"schema_version": SCHEMA_VERSION, "source": "seed", "categories": cats,
+            "affected": {"files": files, "features": [], "dependencies": []},
+            "ui_touched": any(UI_PATH.search(f) for f in files),
+            "unknowns": ([] if files else ["no changes found: nothing to assess"]) +
+                        ["business semantics, callers and dependencies not yet reviewed (seed is diff-only)"],
+            "limitations": ["seed derived from paths, constructs and size only"]}
+
+
+def store_qep_revision(d: Path, q: dict, event: dict | None = None) -> int:
+    target = d / "qep.json"
+    if target.exists():
+        prev = load_json(target)
+        rev = prev.get("revision", 1)
+        atomic_write(d / f"qep.r{rev}.json", target.read_text(encoding="utf-8"))
+        q["revision"] = rev + 1
+    else:
+        q.setdefault("revision", 1)
+    q.setdefault("created_at", now_iso())
+    atomic_write(target, dump(q))
+    append_event(d, dict({"event": "analysis_completed", "revision": q["revision"]}, **(event or {})))
+    st = _state(d)
+    st["wave"] = [x["id"] for x in compute_schedule(q, load_run(d)[1]) if x["state"] in ("READY", "READY_PARTIAL")]
+    _save_state(d, st)
+    return q["revision"]
+
+
+def _overlay(stored: dict, upd: dict) -> dict:
+    """Reassessment input carries only the categories that changed; everything else is kept."""
+    out = copy.deepcopy(stored)
+    out["categories"] = dict(out.get("categories") or {})
+    out["categories"].update(upd.get("categories") or {})
+    aff = out.setdefault("affected", {"files": [], "features": [], "dependencies": []})
+    for k, v in (upd.get("affected") or {}).items():
+        aff[k] = list(dict.fromkeys((aff.get(k) or []) + v))
+    for k in ("unknowns", "limitations"):
+        out[k] = list(dict.fromkeys((out.get(k) or []) + (upd.get(k) or [])))
+    if upd.get("ui_touched"):
+        out["ui_touched"] = True
+    out["source"] = "reassessment"
+    return out
+
+
+def cmd_risk(a, root, cfg):
+    if a.risk_cmd == "seed":
+        print(dump(seed_assessment(root, cfg, a.base)), end="")
+        return 0
+    assess = load_json(a.file)
+    errs, warns = validate_doc("risk", assess)
+    _print_issues(errs, warns, "risk")
+    if errs:
+        return 1
+    d = resolve_run(root, cfg, a.run) if a.run else None
+    q = load_json(d / "qep.json") if d and (d / "qep.json").is_file() else None
+    reassess = a.risk_cmd == "reassess"
+    if reassess:
+        if not d or not (d / "risk.json").is_file():
+            raise QdzError("reassess needs a run with a stored risk assessment (use 'risk plan' first)")
+        before = {n: e["level"] for n, e in effective_risk(load_json(d / "risk.json"), cfg).items()}
+        assess = _overlay(load_json(d / "risk.json"), assess)
+    plan = build_risk_plan(assess, cfg, a.mode)
+    changed = sorted(n for n, e in plan["eff"].items() if reassess and before.get(n) != e["level"])
+    if q is None:
+        files = (assess.get("affected") or {}).get("files") or []
+        if d and not files:
+            raise QdzError("risk plan needs a QEP (analyzer draft) or affected.files to build the scope")
+        q = {"schema_version": SCHEMA_VERSION, "run_id": d.name if d else "preview", "objective": a.objective or "risk-driven review",
+             "scope": {"type": "CHANGE", "in": [{"ref": f, "kind": "file"} for f in files]}, "assignments": []}
+    deps = (assess.get("affected") or {}).get("dependencies") or []
+    have = {x["ref"] for x in q["scope"].get("in", []) + q["scope"].get("dependencies", [])}
+    newdeps = [{"ref": x, "kind": "file"} for x in deps if x not in have]
+    if newdeps:
+        q["scope"].setdefault("dependencies", []).extend(newdeps)
+    stale = []
+    changes = merge_plan(q, plan)
+    if d:
+        for aid in changes["invalidated"]:  # an invalidated check must rerun: its old result moves to history
+            res = d / "results" / f"{aid}.json"
+            if res.exists():
+                n = 1
+                while (d / "results" / "history" / f"{aid}.{n}.json").exists():
+                    n += 1
+                (d / "results" / "history").mkdir(exist_ok=True)
+                os.replace(res, d / "results" / "history" / f"{aid}.{n}.json")
+                stale.append(aid)
+    errs, warns = validate_doc("qep", q)
+    _print_issues(errs, warns, "qep")
+    if errs:
+        return 1
+    if d:
+        atomic_write(d / "risk.json", dump(assess))
+        store_qep_revision(d, q, {"risk": plan["overall"], "reassessed": changed} if reassess else {"risk": plan["overall"]})
+    out = risk_report(assess, plan, q, dict(changes, categories_changed=changed, results_archived=stale) if reassess else None)
+    print(dump(out), end="")
+    return 0
+
+
 def build_parser():
     p = argparse.ArgumentParser(prog="qdz.py", description="QADozer mechanical helper")
     p.add_argument("--root", help="workspace root (default: git toplevel or cwd)")
@@ -2669,6 +3208,13 @@ def build_parser():
     s = sub.add_parser("route", help="FAST/STANDARD/FULL suggestion, related tests and matching knowledge (writes nothing)")
     s.add_argument("--base", help="git base ref (default HEAD)"); s.add_argument("--json", action="store_true")
     s.set_defaults(fn=cmd_route)
+    s = sub.add_parser("risk", help="risk assessment: seed from the diff, plan the QEP from risk, reassess changed categories")
+    rs = s.add_subparsers(dest="risk_cmd", required=True)
+    m = rs.add_parser("seed"); m.add_argument("--base")
+    for nm in ("plan", "reassess"):
+        m = rs.add_parser(nm); m.add_argument("file"); m.add_argument("--run"); m.add_argument("--objective")
+        m.add_argument("--mode", choices=["FAST", "STANDARD", "FULL"], help="path the user selected (risk can only raise it)")
+    s.set_defaults(fn=cmd_risk)
     s = sub.add_parser("consolidate"); s.add_argument("--run", default="latest")
     s.add_argument("--merge", action="append", help="comma-separated finding ids proven equivalent")
     s.add_argument("--json", action="store_true"); s.set_defaults(fn=cmd_consolidate)

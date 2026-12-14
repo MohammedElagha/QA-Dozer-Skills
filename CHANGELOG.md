@@ -2,17 +2,34 @@
 
 All notable changes to this project are documented here. The project uses [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [1.3.0] - 2026-12-14
 
-Cross-platform compatibility: one skill tree for Claude Code, OpenAI Codex and Cursor. Skills, contracts, schemas, safety controls and execution paths are unchanged.
+Two changes: a **risk assessment stage** between analysis and the QEP, and cross-platform compatibility (one skill tree for Claude Code, OpenAI Codex and Cursor). Existing skills, commands and contracts keep working. Every new field is optional, and runs without a risk assessment behave as in 1.2.0.
 
-### Added
+### Added (risk assessment)
+- Tenth skill **`qadozer-risk-assessment`**: rates ten risk categories LOW to CRITICAL from the git diff and the analyzer's output, with confidence, evidence, triggers and unknowns, and turns them into the QEP's checks.
+- `qdz.py risk seed | plan | reassess`: a diff-only seed, risk-driven QEP generation (skills, modes, depth per category, focus scenarios, dependencies, parallel flags, justified skips, execution waves), and incremental reassessment of only the changed categories.
+- Escalation rules:
+  - The overall level is the maximum category.
+  - Missing evidence raises security, data, business and API categories to `risk.unknown_floor` and lowers confidence.
+  - A user-selected FAST or STANDARD is raised to the risk-required path, and the escalation is reported.
+  - A disabled required skill is reported as a conflict.
+- Mandatory quality gates in `qep.risk.gates` (HIGH+ security, HIGH+ data). `validate qep` and `put-qep` reject a QEP that removes, skips or downgrades one.
+- `risk` configuration (`sensitive_paths`, `rules`, `unknown_floor`), `risk.schema.json`, optional `qep.risk.{confidence,path,selected_path,categories,gates,skipped,escalations,conflicts}` and `assignments[].risk_categories`.
+- `qdz route` prints a `risk seed` line (its path decision is unchanged).
+- 23 tests in `tests/test_risk.py`: classification, planning, escalation, gates, reassessment, CLI and backward compatibility.
+
+### Changed (risk assessment)
+- The orchestrator and the analyzer hand the draft QEP to the risk assessment on STANDARD and FULL work when `route` shows MEDIUM or higher risk.
+- Version 1.3.0 across skills, manifests and the helper. The installer now installs ten skills plus the entry skill.
+
+### Added (cross-platform)
 - `install.sh --agent claude|codex|cursor` chooses the project or personal skills directory: `.claude/skills`, `.agents/skills` (Codex) or `.cursor/skills` (Cursor), each also under `~`. Works with `--project`, `--user`, `--skills`, `--uninstall`, `--list` and `--dry-run`.
 - `install.sh --update` refreshes only QADozer-managed skills already at the target and installs nothing new.
 - Installer tests for each agent target and for `--update`, plus a check that shared SKILL.md files have no mandatory Claude-only paths.
 - Codex and Cursor sections and a verification-status table in [docs/platforms.md](docs/platforms.md).
 
-### Changed
+### Changed (cross-platform)
 - SKILL.md files define the helper as `<skill-dir>/scripts/qdz.py`. `${CLAUDE_SKILL_DIR}` is used only when the agent substitutes it.
 - The orchestrator loads sibling skills through the agent's native skill mechanism, or by reading their SKILL.md (installed copy or plugin layout).
 - Parallel dispatch uses the agent's native subagents when it has them, and runs sequentially otherwise. Claude-specific wording was removed from `compatibility` fields.

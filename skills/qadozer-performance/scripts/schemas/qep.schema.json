@@ -68,7 +68,32 @@
       "additionalProperties": false,
       "properties": {
         "level": { "type": "string", "enum": ["LOW", "MEDIUM", "HIGH", "CRITICAL"] },
-        "factors": { "$ref": "common.schema.json#/$defs/string_list" }
+        "factors": { "$ref": "common.schema.json#/$defs/string_list" },
+        "confidence": { "type": "string", "enum": ["HIGH", "MEDIUM", "LOW"], "description": "Risk assessment confidence (qadozer-risk-assessment)" },
+        "path": { "type": "string", "enum": ["FAST", "STANDARD", "FULL"], "description": "Effective execution path after risk escalation" },
+        "selected_path": { "type": "string", "enum": ["FAST", "STANDARD", "FULL"], "description": "Path the user or route selected" },
+        "categories": { "type": "object", "additionalProperties": { "type": "string", "enum": ["LOW", "MEDIUM", "HIGH", "CRITICAL"] }, "description": "Effective level per risk category" },
+        "gates": {
+          "type": "array",
+          "description": "Mandatory quality gates: the named assignment may not be removed, skipped or downgraded below min_depth",
+          "items": {
+            "type": "object",
+            "required": ["id", "category", "skill", "min_depth", "assignment"],
+            "additionalProperties": false,
+            "properties": {
+              "id": { "$ref": "common.schema.json#/$defs/id" },
+              "category": { "type": "string" },
+              "skill": { "$ref": "common.schema.json#/$defs/skill" },
+              "mode": { "type": "string" },
+              "min_depth": { "$ref": "common.schema.json#/$defs/depth" },
+              "assignment": { "$ref": "common.schema.json#/$defs/id" },
+              "reason": { "type": "string" }
+            }
+          }
+        },
+        "skipped": { "$ref": "common.schema.json#/$defs/string_list", "description": "Checks skipped, each with its justification" },
+        "escalations": { "$ref": "common.schema.json#/$defs/string_list" },
+        "conflicts": { "$ref": "common.schema.json#/$defs/string_list" }
       }
     },
     "suspected_issues": {
@@ -144,6 +169,7 @@
           "skill": { "$ref": "common.schema.json#/$defs/skill" },
           "action": { "type": "string", "enum": ["RUN", "SKIP"] },
           "reason": { "type": "string", "minLength": 3 },
+          "risk_categories": { "$ref": "common.schema.json#/$defs/string_list", "description": "Risk categories that required this assignment" },
           "depth": { "$ref": "common.schema.json#/$defs/depth" },
           "mode": { "type": "string", "description": "Skill-specific mode, e.g. STATIC, DYNAMIC, BENCHMARK, LOAD, REVALIDATE" },
           "targets": { "$ref": "common.schema.json#/$defs/string_list", "description": "Operations/components/journeys this assignment covers" },

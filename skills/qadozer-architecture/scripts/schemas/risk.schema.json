@@ -1,0 +1,66 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/MohammedElagha/QA-Dozer-Skills/schemas/risk.schema.json",
+  "title": "QADozer Risk Assessment",
+  "type": "object",
+  "required": ["schema_version", "categories"],
+  "additionalProperties": false,
+  "$defs": {
+    "category": {
+      "type": "object",
+      "required": ["level"],
+      "additionalProperties": false,
+      "properties": {
+        "level": { "type": "string", "enum": ["LOW", "MEDIUM", "HIGH", "CRITICAL"] },
+        "evidence_state": { "type": "string", "enum": ["OBSERVED", "INFERRED", "MISSING"] },
+        "evidence": { "$ref": "common.schema.json#/$defs/string_list" },
+        "triggers": { "$ref": "common.schema.json#/$defs/string_list" },
+        "refs": { "$ref": "common.schema.json#/$defs/string_list", "description": "Files/symbols that drive this category" },
+        "scenarios": { "$ref": "common.schema.json#/$defs/string_list", "description": "Test scenarios and edge cases specific to this change" },
+        "factors": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "impact": { "type": "string", "enum": ["LOW", "MEDIUM", "HIGH", "CRITICAL"] },
+            "likelihood": { "type": "string", "enum": ["LOW", "MEDIUM", "HIGH"] },
+            "blast_radius": { "type": "string", "enum": ["LOCAL", "MODULE", "SYSTEM"] },
+            "reversibility": { "type": "string", "enum": ["REVERSIBLE", "COSTLY", "IRREVERSIBLE"] }
+          }
+        }
+      }
+    }
+  },
+  "properties": {
+    "schema_version": { "$ref": "common.schema.json#/$defs/schema_version" },
+    "source": { "type": "string", "enum": ["seed", "assessment", "reassessment"] },
+    "categories": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Omitted categories count as MISSING evidence, never as LOW risk",
+      "properties": {
+        "change_scope": { "$ref": "#/$defs/category" },
+        "cross_module": { "$ref": "#/$defs/category" },
+        "business_logic": { "$ref": "#/$defs/category" },
+        "security": { "$ref": "#/$defs/category" },
+        "data": { "$ref": "#/$defs/category" },
+        "api_contract": { "$ref": "#/$defs/category" },
+        "performance": { "$ref": "#/$defs/category" },
+        "concurrency": { "$ref": "#/$defs/category" },
+        "regression": { "$ref": "#/$defs/category" },
+        "infrastructure": { "$ref": "#/$defs/category" }
+      }
+    },
+    "affected": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "files": { "$ref": "common.schema.json#/$defs/string_list" },
+        "features": { "$ref": "common.schema.json#/$defs/string_list" },
+        "dependencies": { "$ref": "common.schema.json#/$defs/string_list" }
+      }
+    },
+    "ui_touched": { "type": "boolean" },
+    "unknowns": { "$ref": "common.schema.json#/$defs/string_list" },
+    "limitations": { "$ref": "common.schema.json#/$defs/string_list" }
+  }
+}

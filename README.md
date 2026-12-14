@@ -12,9 +12,9 @@ A scope-driven testing, review, remediation and engineering-memory framework for
 It is built as [Agent Skills](https://agentskills.io/), with Claude Code as the primary target.
 
 [![validate](https://github.com/MohammedElagha/QA-Dozer-Skills/actions/workflows/validate.yml/badge.svg)](https://github.com/MohammedElagha/QA-Dozer-Skills/actions/workflows/validate.yml)
-[![version](https://img.shields.io/badge/version-1.2.0-F59E0B)](CHANGELOG.md)
+[![version](https://img.shields.io/badge/version-1.3.0-F59E0B)](CHANGELOG.md)
 [![Python 3.8+](https://img.shields.io/badge/python-3.8%2B-3A4049?logo=python&logoColor=white)](#installation)
-[![Agent Skills](https://img.shields.io/badge/Agent%20Skills-9%20skills-1B1E23)](#the-nine-skills)
+[![Agent Skills](https://img.shields.io/badge/Agent%20Skills-10%20skills-1B1E23)](#the-ten-skills)
 [![Claude Code plugin](https://img.shields.io/badge/Claude%20Code-plugin-EA580C)](#quick-start)
 [![dependencies](https://img.shields.io/badge/dependencies-stdlib%20only-6B7480)](#optional-tooling)
 
@@ -50,7 +50,7 @@ Prefer copying skills into a project instead? See [Copy installation](#copy-inst
 - [Quick start](#quick-start)
 - [Overview](#overview)
 - [Key features](#key-features)
-- [The nine skills](#the-nine-skills)
+- [The ten skills](#the-ten-skills)
 - [Framework architecture](#framework-architecture)
 - [Installation](#installation)
 - [Usage](#usage)
@@ -77,7 +77,7 @@ Prefer copying skills into a project instead? See [Copy installation](#copy-inst
 
 When you ask an AI agent to "test my change", it tends to do one of two things. Either it reads half the repository and runs every check it knows, or it skims the diff and says *"looks good"*. The first wastes time, tokens and context. The second gives false confidence.
 
-**QADozer** is a set of nine cooperating skills, plus a workflow entry point, that make verification **proportional to the change**:
+**QADozer** is a set of ten cooperating skills, plus a workflow entry point, that make verification **proportional to the change**:
 
 - **Scope is a contract.** The analyzer writes a QADozer Execution Plan (QEP) that names exactly what is in scope, what is a relevant dependency, and what is out. Every other skill works inside that contract. If a skill needs more, it returns a *scope expansion request* instead of wandering off.
 - **Depth is chosen per skill.** A one-line copy change might get a quick architecture glance and nothing else. A change to money-handling code gets focused functional tests, a security review of its trust boundaries, and a gated E2E journey. A *deep* review of one endpoint still doesn't mean auditing the whole project.
@@ -113,7 +113,7 @@ When you ask an AI agent to "test my change", it tends to do one of two things. 
 
 ---
 
-## The nine skills
+## The ten skills
 
 | ID | Skill | Purpose | Use it when | Inputs | Main outputs |
 |---|---|---|---|---|---|
@@ -126,6 +126,7 @@ When you ask an AI agent to "test my change", it tends to do one of two things. 
 | 07 | [`qadozer-reporter`](skills/qadozer-reporter/SKILL.md) | Consolidate, judge, report, export | "Generate / export a QADozer report" | Structured results | Verdict, report, remediation queue |
 | 08 | [`qadozer-responder`](skills/qadozer-responder/SKILL.md) | Authorized minimal fixes | "Fix confirmed issues", "fix FUN-001" | Findings, remediation mode | Verified fixes, rollback info, unresolved items |
 | 09 | [`qadozer-docs`](skills/qadozer-docs/SKILL.md) | Engineering memory | "Update project knowledge", "what do we know about X" | Knowledge candidates, paths | Index entries, gotchas, watchpoints, history |
+| 10 | [`qadozer-risk-assessment`](skills/qadozer-risk-assessment/SKILL.md) | Risk per category, risk-driven QEP, incremental reassessment | After the analyzer on STANDARD/FULL work, or "assess the risk of this change" | Analyzer output, git diff, project risk rules | Risk levels, confidence, checks, depths, mandatory gates (written into the **QEP**) |
 | – | [`qadozer`](orchestrator/qadozer/SKILL.md) | Workflow entry point (dispatch only) | "Use QADozer to review my changes" | Your request | Orchestrated run plus final report |
 
 Each skill is **independently invocable**. If no QEP exists, it builds a minimal inline contract (objective, scope, depth, oracle, permissions) instead of forcing the full workflow.
@@ -142,6 +143,39 @@ Each skill is **independently invocable**. If no QEP exists, it builds a minimal
 /qadozer-reporter export the report to docs/reports/latest.md
 /qadozer-responder fix FUN-001 and SEC-002
 /qadozer-docs update project knowledge from the latest review
+/qadozer-risk-assessment assess the risk of my current diff and plan the checks
+```
+
+### Risk assessment: analysis → risk → QEP
+
+> **Analysis identifies what changed. Risk assessment determines what matters. The QEP determines what must be tested.**
+
+After the analyzer, `qadozer-risk-assessment` rates ten categories (change scope, cross-module impact, business logic, security, data, API contract, performance, concurrency, regression, infrastructure) as LOW, MEDIUM, HIGH or CRITICAL and **writes the checks into the QEP**. It reads the diff and the analyzer's findings; it does not rescan the project.
+
+```bash
+QDZ=.claude/skills/qadozer-risk-assessment/scripts/qdz.py
+python3 $QDZ risk seed > risk.json                         # cheap diff-only first pass; refine with analyzer findings
+python3 $QDZ risk plan risk.json --run <id> --mode FAST    # checks, depths, gates, order -> qep.json (+ escalation report)
+python3 $QDZ risk reassess changed.json --run <id>         # only the changed categories; reruns only new or invalidated checks
+```
+
+| Rule | Behavior |
+|---|---|
+| Overall level | The **maximum** category. A CRITICAL security or data risk is never averaged away. |
+| Missing evidence | Raises uncertainty: security, data, business and API categories with no evidence rise to `risk.unknown_floor` and confidence drops. |
+| Category-specific plan | HIGH data risk adds deep functional and static security checks, **not** E2E or performance runs. Skipped checks are listed with reasons. |
+| Modes | LOW → FAST, MEDIUM → STANDARD, HIGH/CRITICAL → FULL. A lower selected mode is escalated and the escalation is reported. |
+| Mandatory gates | HIGH+ security or data risk creates `qep.risk.gates`. A QEP that removes, skips or downgrades one fails validation, and the verdict cannot PASS while one is unexecuted. |
+| Project rules | `risk.sensitive_paths` and `risk.rules` in the config can only raise levels ([configuration](docs/configuration.md)). |
+
+Example output (abridged) for a destructive migration plus an auth change selected as FAST:
+
+```json
+{"overall": "CRITICAL", "confidence": "HIGH", "path": "FULL",
+ "escalations": ["selected mode FAST raised to FULL: overall risk CRITICAL (data CRITICAL)"],
+ "required": [{"id": "A2", "skill": "functional", "depth": "DEEP", "categories": ["data", "security"]},
+              {"id": "A3", "skill": "security", "mode": "STATIC", "depth": "DEEP"}],
+ "skipped": ["qadozer-e2e: regression is MEDIUM (needs HIGH+)", "qadozer-performance:STATIC: performance is LOW (needs MEDIUM+)"]}
 ```
 
 ---
@@ -159,8 +193,9 @@ flowchart TD
     Orc -->|STANDARD| Std[Relevant skills only<br/>minimal QEP from the diff when a run is needed]
     Std --> REG
     Orc -->|FULL| KB[qadozer-docs READ<br/>kb match]
-    KB --> AN[qadozer-analyzer<br/>QEP = scope contract]
-    AN --> REG[(Run registry<br/>.qadozer/runs/id)]
+    KB --> AN[qadozer-analyzer<br/>scope contract + draft QEP]
+    AN --> RK[qadozer-risk-assessment<br/>risk per category → checks, depth, gates]
+    RK --> REG[(Run registry<br/>.qadozer/runs/id)]
     REG --> SCH[qdz schedule<br/>gates + dependencies]
     SCH --> W1[Wave 1: architecture · functional · static security · static performance]
     W1 --> REG
@@ -537,8 +572,8 @@ QADozer uses tools in this order: what your **project** already configures, what
 ```
 .claude-plugin/          plugin.json + marketplace.json (Claude Code packaging)
 core/                    protocol.md · contracts.md · qdz.py   ← single source of truth
-schemas/                 common · qep · result · config JSON Schemas (v1.0)
-skills/qadozer-*/        the nine skills: SKILL.md + references/ + vendored scripts/
+schemas/                 common · qep · result · config · risk JSON Schemas (v1.0)
+skills/qadozer-*/        the ten skills: SKILL.md + references/ + vendored scripts/
 orchestrator/qadozer/    workflow entry skill (dispatch only)
 scripts/                 install.sh · sync_shared.py · validate_repo.py
 examples/                illustrative run, rendered report, configs, knowledge base
@@ -556,9 +591,9 @@ The shared files inside each skill (`references/protocol.md`, `references/contra
 All results below are from actual runs. Details and reproduction steps are in [docs/validation.md](docs/validation.md). The comparison with plain Claude Code is in [docs/benchmarks.md](docs/benchmarks.md).
 
 - **Structural:**
-  - `scripts/validate_repo.py` checks the nine skills plus the entry skill, Agent Skills frontmatter rules, size limits, links, vendored-copy sync, schemas, examples, manifests, placeholders and secret patterns.
+  - `scripts/validate_repo.py` checks the ten skills plus the entry skill, Agent Skills frontmatter rules, size limits, links, vendored-copy sync, schemas, examples, manifests, placeholders and secret patterns.
   - `claude plugin validate .` passes.
-- **Automated tests:** 117 `unittest` cases (1.2.0, passing locally on Python 3.10; the 1.1.0 suite also passed on 3.8, 3.13 and 3.14). CI runs 3.8 and 3.13. They include 41 hardening tests and 17 efficiency and routing tests:
+- **Automated tests:** 143 `unittest` cases (1.3.0, including 23 risk assessment tests; passing locally on Python 3.10; the 1.1.0 suite also passed on 3.8, 3.13 and 3.14). CI runs 3.8 and 3.13. They include 41 hardening tests and 17 efficiency and routing tests:
   - scope and path-escape enforcement
   - evidence provenance and tampering
   - remediation authorization (no widening by CLI or by the result itself; every modified file is checked)

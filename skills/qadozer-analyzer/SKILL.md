@@ -4,7 +4,7 @@ description: QADozer planning - decides what to test, why, how deeply and in wha
 compatibility: Agent Skills format; works with Claude Code, OpenAI Codex, Cursor and other compatible agents. Helper script needs Python 3.8+ and git (optional).
 metadata:
   framework: qadozer
-  version: "1.2.0"
+  version: "1.3.0"
   role: planning
 ---
 
@@ -44,7 +44,7 @@ You produce the **QEP**: the binding scope contract, the minimal context each sk
 
    Use `file:lines`, `#symbol`, `METHOD /route` or a journey name. Never paste source code.
 
-4. **Impact and risk.**
+4. **Impact and risk.** Record the facts the risk assessment will consume: affected areas, `dependencies`, `impact` and `suspected_issues`. The assessed level comes from qadozer-risk-assessment; the preliminary `risk.level` here is only a first estimate.
    - Name only the affected areas: business logic, data, API, auth, jobs, events, integrations, UI, performance, security.
    - Raise the risk level for: money, sensitive data, multi-tenancy, concurrency, transactions, external calls, hot paths, irreversible operations, and matched watchpoints or recurring issues.
    - A copy or styling change is `LOW`. Don't inflate risk.
@@ -56,7 +56,7 @@ You produce the **QEP**: the binding scope contract, the minimal context each sk
 
 6. **Suspected issues.** Turn each hypothesis into a `suspected_issues[]` entry routed to one skill. Hypotheses are not findings.
 
-7. **Route skills.** Create one assignment per needed skill and mode. Each assignment has an action, a reason, a depth (the lowest sufficient), targets, scope_refs, context_refs, focus, evidence_required, depends_on, parallel_safe, budget, safety and stop_when.
+7. **Route skills.** When **qadozer-risk-assessment** is available and the work is multi-skill, leave `assignments` empty (or only analyzer-specific ones): the risk plan (`QDZ risk plan`) fills in the risk-driven assignments, depths, gates and order. Otherwise create one assignment per needed skill and mode. Each assignment has an action, a reason, a depth (the lowest sufficient), targets, scope_refs, context_refs, focus, evidence_required, depends_on, parallel_safe, budget, safety and stop_when.
    - **Skip with a reason** what isn't needed. A trivial text change typically runs architecture QUICK at most, and skips functional (`NOT_REQUIRED`), security, performance and E2E.
    - **Dependencies:**
      - Runtime performance and E2E depend on the functional gate for their targets.
@@ -69,7 +69,7 @@ You produce the **QEP**: the binding scope contract, the minimal context each sk
    - Copy protected paths and attempt limits from config (`QDZ config`).
    - Record the report export path only if the developer asked for one.
 
-9. **Validate and hand off.** The QEP must pass `QDZ validate qep`. Then print a compact plan: scope, a routing table (skill, action, depth, reason) and the first runnable wave from the `put-qep` output.
+9. **Validate and hand off.** The QEP must pass `QDZ validate qep`. For multi-skill work, invoke qadozer-risk-assessment next, then print a compact plan: scope, a routing table (skill, action, depth, reason) and the first runnable wave from the `put-qep` output.
 
 ## Context discipline
 - Use references, not content. A QEP should usually stay under ~150 lines of JSON.

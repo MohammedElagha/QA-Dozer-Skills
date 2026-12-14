@@ -8,7 +8,7 @@
     "run_id": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{2,63}$" },
     "skill": {
       "type": "string",
-      "enum": ["qadozer-analyzer", "qadozer-architecture", "qadozer-functional", "qadozer-security", "qadozer-performance", "qadozer-e2e", "qadozer-reporter", "qadozer-responder", "qadozer-docs"]
+      "enum": ["qadozer-analyzer", "qadozer-architecture", "qadozer-functional", "qadozer-security", "qadozer-performance", "qadozer-e2e", "qadozer-reporter", "qadozer-responder", "qadozer-docs", "qadozer-risk-assessment"]
     },
     "depth": { "type": "string", "enum": ["SKIP", "QUICK", "FOCUSED", "DEEP"] },
     "scope_type": { "type": "string", "enum": ["CHANGE", "FEATURE", "MODULE", "WORKFLOW", "PROJECT"] },

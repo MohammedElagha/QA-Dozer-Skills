@@ -36,6 +36,7 @@ Read this together with `protocol.md`. Every step below is carried out by the na
 
      `--skills` lists only the verifying skills; the responder acts through `--remediation` and is never an assignment. This stores the scope contract (the changed files), gates runtime skills on functional readiness, and records only the authorization the developer gave.
    - Use **qadozer-analyzer** instead only when scope, oracle or risk is unclear: no diff and a vague target, cross-module impact, or missing requirements.
+   - **Risk-driven plan (when `route` shows risk MEDIUM+).** Run **qadozer-risk-assessment** after the analyzer: `QDZ risk seed`, refine, then `QDZ risk plan <file> --run <id> --mode <path>`. It replaces the hand-picked `--skills` list with the risk-required checks, depths and gates. Skip the hand-picked list when it ran.
    - Without a run, keep the inline contract (objective, scope = the diff, depth) and answer inline.
 3. **Execute** the chosen skills inline, one at a time.
    - Functional runs before anything runtime (performance measurement, dynamic security, E2E). A failed functional gate blocks those: report them as `BLOCKED`; don't run them.
@@ -46,8 +47,9 @@ Read this together with `protocol.md`. Every step below is carried out by the na
 
 ## FULL: complex, high-risk or multi-concern work
 ### 1. Plan
-1. Use **qadozer-analyzer** to create the run and the QEP (`QDZ new-run`, then `QDZ put-qep`). The QEP is the scope contract for everything that follows.
-2. If the analyzer reports blockers that make the whole request impossible (no diff and no target named), stop and ask.
+1. Use **qadozer-analyzer** to create the run and a draft QEP (scope, context, oracle; `QDZ new-run`, then `QDZ put-qep`). The QEP is the scope contract for everything that follows.
+2. Use **qadozer-risk-assessment** on the analyzer's output: `QDZ risk seed`, refine, `QDZ risk plan <file> --run <id> --mode FULL`. It writes the assignments, depths, order and mandatory gates into the QEP (`qep.risk`). Relay its escalations and conflicts. Without it (older runs, disabled skill) the analyzer's own assignments apply unchanged.
+3. If the analyzer reports blockers that make the whole request impossible (no diff and no target named), stop and ask.
 
 ### 2. Execute assignments in dependency order
 1. Run `QDZ schedule --run <id>` once. It gives each assignment a state: READY, READY_PARTIAL, WAITING, BLOCKED or DONE. After that, follow the "next:" lines that `put-result` prints.
@@ -58,7 +60,8 @@ Read this together with `protocol.md`. Every step below is carried out by the na
    - **Sequential:** run assignments inline, one at a time, in schedule order. This is always correct, and it's the fallback on agents without subagents.
    - Assignments with `parallel_safe: false` (shared browser, measurements, mutable data) run alone.
 3. Typical first wave: architecture (QUICK), functional, static security and static performance. Dynamic security, runtime performance and E2E run once their gates pass.
-4. Scope expansion requests from skills: approve them yourself only if they fall within the QEP's authorized `dependencies`. Otherwise ask the developer, or record them as out-of-scope notes.
+4. **Reassess incrementally.** When a result brings a new critical finding, an unknown dependency, a fix that adds changes or a wider scope, run `QDZ risk reassess <only-the-changed-categories.json> --run <id>`. Run only the added and invalidated assignments it prints; do not restart the workflow. Mandatory gates stay.
+5. Scope expansion requests from skills: approve them yourself only if they fall within the QEP's authorized `dependencies`. Otherwise ask the developer, or record them as out-of-scope notes.
 
 ### 3. Report
 The review-completion report is generated automatically, and exported if `reporting.export_path` is set. Invoke **qadozer-reporter** for judgment only when:

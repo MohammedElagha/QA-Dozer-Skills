@@ -678,16 +678,16 @@ class TestInstaller(unittest.TestCase):
         r = self.sh("--project", str(proj))
         self.assertEqual(r.returncode, 0, r.stderr)
         skills = proj / ".claude/skills"
-        self.assertEqual(len([p for p in skills.iterdir() if (p / ".qadozer-install").exists()]), 10)
+        self.assertEqual(len([p for p in skills.iterdir() if (p / ".qadozer-install").exists()]), 11)
         self.assertTrue(os.access(skills / "qadozer-analyzer/scripts/qdz.py", os.X_OK))
         # installed skill works standalone
         out = subprocess.run([sys.executable, str(skills / "qadozer-security/scripts/qdz.py"), "validate", "result",
                               str(EXAMPLE / "results/A3.json")], capture_output=True, text=True)
         self.assertEqual(out.returncode, 0, out.stderr)
         r = self.sh("--project", str(proj))  # idempotent update
-        self.assertIn("10 updated", r.stdout)
+        self.assertIn("11 updated", r.stdout)
         r = self.sh("--project", str(proj), "--uninstall")
-        self.assertIn("uninstalled 10", r.stdout)
+        self.assertIn("uninstalled 11", r.stdout)
         self.assertTrue((skills / "my-own-skill/SKILL.md").exists())  # unrelated skill untouched
 
     def test_selected_and_conflict_protection(self):

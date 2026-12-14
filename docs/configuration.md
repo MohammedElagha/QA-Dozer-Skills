@@ -20,7 +20,7 @@ Configuration can **restrict** safety, but it can never **grant** production, de
 | `knowledge_dir` | `.qadozer` | Location of the knowledge base and the run registry. It must be inside the workspace. |
 | `default_depth` | `QUICK` | Starting depth when the analyzer has no stronger signal |
 | `default_scope` | `CHANGE` | `CHANGE` · `FEATURE` · `MODULE` · `WORKFLOW` (never `PROJECT`) |
-| `enabled_skills` | all nine | Skills the analyzer may route to |
+| `enabled_skills` | all ten | Skills the analyzer may route to |
 | `reporting.auto` | `true` | Generate automatic reports (the one-line summary after each stored result is always printed) |
 | `reporting.auto_reports` | `skill: false`, `batch: true`, `review: true`, `remediation: true` | Which events render a report into `runs/<id>/reports/` (contracts §7a). Each fires once; coinciding triggers give one report. `review` also exports to `export_path` when set. Can be overridden per run in the QEP. |
 | `reporting.intermediate_mode` | `QUICK` | Mode for intermediate reports |
@@ -55,6 +55,9 @@ Configuration can **restrict** safety, but it can never **grant** production, de
 | `routing.sensitive_paths` | `[]` | Extra globs that always route at least STANDARD (built-in: auth, session, payment, migration, secrets, config and similar names; constructs such as `subprocess`, `eval(`, f-string SQL, authorization checks) |
 | `routing.full_suite_max_seconds` | `10` | `qdz delta` suggests the whole suite instead of selecting when its last recorded run took at most this long |
 | `routing.small_suite_files` | `5` | Suites with at most this many test files always run whole |
+| `risk.sensitive_paths` | `{}` | `{category: [globs]}`. A changed match makes that risk category at least HIGH. Categories: `change_scope`, `cross_module`, `business_logic`, `security`, `data`, `api_contract`, `performance`, `concurrency`, `regression`, `infrastructure` |
+| `risk.rules` | `[]` | `{category, level, paths?, pattern?, reason?}`. `paths` floors the category from changed files; `pattern` (regex on added lines) applies when seeding. Rules only raise levels. |
+| `risk.unknown_floor` | `MEDIUM` | Level that security, data, business and API categories with no evidence are raised to |
 | `artifacts.keep_runs` | `10` | Run directories kept by `qdz clean` (which only deletes when given `--yes`) |
 
 ## Examples

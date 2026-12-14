@@ -124,6 +124,30 @@
         "small_suite_files": { "type": "integer", "minimum": 0 }
       }
     },
+    "risk": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Project-specific risk rules for qadozer-risk-assessment. Rules and sensitive paths can only raise a category's level.",
+      "properties": {
+        "sensitive_paths": { "type": "object", "additionalProperties": { "type": "array", "items": { "type": "string" } }, "description": "category -> globs; a changed match makes that category at least HIGH" },
+        "rules": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["category", "level"],
+            "additionalProperties": false,
+            "properties": {
+              "category": { "type": "string", "enum": ["change_scope", "cross_module", "business_logic", "security", "data", "api_contract", "performance", "concurrency", "regression", "infrastructure"] },
+              "level": { "type": "string", "enum": ["LOW", "MEDIUM", "HIGH", "CRITICAL"] },
+              "paths": { "type": "array", "items": { "type": "string" } },
+              "pattern": { "type": "string", "description": "Regex matched against added lines" },
+              "reason": { "type": "string" }
+            }
+          }
+        },
+        "unknown_floor": { "type": "string", "enum": ["LOW", "MEDIUM", "HIGH", "CRITICAL"], "description": "Level that security/data/business/API categories with no evidence are raised to (default MEDIUM)" }
+      }
+    },
     "artifacts": {
       "type": "object",
       "additionalProperties": false,

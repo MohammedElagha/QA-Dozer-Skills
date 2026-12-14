@@ -4,7 +4,7 @@ description: QADozer performance engineering - a cheap static review first (comp
 compatibility: Agent Skills format; works with Claude Code, OpenAI Codex, Cursor and other compatible agents. Optional tools (k6, Locust, Artillery, wrk, hyperfine, Lighthouse, Playwright/Chrome DevTools, profilers) are used only if available and authorized. Helper script needs Python 3.8+.
 metadata:
   framework: qadozer
-  version: "1.2.0"
+  version: "1.3.0"
   role: performance
 ---
 

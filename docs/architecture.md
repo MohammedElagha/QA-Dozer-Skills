@@ -25,8 +25,9 @@ flowchart TD
     Orc -->|STANDARD| Std[Relevant skills only<br/>minimal QEP from the diff when a run is needed]
     Std --> REG
     Orc -->|FULL| KB[qadozer-docs READ<br/>kb match]
-    KB --> AN[qadozer-analyzer<br/>QEP = scope contract]
-    AN --> REG[(Run registry<br/>.qadozer/runs/id)]
+    KB --> AN[qadozer-analyzer<br/>scope contract + draft QEP]
+    AN --> RK[qadozer-risk-assessment<br/>risk per category → checks, depth, gates]
+    RK --> REG[(Run registry<br/>.qadozer/runs/id)]
     REG --> SCH[qdz schedule<br/>gates + dependencies]
     SCH --> W1[Wave 1: architecture QUICK · functional · static security · static performance]
     W1 --> REG
@@ -60,6 +61,17 @@ The orchestrator picks one of three orchestration paths before doing any work. P
 | `FULL_SUITE` | the suite is small (at most 5 test files) or ran in at most 10 s; or no test maps to the change; or most tests exercise it |
 | `BROADER` | security-sensitive fixes: targeted tests first, then the full suite |
 | `NO_TESTS` | there are no tests; reproduce the issue and report the gap |
+
+## 2b. Risk assessment stage (1.3.0)
+
+`qadozer-risk-assessment` sits between the analyzer and the QEP's assignments: `analysis (what changed)` → `risk (what matters)` → `QEP (what must be tested)`.
+
+1. `qdz risk seed` derives a diff-only first assessment (paths, constructs, size, `risk.*` config rules). The skill refines it with the analyzer's dependencies, impact and suspected issues, citing evidence.
+2. `qdz risk plan` computes the overall level (maximum of categories; evidence gaps raise, never lower) and the required path (LOW → FAST, MEDIUM → STANDARD, HIGH/CRITICAL → FULL). It then merges category-driven assignments into the QEP: skill, mode, depth (from the category's own level), `scope_refs`, `focus` scenarios, dependencies, `parallel_safe`, and `SKIP` entries with reasons. Check table: [risk-model.md](../skills/qadozer-risk-assessment/references/risk-model.md).
+3. Mandatory gates (HIGH+ security: static security at FOCUSED+; HIGH+ data: functional at FOCUSED+ and static security) are stored in `qep.risk.gates` and enforced by `validate qep` and `put-qep`. A selected path below the required one is escalated and reported. A gate whose skill is disabled is reported as a conflict.
+4. `qdz risk reassess` takes only the changed categories, merges them into the stored assessment, adds new checks, deepens and re-queues invalidated ones (old results move to history) and keeps the rest. Planned checks and gates are never removed.
+
+`qdz route` prints a `risk seed` line but keeps its own path decision, so existing invocations behave as before. Runs without a risk assessment are unaffected.
 
 ## 3. Dependency-aware execution
 
