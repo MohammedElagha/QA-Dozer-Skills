@@ -4,7 +4,7 @@
 # never touches unrelated skills, idempotent, supports --dry-run.
 set -euo pipefail
 
-VERSION="1.3.2"
+VERSION="1.3.3"
 MARKER=".qadozer-install"
 SRC="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 ALL_SKILLS="qadozer-analyzer qadozer-architecture qadozer-functional qadozer-security qadozer-performance qadozer-e2e qadozer-reporter qadozer-responder qadozer-docs qadozer-risk-assessment"

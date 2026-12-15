@@ -4,7 +4,7 @@ description: QADozer planning - decides what to test, why, how deeply and in wha
 compatibility: Agent Skills format; works with Claude Code, OpenAI Codex, Cursor and other compatible agents. Helper script needs Python 3.8+ and git (optional).
 metadata:
   framework: qadozer
-  version: "1.3.2"
+  version: "1.3.3"
   role: planning
 ---
 

@@ -12,7 +12,7 @@ A scope-driven testing, review, remediation and engineering-memory framework for
 It is built as [Agent Skills](https://agentskills.io/), with Claude Code as the primary target.
 
 [![validate](https://github.com/MohammedElagha/QA-Dozer-Skills/actions/workflows/validate.yml/badge.svg)](https://github.com/MohammedElagha/QA-Dozer-Skills/actions/workflows/validate.yml)
-[![version](https://img.shields.io/badge/version-1.3.2-F59E0B)](CHANGELOG.md)
+[![version](https://img.shields.io/badge/version-1.3.3-F59E0B)](CHANGELOG.md)
 [![Python 3.8+](https://img.shields.io/badge/python-3.8%2B-3A4049?logo=python&logoColor=white)](#installation)
 [![Agent Skills](https://img.shields.io/badge/Agent%20Skills-10%20skills-1B1E23)](#the-ten-skills)
 [![Claude Code plugin](https://img.shields.io/badge/Claude%20Code-plugin-EA580C)](#quick-start)
@@ -593,7 +593,7 @@ All results below are from actual runs. Details and reproduction steps are in [d
 - **Structural:**
   - `scripts/validate_repo.py` checks the ten skills plus the entry skill, Agent Skills frontmatter rules, size limits, links, vendored-copy sync, schemas, examples, manifests, placeholders and secret patterns.
   - `claude plugin validate .` passes.
-- **Automated tests:** 168 `unittest` cases (1.3.2, including 24 risk assessment and 23 enforcement tests; passing locally on Python 3.10; the 1.1.0 suite also passed on 3.8, 3.13 and 3.14). CI runs 3.8 and 3.13. They include 41 hardening tests and 17 efficiency and routing tests:
+- **Automated tests:** 170 `unittest` cases (1.3.3, including 24 risk assessment and 23 enforcement tests; passing locally on Python 3.10; the 1.1.0 suite also passed on 3.8, 3.13 and 3.14). CI runs 3.8 and 3.13. They include 41 hardening tests and 17 efficiency and routing tests:
   - scope and path-escape enforcement
   - evidence provenance and tampering
   - remediation authorization (no widening by CLI or by the result itself; every modified file is checked)

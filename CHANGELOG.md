@@ -2,6 +2,14 @@
 
 All notable changes to this project are documented here. The project uses [Semantic Versioning](https://semver.org/).
 
+## [1.3.3] - 2026-12-15
+
+Efficiency patch. No enforcement was weakened: mandatory gates, risk escalation, revision validation and the completion gate are unchanged.
+
+### Fixed
+- Seed `performance` risk no longer fires on `[x for x in conn.execute(...)]`: a comprehension that only iterates one query's result runs it once. A query counts only inside a `for`/`while` body or a comprehension's element expression (or `sleep`/`while True`). This was why `qadozer-performance` was scheduled in the security-focused `risk-crit` scenario; the seed there is now security HIGH, data/api MEDIUM and the plan is architecture, functional and security only.
+- Stop hook: when a mandatory skill is disabled in config (gate BLOCKED with plan conflicts), the hook reports it once instead of cycling through reminders the agent cannot satisfy; the run is marked abandoned and `qdz gate` still reports BLOCKED.
+
 ## [1.3.2] - 2026-12-15
 
 Enforcement patch. Prompt wording could not make agents follow a mandatory FULL path (1.3.1: 12 of 12 live runs stayed inline), so the engine now decides. Principle: the LLM executes, the engine enforces.

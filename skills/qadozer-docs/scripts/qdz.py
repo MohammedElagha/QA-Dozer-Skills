@@ -44,7 +44,7 @@ import time
 import sys
 from pathlib import Path
 
-VERSION = "1.3.2"
+VERSION = "1.3.3"
 SCHEMA_VERSION = "1.0"
 HERE = Path(__file__).resolve().parent
 
@@ -3055,6 +3055,34 @@ def _added_by_file(root: Path, base: str | None, removed: dict | None = None) ->
 
 LOOP_LINE = re.compile(r"(?m)^\s*(for|while)\b|\.(map|forEach)\(|\bfor\s+\w+\s+in\b")
 PERF_ALONE = re.compile(r"(?i)(sleep\(|while\s+true)")  # costly on their own; queries and calls only matter inside loops
+
+LOOP_STMT = re.compile(r"^(\s*)(for|while)\b")
+COMP_FOR = re.compile(r"\bfor\s+\w+(\s*,\s*\w+)*\s+in\b")
+
+
+def _perf_in_loop(txt: str) -> bool:
+    """A query/call counts only when repeated: inside a for/while body, or in a comprehension's element expression.
+    A comprehension that merely iterates one query's result (`[x for x in conn.execute(..)]`) runs it once."""
+    if PERF_ALONE.search(txt):
+        return True
+    loops = []  # indents of open loop statements
+    for ln in txt.splitlines():
+        if not ln.strip():
+            continue
+        ind = len(ln) - len(ln.lstrip())
+        loops = [i for i in loops if i < ind]
+        m = LOOP_STMT.match(ln)
+        if m:
+            loops.append(ind)
+            ln = ln[m.end():]
+        if RISK_CODE["performance"].search(ln) and (loops and not m or _elem_in_comp(ln)):
+            return True
+    return False
+
+
+def _elem_in_comp(ln: str) -> bool:
+    m = COMP_FOR.search(ln) or re.search(r"\.(map|forEach)\(", ln)
+    return bool(m) and bool(RISK_CODE["performance"].search(ln[:m.start()] if COMP_FOR.search(ln) else ln[m.start():]))
 INJECTION = re.compile(r"""(?i)(\bsql\b|\bselect\b|\bwhere\b|execute\()[^\n]*(\bf["']|\.format\(|\+=?\s*f?["'])|\bf["'][^\n]*\b(select|insert|update|delete|where|and)\b[^\n]*\{""")
 SIGNATURE_LINE = re.compile(r"(?m)^\s*(def |class |func |function |export |public |private |protected |interface |type \w+ =)")
 
@@ -3159,7 +3187,7 @@ def seed_assessment(root: Path, cfg: dict, base: str | None = None) -> dict:
             raise_("cross_module", "MEDIUM", f"change spans {len(tops)} top-level modules", code[:3])
         for cat in ("performance", "concurrency"):
             ch = [f for f in code if RISK_CODE[cat].search(text.get(f, ""))
-                  and (cat != "performance" or LOOP_LINE.search(text.get(f, "")) or PERF_ALONE.search(text.get(f, "")))]
+                  and (cat != "performance" or _perf_in_loop(text.get(f, "")))]
             if ch:
                 lvl = "HIGH" if cat == "concurrency" and cats["data"]["level"] != "LOW" else "MEDIUM"
                 raise_(cat, lvl, f"{cat} construct in {ch[0]}", ch)
@@ -3513,6 +3541,13 @@ def hook_stop(raw: str, root: Path, cfg: dict) -> dict | None:
         atomic_write(d / ENFORCE_FILE, dump(enf))
         append_event(d, {"event": "gate_complete", "verdict": st["verdict"]})
         return None
+    qd = load_json(d / "qep.json") if (d / "qep.json").is_file() else {}
+    if st["gate"] == "BLOCKED" and (qd.get("risk") or {}).get("conflicts"):
+        # a mandatory skill disabled in config: more agent work cannot clear it, so no reminder cycles
+        enf["status"] = "abandoned"
+        atomic_write(d / ENFORCE_FILE, dump(enf))
+        append_event(d, {"event": "gate_blocked", "problems": st["problems"]})
+        return {"systemMessage": f"QADozer gate BLOCKED for run {d.name}; it is NOT a valid PASS: " + "; ".join(st["problems"][:3])}
     limit = cfg.get("enforcement", {}).get("max_stop_blocks", 3)
     enf["blocks"] = enf.get("blocks", 0) + 1
     if enf["blocks"] > limit:

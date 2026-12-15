@@ -40,6 +40,17 @@ Totals (12 sessions per arm): cost $1.13 vs $1.04, mean wall 27.7 s vs 23.8 s, d
 
 **Limitations.** n = 2 per cell, one model, one fixture family, cost differences are within run-to-run noise. Token numbers are Claude Code's reported usage. The v1.2.0 comparison covers only these 6 scenarios, not the 11 of the 1.2.0 benchmark. Defect lines were matched by regex and not adjudicated. The reassessment path and the mandatory gates were not exercised by any live agent run.
 
+## 1.3.3 efficiency check (2026-12-15)
+
+Two live sessions on the final engine (`tests/live/results-efficiency-2026-12-15.json`, 1 rep each, so indicative only). Both: gate COMPLETE, enforced run, assessment and QEP revision performed, no false PASS, one Stop-hook reminder.
+
+| Scenario | Skills run | Defects | Cost | Time | Turns | Hook blocks |
+|---|---|---|---|---|---|---|
+| risk-crit | architecture, functional, security (no performance) | 3/3 | $0.27 | 68 s | 18 | 1 |
+| risk-txn | architecture, functional, security | 1/1 | $0.25 | 71 s | 18 | 1 |
+
+Versus 1.3.2 (batch B/C, same scenarios): cost about $0.30 -> $0.25-0.27, time 71-256 s -> 68-71 s, hook blocks 1-4 -> 1. These are single samples from different batches, not a controlled comparison. `risk-txn` still runs security because the data-HIGH gate mandates security STATIC; the harness lists it as "unnecessary", but it is a mandatory gate and stays.
+
 ## 1.3.2 enforcement live validation (2026-12-14)
 
 Claude Code 2.1.346, `claude-sonnet-5-5`, existing harness (`risk-*` scenarios, arm `qadozer`), 14 sessions, about $2.4. Raw: `tests/live/results-enforce-2026-12-14-{a,b,c}.json`. The change was iterated between batches, so each batch ran a different engine state. The usage limit ended the last batch early (its 1.3.1 baseline arm never ran), so these are small samples, not rates with confidence.

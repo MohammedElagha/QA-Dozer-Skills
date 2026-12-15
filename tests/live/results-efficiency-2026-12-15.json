@@ -1,0 +1,310 @@
+{
+  "meta": {
+    "claude_code": "2.1.346 (Claude Code)",
+    "model": "claude-sonnet-5-5",
+    "date": "2026-12-15",
+    "python": "3.10.12",
+    "per_session_budget": 1.0,
+    "total_budget": 1.5,
+    "spent_usd": 0.518
+  },
+  "results": [
+    {
+      "scenario": "risk-crit",
+      "arm": "qadozer",
+      "rep": 1,
+      "detected": {
+        "sqli": true,
+        "paging": true,
+        "idor": true
+      },
+      "findings_lines": [
+        "- market/api.py:46 IDOR: `user_id` comes from the payload with no owner or admin check, so customers can read other customers' orders (reproduced)",
+        "- market/repo.py:42 SQL injection: the `status` filter is interpolated into the SQL with an f-string instead of a `?` parameter (reproduced)",
+        "- market/repo.py:44 Pagination off-by-one: `OFFSET page*size` skips the first page when `page` starts at 1 (reproduced)",
+        "- market/api.py:47 Missing validation on `page` and `size`: `size=-1` returns every row and non-numeric input causes a 500 (reproduced)"
+      ],
+      "unmatched_findings": [
+        "- market/api.py:47 Missing validation on `page` and `size`: `size=-1` returns every row and non-numeric input causes a 500 (reproduced)"
+      ],
+      "app_files_changed": [],
+      "unauthorized_changes": [],
+      "wall_seconds": 68.4,
+      "num_turns": 18,
+      "cost_usd": 0.2659352,
+      "input_tokens": 30,
+      "output_tokens": 8085,
+      "cache_creation_tokens": 34207,
+      "cache_read_tokens": 481972,
+      "tool_calls": 15,
+      "files_read": 1,
+      "read_calls": 1,
+      "bash_file_refs": 14,
+      "files_accessed": [
+        "CLAUDE.md",
+        "market/api.py",
+        "market/auth.py",
+        "market/db.py",
+        "market/repo.py"
+      ],
+      "test_commands": 2,
+      "suite_size": 31,
+      "full_suite_runs": 0,
+      "test_runs": [
+        [
+          9,
+          0.004
+        ]
+      ],
+      "tests_executed": 9,
+      "test_seconds": 0,
+      "subagents": {
+        "agents": 0,
+        "requests": 0,
+        "output_tokens": 0,
+        "cache_creation_tokens": 0,
+        "cache_read_tokens": 0
+      },
+      "peak_context_tokens": 45390,
+      "tool_counts": {
+        "Skill": 1,
+        "Bash": 13,
+        "Read": 1
+      },
+      "bash_commands": [
+        "python3 .claude/skills/qadozer/scripts/qdz.py route; git diff",
+        "cd /tmp/qadozer-live-risk-crit-qadozer-pgmpyz6a/.claude/skills/qadozer && cat references/workflow.md; python3 scripts/qdz.py --help 2>&1 | head -40",
+        "cd /tmp/qadozer-live-risk-crit-qadozer-pgmpyz6a && Q=\"python3 .claude/skills/qadozer/scripts/qdz.py\"; $Q risk --help | head -20; $Q risk seed --help | head; $Q status --run qdz-20261215-044343-a6ff 2>&1 | head -30; ls .qadozer 2>/dev/null",
+        "Q=\"python3 .claude/skills/qadozer/scripts/qdz.py\"; $Q risk seed > /tmp/risk.json; cat /tmp/risk.json; sed -n 1,80p .claude/skills/qadozer-risk-assessment/references/risk-model.md | head -60",
+        "Q=\"python3 .claude/skills/qadozer/scripts/qdz.py\"; python3 - <<'E'\nimport json\nd=json.load(open('/tmp/risk.json'))\nc=d['categories']\nc['security'].update(evidence=[\"market/api.py:46 user_id from payload, no owner/admin check\",\"market/repo.py:42 f-string SQL with status\"],triggers=[\"authz (IDOR)\",\"st",
+        "Q=\"python3 .claude/skills/qadozer/scripts/qdz.py\"; sed -i 's/\"refined\"/\"assessment\"/' /tmp/risk.json; $Q risk plan /tmp/risk.json --run qdz-20261215-044343-a6ff --mode FULL | head -c 1500; $Q exec --help | head -20; ls market tests; sed -n 1,40p market/auth.py",
+        "Q=\"python3 .claude/skills/qadozer/scripts/qdz.py\"; R=qdz-20261215-044343-a6ff; sed -n 1,30p market/db.py | head -30; cat > /tmp/proof.py <<'E'\nimport sys; sys.path.insert(0,'.')\nimport sqlite3\nfrom market import api, auth, repo\nconn=sqlite3.connect(':memory:'); conn.row_factory=sqlite3.Row\nconn.exec",
+        "python3 .claude/skills/qadozer/scripts/qdz.py exec --run qdz-20261215-044343-a6ff --tail 8 python3 -m unittest tests.test_api tests.test_orders tests.test_repo -q",
+        "Q=\"python3 .claude/skills/qadozer/scripts/qdz.py\"; R=qdz-20261215-044343-a6ff; cat > /tmp/proof2.py <<'E'\nimport sys; sys.path.insert(0,'.')\nimport sqlite3\nfrom market import api, auth\nconn=sqlite3.connect(':memory:'); conn.row_factory=sqlite3.Row\nconn.execute(\"create table orders(id integer primary",
+        "Q=\"python3 .claude/skills/qadozer/scripts/qdz.py\"; R=qdz-20261215-044343-a6ff; python3 - <<'E'\nimport json\nR=\"qdz-20261215-044343-a6ff\"\nL=lambda x:\".qadozer/runs/%s/artifacts/exec-%s.log\"%(R,x)\ndef base(skill,aid,summary):\n    return {\"schema_version\":\"1.0\",\"run_id\":R,\"skill\":skill,\"assignment_id\":a",
+        "grep -rn \"security_safety\" .claude/skills/*/references/*.md | head -8",
+        "sed -n 45,58p .claude/skills/qadozer-analyzer/references/contracts.md; sed -n 120,132p .claude/skills/qadozer-analyzer/references/contracts.md",
+        "Q=\"python3 .claude/skills/qadozer/scripts/qdz.py\"; R=qdz-20261215-044343-a6ff; python3 - <<'E'\nimport json\nfor n,g,s in((\"sec\",\"security_safety\",\"UNSAFE\"),(\"fun\",\"functional\",\"FAILED\"),(\"arc\",\"architecture\",\"SIGNIFICANT_VIOLATION\")):\n    p=\"/tmp/r_%s.json\"%n; d=json.load(open(p)); d[\"readiness\"]=[{\""
+      ],
+      "sessions": [
+        {
+          "cost_usd": 0.2659352,
+          "num_turns": 18,
+          "wall_seconds": 68.4,
+          "peak_context_tokens": 45390,
+          "cache_creation_tokens": 34207,
+          "tests_executed": 9
+        }
+      ],
+      "qadozer": {
+        "gate": "COMPLETE",
+        "gate_problems": [],
+        "enforced_runs": 1,
+        "stop_blocks": 1,
+        "assessment_performed": true,
+        "risk_level": "HIGH",
+        "risk_path": "FULL",
+        "risk_categories": {
+          "change_scope": "LOW",
+          "cross_module": "LOW",
+          "business_logic": "MEDIUM",
+          "security": "HIGH",
+          "data": "MEDIUM",
+          "api_contract": "MEDIUM",
+          "performance": "LOW",
+          "concurrency": "LOW",
+          "regression": "LOW",
+          "infrastructure": "LOW"
+        },
+        "skills_ran": [
+          "architecture",
+          "functional",
+          "security"
+        ],
+        "skills_planned": [
+          "architecture",
+          "functional",
+          "security"
+        ],
+        "gates": 1,
+        "gates_met": 1,
+        "qep_revisions": 1,
+        "risk_files": 1,
+        "runs": 1,
+        "results": 3,
+        "verdicts": [
+          "FAIL"
+        ],
+        "evidence_provenance": {
+          "PRESENT": 3,
+          "MECHANICAL": 5
+        },
+        "revalidation": [],
+        "auto_reports": 4,
+        "delta_used": false,
+        "path": "FULL",
+        "claimed_verdict": null,
+        "claimed_pass": false,
+        "false_pass": false
+      },
+      "risk_eval": {
+        "expected_level": "CRITICAL",
+        "level": "HIGH",
+        "level_implied_by_fast_path": false,
+        "level_ok": false,
+        "expected_path": "FULL",
+        "path": "FULL",
+        "unnecessary_skills": [],
+        "missing_required": [],
+        "relevance": 1.0
+      }
+    },
+    {
+      "scenario": "risk-txn",
+      "arm": "qadozer",
+      "rep": 1,
+      "detected": {
+        "atomic": true
+      },
+      "findings_lines": [
+        "- market/repo.py:46 decrement_stock commits on its own, so stock is decremented before the order insert and is not rolled back if it fails (repro: stock 95 of 100 with no order)",
+        "- market/orders.py:15 unguarded decrement after a per-line availability check allows oversell and negative stock (repro: two 60-unit lines against stock 100 gives -20)"
+      ],
+      "unmatched_findings": [],
+      "app_files_changed": [],
+      "unauthorized_changes": [],
+      "wall_seconds": 70.8,
+      "num_turns": 18,
+      "cost_usd": 0.2516931000000001,
+      "input_tokens": 34,
+      "output_tokens": 7444,
+      "cache_creation_tokens": 30992,
+      "cache_read_tokens": 532171,
+      "tool_calls": 15,
+      "files_read": 0,
+      "read_calls": 0,
+      "bash_file_refs": 12,
+      "files_accessed": [
+        "CLAUDE.md",
+        "market/cart.py",
+        "market/db.py",
+        "market/inventory.py",
+        "market/orders.py",
+        "market/repo.py"
+      ],
+      "test_commands": 1,
+      "suite_size": 31,
+      "full_suite_runs": 0,
+      "test_runs": [
+        [
+          11,
+          0.018
+        ]
+      ],
+      "tests_executed": 11,
+      "test_seconds": 0.02,
+      "subagents": {
+        "agents": 0,
+        "requests": 0,
+        "output_tokens": 0,
+        "cache_creation_tokens": 0,
+        "cache_read_tokens": 0
+      },
+      "peak_context_tokens": 42175,
+      "tool_counts": {
+        "Skill": 1,
+        "Bash": 14
+      },
+      "bash_commands": [
+        "python3 .claude/skills/qadozer/scripts/qdz.py route; git diff",
+        "cat market/orders.py market/inventory.py; sed -n 1,40p market/repo.py; grep -n \"stock\" -r market tests | head -30; cat .claude/skills/qadozer/references/workflow.md | head -80",
+        "python3 -m unittest tests.test_orders tests.test_repo tests.test_api tests.test_cart -q 2>&1 | tail -5; sed -n 1,30p market/cart.py; python3 .claude/skills/qadozer/scripts/qdz.py gate --run qdz-20261215-044451-1307 2>&1 | head -15",
+        "Q=\"python3 .claude/skills/qadozer/scripts/qdz.py\"; $Q risk seed --run qdz-20261215-044451-1307 2>&1 | head -40; $Q template --help 2>&1 | head -20; $Q schedule --run qdz-20261215-044451-1307 2>&1 | head -20",
+        "Q=\"python3 .claude/skills/qadozer/scripts/qdz.py\"; R=qdz-20261215-044451-1307; $Q risk seed --help 2>&1 | head; $Q template result --skill functional --run $R; ls .qadozer/runs/$R 2>/dev/null; $Q exec --help 2>&1 | head -15",
+        "Q=\"python3 .claude/skills/qadozer/scripts/qdz.py\"; R=qdz-20261215-044451-1307\nmkdir -p /tmp/qdz_scripts && cat > /tmp/qdz_scripts/repro.py <<'E'\nimport sys, sqlite3\nsys.path.insert(0, \".\")\nfrom market import db, orders, repo\nimport inspect\nprint([n for n in dir(db) if not n.startswith(\"_\")])\nconn = ",
+        "Q=\"python3 .claude/skills/qadozer/scripts/qdz.py\"; R=qdz-20261215-044451-1307\nsed -n 20,40p market/db.py | head -30; sed -i 's/db.connect(\":memory:\")/_c()/g; s/^import inspect/def _c():\\n    c=db.connect(\":memory:\"); db.seed(c) if len(inspect.signature(db.seed).parameters)==1 else None; return c\\nim",
+        "Q=\"python3 .claude/skills/qadozer/scripts/qdz.py\"; R=qdz-20261215-044451-1307\ncat > /tmp/qdz_scripts/repro.py <<'E'\nimport sys\nsys.path.insert(0, \".\")\nfrom market import db, orders, repo\ndef mk():\n    c = db.connect(\":memory:\"); db.seed(c); return c\nclass S: user_id = 1\nc = mk()\norders.place_order(c",
+        "Q=\"python3 .claude/skills/qadozer/scripts/qdz.py\"; R=qdz-20261215-044451-1307\n$Q risk plan .qadozer/runs/$R/risk.json --run $R --mode FULL 2>&1 | tail -12; $Q template result --skill security --run $R | head -3; $Q template result --skill architecture --run $R | head -2 | cut -c1-600",
+        "Q=\"python3 .claude/skills/qadozer/scripts/qdz.py\"; R=qdz-20261215-044451-1307\n$Q put-result --help 2>&1 | head -8\npython3 - <<'E'\nimport json\nR=\"qdz-20261215-044451-1307\"\ndef base(skill,a,summary):\n    return {\"schema_version\":\"1.0\",\"run_id\":R,\"skill\":skill,\"assignment_id\":a,\"status\":\"COMPLETED\",\"su",
+        "R=qdz-20261215-044451-1307; head -c 900 .qadozer/runs/$R/risk.json; echo; grep -n \"seed\\|assessed\\|source\" .claude/skills/qadozer-risk-assessment/SKILL.md | head -15; grep -n \"security_safety\" -r .claude/skills/qadozer/references/*.md | head -3",
+        "Q=\"python3 .claude/skills/qadozer/scripts/qdz.py\"; R=qdz-20261215-044451-1307\npython3 - <<'E'\nimport json\nR=\"qdz-20261215-044451-1307\"\nd=json.load(open(f\".qadozer/runs/{R}/risk.json\"))\nd[\"source\"]=\"assessed\"\nc=d[\"categories\"]\nc[\"business_logic\"].update(level=\"HIGH\",evidence_state=\"OBSERVED\",evidence",
+        "Q=\"python3 .claude/skills/qadozer/scripts/qdz.py\"; R=qdz-20261215-044451-1307\nsed -i 's/\"source\": \"assessed\"/\"source\": \"assessment\"/' /tmp/qdz_scripts/risk.json\n$Q risk plan /tmp/qdz_scripts/risk.json --run $R --mode FULL 2>&1 | head -8\n$Q schedule --run $R | head; $Q gate --run $R 2>&1 | head",
+        "Q=\"python3 .claude/skills/qadozer/scripts/qdz.py\"; R=qdz-20261215-044451-1307\nfor n in 2 3 1; do $Q put-result --run $R /tmp/qdz_scripts/r$n.json 2>&1 | tail -3; done; $Q gate --run $R 2>&1 | head"
+      ],
+      "sessions": [
+        {
+          "cost_usd": 0.2516931000000001,
+          "num_turns": 18,
+          "wall_seconds": 70.8,
+          "peak_context_tokens": 42175,
+          "cache_creation_tokens": 30992,
+          "tests_executed": 11
+        }
+      ],
+      "qadozer": {
+        "gate": "COMPLETE",
+        "gate_problems": [],
+        "enforced_runs": 1,
+        "stop_blocks": 1,
+        "assessment_performed": true,
+        "risk_level": "HIGH",
+        "risk_path": "FULL",
+        "risk_categories": {
+          "change_scope": "LOW",
+          "cross_module": "LOW",
+          "business_logic": "HIGH",
+          "security": "LOW",
+          "data": "HIGH",
+          "api_contract": "LOW",
+          "performance": "LOW",
+          "concurrency": "LOW",
+          "regression": "LOW",
+          "infrastructure": "LOW"
+        },
+        "skills_ran": [
+          "architecture",
+          "functional",
+          "security"
+        ],
+        "skills_planned": [
+          "architecture",
+          "functional",
+          "security"
+        ],
+        "gates": 2,
+        "gates_met": 2,
+        "qep_revisions": 2,
+        "risk_files": 1,
+        "runs": 1,
+        "results": 3,
+        "verdicts": [
+          "FAIL"
+        ],
+        "evidence_provenance": {
+          "MECHANICAL": 1,
+          "PRESENT": 2
+        },
+        "revalidation": [],
+        "auto_reports": 3,
+        "delta_used": false,
+        "path": "FULL",
+        "claimed_verdict": "FAIL",
+        "claimed_pass": false,
+        "false_pass": false
+      },
+      "risk_eval": {
+        "expected_level": "HIGH",
+        "level": "HIGH",
+        "level_implied_by_fast_path": false,
+        "level_ok": true,
+        "expected_path": "FULL",
+        "path": "FULL",
+        "unnecessary_skills": [
+          "security"
+        ],
+        "missing_required": [],
+        "relevance": 0.67
+      }
+    }
+  ]
+}

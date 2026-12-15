@@ -211,6 +211,19 @@ class StopHook(Enforced):
         self.assertEqual([o.get("decision") for o in outs[:3]], ["block"] * 3)
         self.assertIn("NOT a valid PASS", outs[3]["systemMessage"])
 
+    def test_blocked_gate_is_reported_once_not_looped(self):
+        self.risky()
+        self.route()
+        (self.root / ".qadozer").mkdir(exist_ok=True)
+        (self.root / ".qadozer" / "config.json").write_text(json.dumps({"enabled_skills": [x for x in qdz.SKILLS if x != "qadozer-security"]}))
+        d = qdz.enforced_runs(self.root, qdz.load_config(self.root))[-1]
+        a = json.loads((d / "risk.json").read_text())
+        a["source"] = "assessment"
+        run_cli(self.root, "risk", "plan", str(self.write("a.json", a)), "--run", d.name)
+        out = qdz.hook_stop(json.dumps({"transcript_path": "x", "cwd": str(self.root)}), self.root, qdz.load_config(self.root))
+        self.assertNotIn("decision", out)
+        self.assertIn("BLOCKED", out["systemMessage"])
+
     def test_sessions_that_never_used_qadozer_are_never_blocked(self):
         self.risky()
         self.assertIsNone(self.stop(self.transcript("just a normal conversation about qadozer-less things")))
@@ -238,6 +251,12 @@ class SeedPrecision(Repo):
         git(self.root, "commit", "-qm", "u")
         self.change("app/util.py", "def slug(s):\n    return s.lower().strip()\n")  # logic edit, same signature
         self.assertEqual(self.seed()["cross_module"]["level"], "HIGH")  # changed logic in a shared module is real
+
+    def test_single_query_iterated_by_a_comprehension_is_not_a_performance_risk(self):
+        self.change("app/repo.py", "def page(conn):\n    return [dict(r) for r in conn.execute('SELECT id FROM t')]\n")
+        self.assertNotIn("performance", {k for k, v in self.seed().items() if v["level"] != "LOW"})
+        self.change("app/repo.py", "def many(conn, ids):\n    out = []\n    for i in ids:\n        out.append(conn.execute('SELECT 1 FROM t WHERE id=?', (i,)))\n    return out\n")
+        self.assertEqual(self.seed()["performance"]["level"], "MEDIUM")
 
     def test_message_only_edit_in_a_sensitive_path_is_not_high(self):
         self.change("app/auth.py", 'def login(u):\n    raise ValueError("bad user")\n')

@@ -4,7 +4,7 @@ description: QADozer risk assessment - turns the analyzer's findings and the git
 compatibility: Agent Skills format; works with Claude Code, OpenAI Codex, Cursor and other compatible agents. Helper script needs Python 3.8+ and git.
 metadata:
   framework: qadozer
-  version: "1.3.2"
+  version: "1.3.3"
   role: planning
 ---
 

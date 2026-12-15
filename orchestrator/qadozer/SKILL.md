@@ -4,7 +4,7 @@ description: QADozer entry point. Routes a review, test or fix request to a FAST
 compatibility: Agent Skills format; works with Claude Code, OpenAI Codex and Cursor; uses the agent's subagents for parallel work when available, otherwise runs sequentially. Requires the qadozer-* skills installed alongside; helper script needs Python 3.8+.
 metadata:
   framework: qadozer
-  version: "1.3.2"
+  version: "1.3.3"
   role: orchestration
 ---
 
