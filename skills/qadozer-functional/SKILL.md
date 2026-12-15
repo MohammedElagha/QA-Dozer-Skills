@@ -4,7 +4,7 @@ description: QADozer functional testing - verifies business logic, inputs and ou
 compatibility: Agent Skills format; works with Claude Code, OpenAI Codex, Cursor and other compatible agents. Requires the project's own test runner; helper script needs Python 3.8+.
 metadata:
   framework: qadozer
-  version: "1.3.1"
+  version: "1.3.2"
   role: testing
 ---
 

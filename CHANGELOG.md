@@ -2,6 +2,24 @@
 
 All notable changes to this project are documented here. The project uses [Semantic Versioning](https://semver.org/).
 
+## [1.3.2] - 2026-12-15
+
+Enforcement patch. Prompt wording could not make agents follow a mandatory FULL path (1.3.1: 12 of 12 live runs stayed inline), so the engine now decides. Principle: the LLM executes, the engine enforces.
+
+### Added
+- `qdz route` returns `requested_path` and an authoritative `effective_path` (`path`); HIGH/CRITICAL seeds make FULL mandatory (`enforced: true`) and `route` initializes the run (seed `risk.json`, seed QEP with mandatory gates, `enforcement.json`). `--dry-run` writes nothing. MEDIUM stays advisory.
+- `qdz gate`: completion gate (exit 3 unless COMPLETE). `consolidate` applies the same checks: no PASS without a real risk assessment, a QEP, mandatory gates executed at depth with readiness recorded, all planned checks done, and results matching the current files; otherwise verdict `INCOMPLETE` (or `BLOCKED`). A FAIL verdict stands when the mandatory stages ran.
+- Claude Code Stop hook (`qdz hook stop`, `hooks/hooks.json`, `install.sh` registers it for `--agent claude --project`; `--hook`/`--no-hook`). Blocks the final answer while the gate is incomplete, up to `enforcement.max_stop_blocks` (3). No hook is claimed for Codex or Cursor.
+- 23 tests (`tests/test_enforcement.py`): mandatory path, missing assessment, missing QEP, bypassed gates, premature PASS, low-risk inline, seed precision, hook behavior.
+
+### Changed
+- Risk seed precision: a path match alone no longer means HIGH. Generic names (`util.py`) need a changed signature or rewritten logic; message-only edits are not logic; business-logic paths need data writes or a large rewrite; string-built SQL is flagged; queries count as performance risk only in loops. Configured `risk.sensitive_paths` stay mandatory.
+- Evaluation harness: `risk-remed` allows test-file edits under `tests/` (they were counted as unauthorized); new metrics for gate state, hook blocks, assessment performed and claimed verdict; arm `qadozer-1.3.1`.
+
+### Verification and limitations
+- 168 automated tests pass. Live results: [validation](docs/validation.md), [benchmarks](docs/benchmarks.md). The final engine was live-tested in only 1 session before the account usage limit stopped the run; the other 12 sessions ran earlier states of this change (listed in the docs).
+- Enforcement is real only where the Stop hook runs (Claude Code). Elsewhere an agent that never runs `route`/`gate` is not stopped, and it can still write "PASS" in prose.
+
 ## [1.3.1] - 2026-12-14
 
 Patch release from a focused live validation of the 1.3.0 risk stage (results in [docs/benchmarks.md](docs/benchmarks.md#130-risk-stage-live-validation-2026-12-14) and [docs/validation.md](docs/validation.md)). No new features.

@@ -130,7 +130,11 @@ Every required scenario has a deterministic check of the contract and helper beh
 | Risk refinement consumes analyzer findings without rescanning | unit tests only | not exercised live (no run reached the analyzer) |
 | Reassessment reruns only changed checks | unit tests (`Reassessment`) | not exercised live |
 
-Confirmed issues: (1) disabled gate skill not blocked (fixed); (2) `route` requested the assessment only on STANDARD/FULL (fixed, but a wording change did not change live behavior); (3) agents ignore "risk requires FULL" on small diffs when the request is review-only (**open**).
+Confirmed issues: (1) disabled gate skill not blocked (fixed); (2) `route` requested the assessment only on STANDARD/FULL (fixed, but a wording change did not change live behavior); (3) agents ignore "risk requires FULL" on small diffs when the request is review-only (fixed in 1.3.2 by engine enforcement and the Stop hook on Claude Code; see v5).
+
+### v5 (1.3.2 enforcement, 2026-12-14): live agent validation
+
+14 sessions, details in [benchmarks](benchmarks.md#132-enforcement-live-validation-2026-12-14). With the Stop hook, 7 of 7 HIGH/CRITICAL sessions ran the risk assessment, created and revised the QEP and executed the mandatory gates; without a working hook 0 of 3 did. No session obtained a PASS with the gate incomplete after the hook worked. Unit tests: 23 new (path enforcement, missing assessment/QEP, bypassed gates, premature PASS, low-risk inline, seed precision, hook). **Not shown:** the final engine in more than 1 live session; Codex/Cursor (no hook); an agent that never runs `route` in a hookless setup; an adversarial agent (the gate reads files the agent can write).
 
 ### v3 (1.2.0), 2026-12-08
 

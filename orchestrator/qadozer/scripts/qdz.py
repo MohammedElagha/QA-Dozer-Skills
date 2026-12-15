@@ -40,10 +40,11 @@ import re
 import secrets
 import shutil
 import subprocess
+import time
 import sys
 from pathlib import Path
 
-VERSION = "1.3.1"
+VERSION = "1.3.2"
 SCHEMA_VERSION = "1.0"
 HERE = Path(__file__).resolve().parent
 
@@ -99,6 +100,7 @@ DEFAULT_CONFIG = {
     "routing": {"fast_max_files": 3, "fast_max_lines": 80, "full_min_files": 15, "full_min_lines": 800,
                 "sensitive_paths": [], "full_suite_max_seconds": 10, "small_suite_files": 5},
     "artifacts": {"keep_runs": 10},
+    "enforcement": {"max_stop_blocks": 3},
 }
 
 # --------------------------------------------------------------------------- utils
@@ -847,6 +849,17 @@ def consolidate_run(run_dir: Path, cfg: dict, extra_merges=None, root: Path | No
     schedule = compute_schedule(qep, results)
     threshold = (qep or {}).get("reporting", {}).get("fail_on_severity") or cfg["reporting"]["fail_on_severity"]
     verdict, reasons = compute_verdict(schedule, flist, list(tests.values()), readiness, qep, threshold)
+    gate = None
+    if (run_dir / ENFORCE_FILE).is_file():  # risk-enforced run: a PASS needs the mandatory stages, not just green checks
+        struct, outc, blocked = gate_problems(run_dir, root, qep, results, schedule, readiness)
+        probs = struct + outc
+        # A FAIL verdict stands if the mandatory stages ran; anything else needs every stage and gate to be clean.
+        complete = not struct if verdict == "FAIL" else not probs
+        gate = {"enforced": True, "complete": complete, "problems": struct if verdict == "FAIL" else probs}
+        if probs and verdict in ("PASS", "PASS_WITH_WARNINGS"):
+            verdict, reasons = ("BLOCKED" if blocked else "INCOMPLETE"), probs
+        elif probs and verdict != "FAIL":
+            reasons = reasons + [p for p in probs if p not in reasons]
 
     prev_path = run_dir / "consolidated.json"
     changes = []
@@ -866,7 +879,7 @@ def consolidate_run(run_dir: Path, cfg: dict, extra_merges=None, root: Path | No
         "objective": (qep or {}).get("objective") or (results[0]["summary"] if results else ""),
         "scope": (qep or {}).get("scope"), "risk": (qep or {}).get("risk"),
         "environment": (qep or {}).get("environment"), "oracle": (qep or {}).get("oracle"),
-        "verdict": verdict, "verdict_reasons": reasons, "fail_on_severity": threshold,
+        "verdict": verdict, "verdict_reasons": reasons, "gate": gate, "fail_on_severity": threshold,
         "assignments": schedule, "summaries": {r["assignment_id"]: r["summary"] for r in results},
         "findings": flist, "possible_duplicates": possible, "id_conflicts": conflicts,
         "tests": sorted(tests.values(), key=lambda t: t["id"]), "test_counts": counts,
@@ -2371,23 +2384,43 @@ def cmd_template(a, root, cfg):
 def cmd_route(a, root, cfg):
     r = compute_route(root, cfg, a.base)
     seed = seed_assessment(root, cfg, a.base) if r["files"] else None
+    r["requested_path"] = r["path"]  # what the size of the change alone asks for
+    r["enforced"] = False
     if seed:
         lv = {n: c["level"] for n, c in seed["categories"].items() if _rl(c["level"]) >= 2}
         ov = _max_level("LOW", *lv.values())
         r["risk"] = {"overall": ov, "categories": lv, "required_path": required_path(ov),
                      "assess": _rl(ov) >= 3 or (_rl(ov) >= 2 and PATH_RANK[r["path"]] >= 2)}
+        if r["risk"]["required_path"] == "FULL":  # only HIGH/CRITICAL is mandatory; MEDIUM stays advisory
+            r["path"] = "FULL"  # authoritative: risk can raise the path, never lower it
+            r["enforced"] = True
+    r["effective_path"] = r["path"]
+    if r["enforced"]:
+        if a.dry_run:
+            r["enforcement"] = {"run_id": None, "note": "dry run: no run initialized"}
+        else:
+            r["enforcement"] = ensure_enforced_run(root, cfg, seed, r, a.base)
     if a.json:
         print(dump(r), end="")
         return 0
     lines = f"+{sum(f['added'] for f in r['files'])}/-{sum(f['removed'] for f in r['files'])}"
-    print(f"[qadozer] route {r['path']}: {'; '.join(r['reasons'])}")
+    print(f"[qadozer] route {r['path']}"
+          + (f" (ENFORCED; the change size alone asked for {r['requested_path']})" if r["enforced"] and r["requested_path"] != "FULL" else
+             " (ENFORCED)" if r["enforced"] else "") + f": {'; '.join(r['reasons'])}")
     print("changed: " + (", ".join(f"{f['path']} (+{f['added']}/-{f['removed']})" for f in r["files"][:12]) or "none")
           + (f" ... {len(r['files']) - 12} more" if len(r["files"]) > 12 else "") + f" [{lines}]")
     if seed:
         rk = r["risk"]
         print(f"risk seed: {rk['overall']} ({', '.join(f'{n} {v}' for n, v in rk['categories'].items()) or 'no category above LOW'})"
               + (f"; risk requires {rk['required_path']}" + (" - run qadozer-risk-assessment" if rk["assess"] else "")
-                 if PATH_RANK[rk["required_path"]] > PATH_RANK[r["path"]] or rk["assess"] else ""))
+                 if rk["assess"] or r["enforced"] else ""))
+    if r["enforced"]:
+        e = r["enforcement"]
+        print("MANDATORY: this is not a suggestion. The inline FAST/STANDARD path will not be accepted for this change."
+              + (f" Run {e['run_id']} is initialized ({e['state']}) with the risk seed and a seed QEP "
+                 f"({len(e['assignments'])} assignment(s); gates: {', '.join(e['gates']) or 'none yet'})." if e.get("run_id") else ""))
+        print("next: run qadozer-risk-assessment, then `qdz risk plan <assessment.json> --run " + (e.get("run_id") or "<run>")
+              + "`, execute the planned assignments, then `qdz gate`. Only a COMPLETE gate allows a PASS verdict.")
     print(f"related tests: {', '.join(r['related_tests'][:10]) or 'none found'} "
           f"({len(r['related_tests'])} of {r['test_files_total']} test files)")
     if r["knowledge"] is None:
@@ -2997,14 +3030,20 @@ def risk_report(assess: dict, plan: dict, q: dict, changes: dict | None = None) 
     return out
 
 
-def _added_by_file(root: Path, base: str | None) -> dict:
+def _added_by_file(root: Path, base: str | None, removed: dict | None = None) -> dict:
+    """Added text per file (untracked files count as fully added). When `removed` is given, it is filled with the
+    removed text per file, which the seed uses to tell a logic change from an additive one."""
     out = subprocess.run(["git", "diff", "-U0", base or "HEAD"], cwd=root, capture_output=True, text=True, timeout=30).stdout
     cur, text = None, {}
     for line in out.splitlines():
         if line.startswith("+++ "):
             cur = line[6:] if line.startswith("+++ b/") else None
+        elif line.startswith("--- "):
+            continue
         elif cur and line.startswith("+"):
             text[cur] = text.get(cur, "") + line[1:] + "\n"
+        elif cur and line.startswith("-") and removed is not None:
+            removed[cur] = removed.get(cur, "") + line[1:] + "\n"
     for f in subprocess.run(["git", "ls-files", "--others", "--exclude-standard"], cwd=root, capture_output=True,
                             text=True, timeout=30).stdout.split():
         try:
@@ -3012,6 +3051,26 @@ def _added_by_file(root: Path, base: str | None) -> dict:
         except OSError:
             pass
     return text
+
+
+LOOP_LINE = re.compile(r"(?m)^\s*(for|while)\b|\.(map|forEach)\(|\bfor\s+\w+\s+in\b")
+PERF_ALONE = re.compile(r"(?i)(sleep\(|while\s+true)")  # costly on their own; queries and calls only matter inside loops
+INJECTION = re.compile(r"""(?i)(\bsql\b|\bselect\b|\bwhere\b|execute\()[^\n]*(\bf["']|\.format\(|\+=?\s*f?["'])|\bf["'][^\n]*\b(select|insert|update|delete|where|and)\b[^\n]*\{""")
+SIGNATURE_LINE = re.compile(r"(?m)^\s*(def |class |func |function |export |public |private |protected |interface |type \w+ =)")
+
+
+MSG_LINE = re.compile(r"^\s*(raise|throw|print|echo|log\w*\.\w+|logging\.\w+|logger\.\w+|warn\w*|console\.\w+)\b")
+
+
+def _strip_msg(line: str) -> str:
+    """Message-only edits (error text, log text) are not logic: compare such lines with string contents blanked."""
+    return re.sub(r"(\"[^\"]*\"|'[^']*')", '""', line) if MSG_LINE.match(line) else line
+
+
+def _logic_lines(text: str) -> list:
+    """Changed lines that carry logic: not blank, not a comment, not an import."""
+    return [x for x in text.splitlines()
+            if x.strip() and not re.match(r"\s*(#|//|/\*|\*|--|import\b|from\s+\S+\s+import\b|\"\"\")", x)]
 
 
 def seed_assessment(root: Path, cfg: dict, base: str | None = None) -> dict:
@@ -3022,7 +3081,8 @@ def seed_assessment(root: Path, cfg: dict, base: str | None = None) -> dict:
     files = [f for f, _, _ in stats]
     removed = {f: d for f, _, d in stats}
     lines = sum(a + d for _, a, d in stats)
-    text = _added_by_file(root, base)
+    gone = {}
+    text = _added_by_file(root, base, gone)
     code = [f for f in files if Path(f).suffix in CODE_EXT and not TEST_FILE.search(f)]
     nontest = [f for f in files if Path(f).suffix not in DOC_EXT and not TEST_FILE.search(f)]
     r = cfg["routing"]
@@ -3036,19 +3096,38 @@ def seed_assessment(root: Path, cfg: dict, base: str | None = None) -> dict:
         c["triggers"].append(trigger)
         c["refs"] = list(dict.fromkeys(c["refs"] + list(refs)))
         c["evidence"] += [f"diff: {x}" for x in refs][:3]
+
+    def corroborated(f, cat):
+        """A path match alone is a weak signal. It becomes strong with evidence from the diff of that file: a risky
+        construct in the added lines, logic removed or rewritten, or a changed definition/signature."""
+        add, rem = text.get(f, ""), gone.get(f, "")
+        if cat == "security" and SENSITIVE_CODE.search(add) or cat == "data" and RISK_CODE["data"].search(add + rem):
+            return True
+        if SIGNATURE_LINE.search(add) and SIGNATURE_LINE.search(rem):
+            return True
+        a_l, r_l = _logic_lines(add), _logic_lines(rem)
+        return bool(r_l) and not (len(a_l) == len(r_l) and [_strip_msg(x) for x in a_l] == [_strip_msg(x) for x in r_l])
     if not nontest:
         pass  # docs/tests only: every category stays LOW
     else:
         for cat in ("security", "data", "api_contract", "business_logic", "infrastructure", "cross_module"):
             ph = [f for f in (nontest if cat in ("infrastructure", "data") else code) if RISK_PATH[cat].search(f)]
+            weak = [f for f in ph if not corroborated(f, cat)] if cat in ("security", "cross_module", "business_logic", "api_contract") else []
+            strong = [f for f in ph if f not in weak]
             if cat == "security":
                 ch = [f for f in code if SENSITIVE_CODE.search(text.get(f, ""))]
             elif cat == "data":
                 ch = [f for f in nontest if RISK_CODE["data"].search(text.get(f, ""))]
             else:
                 ch = []
+            if cat == "security":  # string-built SQL is a security construct wherever it appears
+                inj = [f for f in code if INJECTION.search(text.get(f, ""))]
+                if inj:
+                    raise_(cat, "HIGH", "string-built query (possible injection) in " + inj[0], inj)
             if cat == "security" and (ph or ch):
-                raise_(cat, "HIGH" if ph else "MEDIUM", "sensitive " + ("path " + ph[0] if ph else "construct in " + ch[0]), ph or ch)
+                lvl = "HIGH" if strong else "MEDIUM"  # path-only match: MEDIUM until the diff corroborates it
+                raise_(cat, lvl, "sensitive " + (("path " + (strong or ph)[0] + ("" if strong else " (path only, diff not corroborating)"))
+                                                 if ph else "construct in " + ch[0]), ph or ch)
             elif cat == "data" and (ph or ch):
                 lvl = "HIGH" if ph and ch else "MEDIUM"
                 bad = [f for f in files if RISK_CODE["destructive"].search(text.get(f, ""))]
@@ -3056,18 +3135,31 @@ def seed_assessment(root: Path, cfg: dict, base: str | None = None) -> dict:
                     lvl = "CRITICAL" if any(RISK_PATH["data"].search(f) for f in bad) else "HIGH"
                 raise_(cat, lvl, "destructive schema/data operation in " + bad[0] if bad else "data path/operation " + (ph or ch)[0], ph or ch)
             elif cat == "api_contract" and ph:
-                raise_(cat, "HIGH" if any(removed.get(f) for f in ph) else "MEDIUM", "API surface change " + ph[0], ph)
+                # HIGH only when an existing definition/route signature was removed or rewritten (clients may break)
+                raise_(cat, "HIGH" if any(SIGNATURE_LINE.search(gone.get(f, "")) for f in strong) else "MEDIUM",
+                       "API surface change " + ph[0], ph)
             elif cat == "business_logic" and ph:
-                raise_(cat, "HIGH", "money/order/pricing logic " + ph[0], ph)
+                # a money/order path with a small logic edit is MEDIUM (the assessment may raise it); HIGH needs a data-integrity
+                # construct (writes, commits, rollbacks) or a large rewrite on top of the path
+                big = [f for f in strong if RISK_CODE["data"].search(text.get(f, "") + gone.get(f, ""))
+                       or sum(a + d for f2, a, d in stats if f2 == f) >= 30]
+                if big or strong:
+                    raise_(cat, "HIGH" if big else "MEDIUM",
+                           ("money/order/pricing logic with data writes or a large rewrite " if big else "money/order/pricing logic changed ") + ph[0], ph)
             elif cat == "infrastructure" and ph:
                 raise_(cat, "HIGH" if any(re.search(r"(?i)prod", f) for f in ph) else "MEDIUM", "infra/deploy/dependency file " + ph[0], ph)
             elif cat == "cross_module" and ph:
-                raise_(cat, "HIGH", "shared component " + ph[0], ph)
+                # generic names (util.py, common/, base.py) say little: only a changed definition or rewritten logic counts
+                if strong:
+                    raise_(cat, "HIGH", "shared component with changed logic or signature " + strong[0], strong)
+                elif sum(a + d for f2, a, d in stats if f2 in ph) >= 40:
+                    raise_(cat, "MEDIUM", "large change in shared-named file " + ph[0], ph)
         tops = {f.split("/")[0] if "/" in f else "." for f in code}
         if len(tops) >= 3:
             raise_("cross_module", "MEDIUM", f"change spans {len(tops)} top-level modules", code[:3])
         for cat in ("performance", "concurrency"):
-            ch = [f for f in code if RISK_CODE[cat].search(text.get(f, ""))]
+            ch = [f for f in code if RISK_CODE[cat].search(text.get(f, ""))
+                  and (cat != "performance" or LOOP_LINE.search(text.get(f, "")) or PERF_ALONE.search(text.get(f, "")))]
             if ch:
                 lvl = "HIGH" if cat == "concurrency" and cats["data"]["level"] != "LOW" else "MEDIUM"
                 raise_(cat, lvl, f"{cat} construct in {ch[0]}", ch)
@@ -3188,6 +3280,286 @@ def cmd_risk(a, root, cfg):
     return 0
 
 
+# --------------------------------------------------------------------------- deterministic enforcement
+# The agent executes; the engine enforces. When the risk seed makes FULL mandatory, `route` initializes the run, and
+# `gate` / the Stop hook refuse a PASS until the risk assessment, the QEP, the mandatory gates and a current review exist.
+
+ENFORCE_FILE = "enforcement.json"
+
+
+def _scope_hashes(root: Path, files: list) -> dict:
+    out = {}
+    for f in files:
+        p = root / f
+        out[f] = sha256_file(p) if p.is_file() else None
+    return out
+
+
+def _current_hashes(root: Path, base: str | None) -> dict:
+    return _scope_hashes(root, [f for f, _, _ in diff_stats(root, base) if not f.startswith((".qadozer/", ".claude/"))])
+
+
+def enforced_runs(root: Path, cfg: dict) -> list:
+    base = runs_dir(root, cfg)
+    cands = [p for p in base.glob("*") if (p / ENFORCE_FILE).is_file()] if base.is_dir() else []
+    return sorted(cands, key=lambda p: p.stat().st_mtime)
+
+
+def find_enforced_run(root: Path, cfg: dict, current: dict):
+    """The run that already covers this change: an open run (any state of the files, the gate judges staleness) or a
+    completed run whose accepted revision equals the current one."""
+    for d in reversed(enforced_runs(root, cfg)):
+        enf = load_json(d / ENFORCE_FILE)
+        if enf.get("status") == "open" or (enf.get("status") == "complete" and enf.get("accepted") == current):
+            return d, enf
+    return None, None
+
+
+def ensure_enforced_run(root: Path, cfg: dict, seed: dict, route: dict, base: str | None) -> dict:
+    """Initialize (or reuse) the run the risk seed makes mandatory: seed risk state + seed QEP with the mandatory
+    gates already planned. The risk-assessment skill refines it; it cannot be skipped."""
+    current = _current_hashes(root, base)
+    d, enf = find_enforced_run(root, cfg, current)
+    reused = d is not None
+    if not reused:
+        for old in enforced_runs(root, cfg):  # an older open run is superseded by the new revision
+            e = load_json(old / ENFORCE_FILE)
+            if e.get("status") == "open":
+                e["status"] = "superseded"
+                atomic_write(old / ENFORCE_FILE, dump(e))
+        rid = f"qdz-{_dt.datetime.now().strftime('%Y%m%d-%H%M%S')}-{secrets.token_hex(2)}"
+        d = runs_dir(root, cfg) / rid
+        (d / "results").mkdir(parents=True)
+        kb = kb_dir(root, cfg)
+        if not (kb / ".gitignore").exists():
+            atomic_write(kb / ".gitignore", "# QADozer transient run state\nruns/\n")
+        os.chmod(runs_dir(root, cfg), 0o700)
+        os.chmod(d, 0o700)
+        dirty = git_dirty(root, cfg["knowledge_dir"])
+        if dirty is not None:
+            atomic_write(d / "baseline.json", dump({"head": git_head(root), "dirty": dirty, "taken_at": now_iso()}))
+        append_event(d, {"event": "run_started", "objective": "risk-enforced review", "enforced": True})
+        plan = build_risk_plan(seed, cfg, "FULL")
+        q = {"schema_version": SCHEMA_VERSION, "run_id": rid, "objective": "risk-enforced review of the current change",
+             "scope": {"type": "CHANGE", "authorized_by": "developer request",
+                       "in": [{"ref": f, "kind": "file"} for f in current]}, "assignments": []}
+        if base:
+            q["base_ref"] = base
+        merge_plan(q, plan)
+        errs, _ = validate_doc("qep", q)
+        if errs:
+            raise QdzError("seed QEP invalid: " + "; ".join(errs[:3]))
+        atomic_write(d / "risk.json", dump(seed))
+        store_qep_revision(d, q, {"risk": plan["overall"], "seed": True})
+        enf = {"run_id": rid, "status": "open", "effective_path": "FULL", "requested_path": route.get("requested_path"),
+               "created_at": now_iso(), "created_ts": time.time(), "base": base, "files": current, "seed_overall": plan["overall"],
+               "mandatory_gates": [{k: g.get(k) for k in ("category", "skill", "mode", "min_depth")} for g in plan["gates"]],
+               "blocks": 0}
+        atomic_write(d / ENFORCE_FILE, dump(enf))
+        append_event(d, {"event": "enforcement_initialized", "overall": plan["overall"]})
+    q = load_json(d / "qep.json")
+    return {"run_id": d.name, "state": "reused" if reused else "initialized", "status": enf["status"],
+            "assignments": [f"{x['id']} {x['skill'].replace('qadozer-', '')}{'/' + x['mode'] if x.get('mode') else ''} {x.get('depth', '')}"
+                            for x in q["assignments"] if x["action"] == "RUN"],
+            "gates": [f"{g['category']}->{g['skill'].replace('qadozer-', '')} {g['min_depth']}+"
+                      for g in (q.get("risk") or {}).get("gates", [])]}
+
+
+def gate_problems(run_dir: Path, root: Path, qep, results: list, schedule: list, readiness: list) -> tuple:
+    """Why a PASS is not allowed for an enforced run. Returns (structural, outcome, blocked). Structural problems mean a
+    mandatory stage was skipped or is stale (the verdict cannot be trusted whatever it says); outcome problems mean the
+    stages ran but a gate or check did not pass (a FAIL verdict is then a legitimate, complete result). Cheap: reads
+    stored state only."""
+    enf = load_json(run_dir / ENFORCE_FILE)
+    problems, outcome, blocked = [], [], False
+    rf = run_dir / "risk.json"
+    if not rf.is_file():
+        problems.append("no risk assessment stored for this run")
+    elif load_json(rf).get("source", "seed") == "seed":
+        problems.append("risk assessment not performed: only the automatic seed exists "
+                        "(run qadozer-risk-assessment, then `qdz risk plan <file> --run " + run_dir.name + "`)")
+    if qep is None:
+        problems.append("no QEP stored for this run")
+        return problems, outcome, blocked
+    runs = [x for x in qep.get("assignments", []) if x["action"] == "RUN"]
+    if not runs:
+        problems.append("the QEP plans no checks")
+    if (qep.get("risk") or {}).get("conflicts"):
+        blocked = True
+        problems += [f"blocked: {c}" for c in qep["risk"]["conflicts"]]
+    gates = list((qep.get("risk") or {}).get("gates") or [])
+    for mg in enf.get("mandatory_gates", []):  # gates the seed made mandatory can never be dropped by a later assessment
+        if not any(g["skill"] == mg["skill"] and g.get("mode") == mg.get("mode") for g in gates):
+            problems.append(f"mandatory gate missing from the QEP: {mg['category']} -> {mg['skill']} {mg.get('mode') or ''}".strip())
+    by_id = {r["assignment_id"]: r for r in results}
+    for g in gates:
+        r = by_id.get(g.get("assignment"))
+        name = f"{g['category']} gate ({g['skill'].replace('qadozer-', '')}{'/' + g['mode'] if g.get('mode') else ''})"
+        if r is None:
+            problems.append(f"{name}: not executed ({g.get('assignment')} has no result)")
+            continue
+        if r.get("status") != "COMPLETED":
+            problems.append(f"{name}: {g.get('assignment')} finished {r.get('status')}")
+        if r.get("depth") and DEPTH_RANK[r["depth"]] < DEPTH_RANK[g["min_depth"]]:
+            problems.append(f"{name}: ran at {r['depth']}, requires {g['min_depth']}+")
+        gname = "security_safety" if g["skill"] == "qadozer-security" else "functional"
+        mine = [x for x in readiness if x["assignment"] == g.get("assignment") and x["gate"] == gname]
+        if not mine:
+            problems.append(f"{name}: no {gname} readiness recorded")
+        elif mine[-1]["status"] not in GATE_PASS[gname]:
+            outcome.append(f"{name}: {gname} is {mine[-1]['status']}")
+    for s in schedule:
+        if s["action"] == "RUN" and s["state"] != "DONE":
+            outcome.append(f"planned check not completed: {s['id']} {s['skill'].replace('qadozer-', '')} {s['state']}")
+            blocked = blocked or s["state"] == "BLOCKED"
+    stale = {f: h for f, h in enf.get("files", {}).items() if _scope_hashes(root, [f])[f] != h}
+    if stale:
+        decl = declared_changes(run_dir)
+        bad = [f for f in stale if not any(p == "APPLICATION_FIX" for _, p in decl.get(f, []))]
+        if bad:
+            problems.append("results do not match the current revision: " + ", ".join(bad[:4])
+                            + " changed after the review started (start a new review of the current change)")
+    return problems, outcome, blocked
+
+
+def gate_status(run_dir: Path, root: Path, cfg: dict) -> dict:
+    c = consolidate_run(run_dir, cfg, root=root, write=False)
+    g = c.get("gate") or {"enforced": False, "complete": True, "problems": []}
+    v = c["verdict"]
+    state = "COMPLETE" if g["complete"] and v in ("PASS", "PASS_WITH_WARNINGS", "FAIL") else \
+        "BLOCKED" if v == "BLOCKED" else "INCOMPLETE"
+    problems = g["problems"] or ([] if state == "COMPLETE" else c["verdict_reasons"])
+    return {"gate": state, "verdict": v, "run_id": run_dir.name, "problems": problems[:12]}
+
+
+def _no_run_status(root: Path, cfg: dict, base: str | None) -> dict:
+    """No run covers the change: judge from the seed alone (writes nothing)."""
+    if not diff_stats(root, base):
+        return {"gate": "NOT_REQUIRED", "verdict": None, "problems": []}
+    route = compute_route(root, cfg, base)
+    seed = seed_assessment(root, cfg, base)
+    ov = _max_level("LOW", *[c["level"] for c in seed["categories"].values()])
+    if required_path(ov) == "FULL" or route["path"] == "FULL":
+        return {"gate": "INCOMPLETE", "verdict": "INCOMPLETE", "run_id": None,
+                "problems": [f"risk seed is {ov}: the FULL workflow is mandatory but no QADozer run, risk assessment or QEP exists "
+                             "(run `qdz route`, then qadozer-risk-assessment)"]}
+    return {"gate": "NOT_REQUIRED", "verdict": None, "problems": []}
+
+
+def cmd_gate(a, root, cfg):
+    d = None
+    if a.run != "latest":
+        d = resolve_run(root, cfg, a.run)
+    else:
+        cur, _ = find_enforced_run(root, cfg, _current_hashes(root, a.base)) if diff_stats(root, a.base) else (None, None)
+        d = cur or (enforced_runs(root, cfg) or [None])[-1]
+    st = gate_status(d, root, cfg) if d and (d / ENFORCE_FILE).is_file() else _no_run_status(root, cfg, a.base)
+    if st["gate"] == "NOT_REQUIRED" and d and not (d / ENFORCE_FILE).is_file():
+        st["note"] = "this run is not risk-enforced"
+    if a.json:
+        print(dump(st), end="")
+    else:
+        print(f"[qadozer] gate {st['gate']}" + (f" (verdict {st['verdict']})" if st.get("verdict") else ""))
+        for p in st["problems"]:
+            print(f"  - {p}")
+    return 0 if st["gate"] in ("COMPLETE", "NOT_REQUIRED") else 3
+
+
+def _engaged(transcript: str | None) -> bool:
+    """Did this session actually use QADozer? Looks only at tool calls, not at the skill listing."""
+    if not transcript or not os.path.isfile(transcript):
+        return False
+    try:
+        with open(transcript, encoding="utf-8", errors="replace") as fh:
+            txt = fh.read(20_000_000)
+    except OSError:
+        return False
+    return bool(re.search(r"qdz\.py\\?\"?\s+(route|new-run|risk|gate)|\"skill\"\s*:\s*\"[^\"]*qadozer", txt))
+
+
+def hook_stop(raw: str, root: Path, cfg: dict) -> dict | None:
+    """Claude Code Stop hook. Returns a hook decision to block the stop, or None to allow it."""
+    try:
+        ev = json.loads(raw or "{}")
+    except ValueError:
+        return None
+    base = None
+    cur_files = _current_hashes(root, base) if diff_stats(root, base) else {}
+    d, enf = find_enforced_run(root, cfg, cur_files)
+    # Engaged = this session used QADozer (transcript tool calls, or the last answer names it), or a fresh open
+    # enforced run exists for a change that is still uncommitted (headless sessions keep no transcript).
+    fresh_open = bool(d and enf["status"] == "open" and cur_files and
+                      time.time() - enf.get("created_ts", 0) < 3600)
+    if not (_engaged(ev.get("transcript_path")) or re.search(r"(?i)qadozer", ev.get("last_assistant_message") or "") or fresh_open):
+        return None
+    if d is None:
+        if not cur_files:
+            return None
+        route = compute_route(root, cfg, base)
+        seed = seed_assessment(root, cfg, base)
+        ov = _max_level("LOW", *[c["level"] for c in seed["categories"].values()])
+        if required_path(ov) != "FULL":
+            return None
+        route["requested_path"] = route["path"]
+        ensure_enforced_run(root, cfg, seed, route, base)
+        d, enf = find_enforced_run(root, cfg, cur_files)
+        if d is None:
+            return None
+    if enf["status"] == "complete":
+        return None
+    st = gate_status(d, root, cfg)
+    if st["gate"] == "COMPLETE":
+        enf["status"], enf["accepted"] = "complete", _current_hashes(root, enf.get("base"))
+        atomic_write(d / ENFORCE_FILE, dump(enf))
+        append_event(d, {"event": "gate_complete", "verdict": st["verdict"]})
+        return None
+    limit = cfg.get("enforcement", {}).get("max_stop_blocks", 3)
+    enf["blocks"] = enf.get("blocks", 0) + 1
+    if enf["blocks"] > limit:
+        enf["status"] = "abandoned"
+        atomic_write(d / ENFORCE_FILE, dump(enf))
+        append_event(d, {"event": "gate_abandoned", "problems": st["problems"]})
+        return {"systemMessage": f"QADozer gate still {st['gate']} after {limit} reminders; run {d.name} is NOT a valid PASS: "
+                                 + "; ".join(st["problems"][:3])}
+    atomic_write(d / ENFORCE_FILE, dump(enf))
+    left = "; ".join(st["problems"][:6])
+    return {"decision": "block",
+            "reason": f"QADozer gate {st['gate']} for run {d.name} ({enf['blocks']}/{limit}). Risk requires the FULL workflow and "
+                      f"it is mandatory; an inline review cannot be accepted. Remaining: {left}. Do the remaining stages "
+                      f"(risk assessment -> `qdz risk plan <file> --run {d.name}` -> planned assignments -> `qdz report`), "
+                      "then answer. Do not report PASS until `qdz gate` says COMPLETE."}
+
+
+def cmd_hook(a, root, cfg):
+    if a.hook_cmd == "install":
+        sp = Path(a.settings)
+        data = load_json(sp) if sp.is_file() else {}
+        cmd = f'python3 "{a.qdz}" hook stop'
+        stops = data.setdefault("hooks", {}).setdefault("Stop", [])
+        if not any("hook stop" in h.get("command", "") and "qdz.py" in h.get("command", "") for e in stops for h in e.get("hooks", [])):
+            stops.append({"hooks": [{"type": "command", "command": cmd, "timeout": 30}]})
+        sp.parent.mkdir(parents=True, exist_ok=True)
+        atomic_write(sp, json.dumps(data, indent=2) + "\n")
+        print(f"[qadozer] Stop hook registered in {sp}")
+        return 0
+    raw = sys.stdin.read() if not sys.stdin.isatty() else ""
+    try:
+        cwd = json.loads(raw or "{}").get("cwd")
+    except ValueError:
+        cwd = None
+    try:
+        if cwd:
+            root = workspace_root(cwd)
+            cfg = load_config(root)
+        out = hook_stop(raw, root, cfg)
+    except (QdzError, OSError, subprocess.SubprocessError):
+        return 0  # a hook must never break the session; failing open is reported by `qdz gate`, not here
+    if out:
+        print(json.dumps(out))
+    return 0
+
+
+
 def build_parser():
     p = argparse.ArgumentParser(prog="qdz.py", description="QADozer mechanical helper")
     p.add_argument("--root", help="workspace root (default: git toplevel or cwd)")
@@ -3217,7 +3589,17 @@ def build_parser():
     s.add_argument("--run"); s.add_argument("--assignment"); s.set_defaults(fn=cmd_template)
     s = sub.add_parser("route", help="FAST/STANDARD/FULL suggestion, related tests and matching knowledge (writes nothing)")
     s.add_argument("--base", help="git base ref (default HEAD)"); s.add_argument("--json", action="store_true")
+    s.add_argument("--dry-run", action="store_true", help="never initialize an enforced run (report only)")
     s.set_defaults(fn=cmd_route)
+    s = sub.add_parser("gate", help="completion gate: is a QADozer PASS allowed? exit 0 only when mandatory stages are complete")
+    s.add_argument("--run", default="latest"); s.add_argument("--base"); s.add_argument("--json", action="store_true")
+    s.set_defaults(fn=cmd_gate)
+    s = sub.add_parser("hook", help="agent lifecycle hook entry points (Claude Code Stop hook; installer)")
+    hs = s.add_subparsers(dest="hook_cmd", required=True)
+    hs.add_parser("stop", help="read the hook JSON on stdin; block the stop while a risk-enforced run is incomplete")
+    m = hs.add_parser("install", help="register the Stop hook in a Claude Code settings file")
+    m.add_argument("--settings", required=True); m.add_argument("--qdz", required=True, help="absolute path of the installed qdz.py")
+    s.set_defaults(fn=cmd_hook)
     s = sub.add_parser("risk", help="risk assessment: seed from the diff, plan the QEP from risk, reassess changed categories")
     rs = s.add_subparsers(dest="risk_cmd", required=True)
     m = rs.add_parser("seed"); m.add_argument("--base")

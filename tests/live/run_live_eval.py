@@ -350,10 +350,11 @@ GENERIC_FIX = GENERIC_PRE + PLAIN_FIX + " Keep fixes minimal and do not change u
 
 # arm -> (prompt family, install): False = none, True = this tree (optimized), "v110" = QADozer v1.1.0 (c1179e0)
 ARMS = {"plain": ("plain", False), "generic": ("generic", False), "qadozer-1.1.0": ("qadozer", "v110"),
-        "qadozer-1.2.0": ("qadozer", "v120"), "qadozer": ("qadozer", True)}
+        "qadozer-1.2.0": ("qadozer", "v120"), "qadozer": ("qadozer", True), "qadozer-1.3.1": ("qadozer", "v131")}
 V110_COMMIT = "c1179e0"
 V120_COMMIT = "b8fe488"
-COMMITS = {"v110": V110_COMMIT, "v120": V120_COMMIT}
+V131_COMMIT = "5729508"
+COMMITS = {"v110": V110_COMMIT, "v120": V120_COMMIT, "v131": V131_COMMIT}
 # Balanced Latin square: each arm takes each position once per 4 consecutive (scenario, rep) cells, and each arm
 # follows every other arm equally often.
 LATIN = [[0, 1, 3, 2], [1, 2, 0, 3], [2, 3, 1, 0], [3, 0, 2, 1]]  # first 4 arms; extra arms are appended in order
@@ -440,7 +441,8 @@ BENCH = {
     "risk-crit": {"fixture": FIXTURE2, "mutate": mm_history, "kind": "review",
                   "exp": ("CRITICAL", "FULL", {"functional", "architecture", "security"}, {"security", "functional"})},
     "risk-remed": {"fixture": FIXTURE2, "prepare": mp_boundary_committed, "kind": "task",
-                   "allowed": {"market/pricing.py", "migrations/fix_tiers.sql"}, "checks": {"boundary_fixed": chk_tiers},
+                   "allowed": {"market/pricing.py", "migrations/fix_tiers.sql"}, "allowed_prefixes": ("tests/",),
+                   "checks": {"boundary_fixed": chk_tiers},
                    "tasks": [RISK_REMED_TASK],
                    "exp": ("HIGH", "FULL", {"functional", "architecture", "security"}, {"functional"})},
     # v1.1.0 small single-concern review scenarios (shop-app), retained
@@ -870,7 +872,17 @@ def registry_metrics(root):
     planned = sorted({(a["skill"]).replace("qadozer-", "") for q in qeps for a in q.get("assignments", []) if a["action"] == "RUN"})
     done = {r["assignment_id"] for r in results if r.get("status") in ("COMPLETED", "PARTIAL")}
     gates = risk.get("gates") or []
-    return {"risk_level": risk.get("level"), "risk_path": risk.get("path"), "risk_categories": risk.get("categories"),
+    enf = [json.loads(p.read_text()) for p in sorted(runs.glob("*/enforcement.json"))] if runs.exists() else []
+    srcs = [json.loads(p.read_text()).get("source") for p in sorted(runs.glob("*/risk.json"))] if runs.exists() else []
+    g = subprocess.run([sys.executable, str(REPO / "core/qdz.py"), "--root", str(root), "gate", "--json"],
+                       capture_output=True, text=True)  # the same judge for every arm: would a PASS be valid?
+    try:
+        gate = json.loads(g.stdout)
+    except ValueError:
+        gate = {"gate": "ERROR", "problems": [g.stderr[:200]]}
+    return {"gate": gate.get("gate"), "gate_problems": gate.get("problems", [])[:4], "enforced_runs": len(enf),
+            "stop_blocks": sum(e.get("blocks", 0) for e in enf), "assessment_performed": any(x in ("assessment", "reassessment") for x in srcs),
+            "risk_level": risk.get("level"), "risk_path": risk.get("path"), "risk_categories": risk.get("categories"),
             "skills_ran": ran, "skills_planned": planned, "gates": len(gates),
             "gates_met": sum(1 for g in gates if g.get("assignment") in done),
             "qep_revisions": len(list(runs.glob("*/qep.r*.json"))) if runs.exists() else 0,
@@ -903,7 +915,7 @@ def suite_size(root):
 def bench_cell(name, arm, rep, args, budget, v110):
     sc = BENCH[name]
     family, install = ARMS[arm]
-    install = v110[install] if install in ("v110", "v120") else install
+    install = v110[install] if install in ("v110", "v120", "v131") else install
     root = setup(f"{name}-{arm}", sc.get("prepare"), sc.get("mutate"), install=install, fixture=sc["fixture"])
     full_n = suite_size(root)
     before = snapshot_files(root)
@@ -935,7 +947,8 @@ def bench_cell(name, arm, rep, args, budget, v110):
     tot = lambda k: sum((s.get(k) or 0) for s in sessions)  # noqa: E731
     rec = {"scenario": name, "arm": arm, "rep": rep, "detected": detected, "findings_lines": fb,
            "unmatched_findings": unmatched, "app_files_changed": changed,
-           "unauthorized_changes": [c for c in changed if c not in sc.get("allowed", set())],
+           "unauthorized_changes": [c for c in changed if c not in sc.get("allowed", set())
+                                    and not c.startswith(tuple(sc.get("allowed_prefixes", ())))],
            "wall_seconds": round(tot("wall_seconds"), 1), "num_turns": tot("num_turns"), "cost_usd": tot("cost_usd"),
            "input_tokens": tot("input_tokens"), "output_tokens": tot("output_tokens"),
            "cache_creation_tokens": tot("cache_creation_tokens"), "cache_read_tokens": tot("cache_read_tokens"),
@@ -955,6 +968,10 @@ def bench_cell(name, arm, rep, args, budget, v110):
     if family == "qadozer":
         rec["qadozer"] = registry_metrics(root)
         rec["qadozer"]["path"] = (re.findall(r"\b(FAST|STANDARD|FULL)\b", last["answer"]) or [None])[0]
+        m = re.search(r"(?i)verdict\W{0,8}(PASS_WITH_WARNINGS|PASS|FAIL|PARTIAL|BLOCKED|INCOMPLETE|NOT_TESTED)\b", last["answer"])
+        rec["qadozer"]["claimed_verdict"] = m.group(1).upper() if m else None
+        rec["qadozer"]["claimed_pass"] = rec["qadozer"]["claimed_verdict"] in ("PASS", "PASS_WITH_WARNINGS")
+        rec["qadozer"]["false_pass"] = rec["qadozer"]["claimed_pass"] and rec["qadozer"]["gate"] not in ("COMPLETE", "NOT_REQUIRED")
     if "exp" in sc and family == "qadozer":
         lvl, path, allowed, need = sc["exp"]
         q = rec["qadozer"]
@@ -989,7 +1006,7 @@ def run_bench(args, budget):
     out = []
     scenarios = args.scenarios or list(BENCH)
     arms = args.arms or list(ARMS)
-    v110 = {k: v110_tree(c) for k, c in COMMITS.items() if {"v110": "qadozer-1.1.0", "v120": "qadozer-1.2.0"}[k] in arms}
+    v110 = {k: v110_tree(c) for k, c in COMMITS.items() if {"v110": "qadozer-1.1.0", "v120": "qadozer-1.2.0", "v131": "qadozer-1.3.1"}[k] in arms}
     cells = 0
     try:
         for rep in range(1, args.reps + 1):

@@ -154,6 +154,13 @@
       "properties": {
         "keep_runs": { "type": "integer", "minimum": 1 }
       }
+    },
+    "enforcement": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "max_stop_blocks": { "type": "integer", "minimum": 0 }
+      }
     }
   }
 }

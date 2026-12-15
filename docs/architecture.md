@@ -73,6 +73,19 @@ The orchestrator picks one of three orchestration paths before doing any work. P
 
 `qdz route` prints a `risk seed` line but keeps its own path decision, so existing invocations behave as before. Runs without a risk assessment are unaffected.
 
+## 2c. Deterministic enforcement (1.3.2)
+
+Principle: **the LLM executes intelligently; the engine enforces deterministically.** Prompt wording failed to make agents follow a mandatory FULL path (1.3.1: 12 of 12 live runs stayed inline), so the decision moved into `qdz.py`.
+
+| Piece | What it does |
+|---|---|
+| `route` | Returns `requested_path` (from the size of the change) and the authoritative `effective_path` (`path`), raised to FULL when the diff-only risk seed is HIGH or CRITICAL (MEDIUM stays advisory). Then it **initializes the run**: `risk.json` (the seed, `source: seed`), a seed QEP with the mandatory gates already planned, `enforcement.json` (scope hashes, mandatory gates). Idempotent; `--dry-run` writes nothing. |
+| Seed precision | A path match alone is weak: generic names (`util.py`, `common/`) need a changed signature or rewritten logic to reach HIGH; a message-only edit is not logic; business-logic paths reach HIGH only with data writes or a large rewrite; string-built SQL is flagged as a security construct; queries count as performance risk only in loops. Paths from `risk.sensitive_paths`/`risk.rules` stay mandatory (HIGH) without diff evidence. |
+| Completion gate (`qdz gate`, and inside `consolidate`) | A PASS or PASS_WITH_WARNINGS needs: a real risk assessment (`risk.json` source other than `seed`), a QEP, every mandatory gate executed at its minimum depth with its readiness recorded, every planned check done, and results matching the current files. Otherwise the verdict becomes `INCOMPLETE` (or `BLOCKED` when a gate cannot run). A `FAIL` verdict stands when the mandatory stages ran: finding a defect is a complete result. Exit code 3 when not complete. |
+| Stop hook (`qdz hook stop`, Claude Code only) | Registered by the plugin (`hooks/hooks.json`) or by `install.sh --agent claude --project`. When QADozer is engaged it re-derives the route, initializes a missing run, and blocks the stop with the remaining stages until the gate is COMPLETE. It gives up after `enforcement.max_stop_blocks` (default 3) reminders, marks the run `abandoned`, and warns that it is not a valid PASS. |
+
+What is deterministic: the effective path, the run and its mandatory gates, and what a verdict may claim. What stays with the LLM: the risk refinement, the checks themselves and their findings. The hook adds no LLM call; the gate reads stored state only.
+
 ## 3. Dependency-aware execution
 
 Each QEP assignment can declare `depends_on: [{assignment, gate?, targets?}]`. `qdz.py schedule` evaluates every assignment to one of these states:
@@ -188,6 +201,7 @@ QADozer is not a sandbox. The agent's own permission system and any OS sandbox d
 | Result validation (`put-result`) | Schema, semantic rules, scope paths, evidence provenance, remediation authorization | Rejected claims never enter the registry or a verdict | That an accepted claim is true. Agent-reported evidence is labeled as such. |
 | Execution records (`qdz exec`) | Exit code, private log, sha256 | The command ran with that exit code, and the log has not been edited since | That the command tested the right thing |
 | Workspace baseline (`qdz changes`) | git status hashes at run start compared with now | Undeclared or unauthorized file changes are reported | Prevention. A change is detected after the fact, and changes outside git's view (ignored files, other directories) are not seen. |
+| Completion gate (`qdz gate`, Stop hook) | Stored risk, QEP, gates, results and file hashes compared with the current workspace | A PASS cannot be reported through `consolidate`/`gate` while a mandatory stage is missing or stale; on Claude Code the hook also stops the agent from ending its turn | Prevention on other agents, or when the agent never runs `route` and the session has no hook. The agent can still *write* "PASS" in prose; only the hook (Claude Code) stops it from ending the turn. |
 | Rollback (`qdz snapshot` / `rollback`) | Private pre-fix copies, with a check of the post-fix hash | A fix can be undone without clobbering later edits | Recovery of files the agent changed without a snapshot. Use git for tracked, clean files. |
 
 ## 7. Knowledge feedback loop

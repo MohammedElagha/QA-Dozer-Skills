@@ -40,6 +40,23 @@ Totals (12 sessions per arm): cost $1.13 vs $1.04, mean wall 27.7 s vs 23.8 s, d
 
 **Limitations.** n = 2 per cell, one model, one fixture family, cost differences are within run-to-run noise. Token numbers are Claude Code's reported usage. The v1.2.0 comparison covers only these 6 scenarios, not the 11 of the 1.2.0 benchmark. Defect lines were matched by regex and not adjudicated. The reassessment path and the mandatory gates were not exercised by any live agent run.
 
+## 1.3.2 enforcement live validation (2026-12-14)
+
+Claude Code 2.1.346, `claude-sonnet-5-5`, existing harness (`risk-*` scenarios, arm `qadozer`), 14 sessions, about $2.4. Raw: `tests/live/results-enforce-2026-12-14-{a,b,c}.json`. The change was iterated between batches, so each batch ran a different engine state. The usage limit ended the last batch early (its 1.3.1 baseline arm never ran), so these are small samples, not rates with confidence.
+
+| Batch | Engine state | HIGH/CRITICAL sessions | Result |
+|---|---|---|---|
+| A | `route` enforcement, hook silent (headless sessions keep no transcript; bug) | 3 | risk assessment run 0/3, QEP revised 0/3, gate INCOMPLETE 3/3, 1 false PASS claim (`risk-remed`, inline, gate INCOMPLETE). Agents saw `MANDATORY` but still answered inline in 5-6 turns |
+| B | hook fixed; gate still treated a failed gate as incomplete | 6 | enforced run 6/6, assessment 6/6, QEP revised 6/6, mandatory gates executed 6/6 (security 1/1 x2, data 2/2 x2, remed none planned), hook blocks 1-4; 0 false PASS (agents reported FAIL or a COMPLETE PASS) |
+| C | final engine | 1 (`risk-crit`) | gate COMPLETE, verdict FAIL, assessment, QEP rev 2, 4 skills, 3/3 defects, 17 turns |
+
+- **Compliance** with the mandatory workflow when the hook ran: 7/7 sessions (B+C) performed the assessment and created the QEP, vs 0/3 without it (A) and 0/12 for 1.3.1 earlier.
+- **Defects:** `risk-crit` 3/3 in all 4 sessions, `risk-txn` 1/1 in both; fix scenario fixed the boundary and passed the suite 3/3, with no unauthorized change after the harness fix.
+- **Cost and time (HIGH/CRITICAL):** A about $0.13 and 19-76 s; B/C about $0.30 (0.25-0.34) and 71-256 s, 17-25 turns, i.e. roughly 2-4x the hook-less runs, which skipped the work.
+- **Low-risk preserved:** `risk-lowfix` and `risk-docs` x2 each (batch B): no run, no hook block, FAST, $0.05-0.06, 4-5 turns.
+- **Unneeded skills:** `performance` ran in 7/7 crit/txn sessions because the old seed counted any query as a performance risk. Fixed afterwards (loops only); only batch C used the fix and `performance` still ran there (the agent's own assessment), so this is not shown resolved. `security` in `risk-txn` is the mandatory data gate.
+- **Bug found by the runs:** the first gate treated a legitimately failed gate (defect found) as INCOMPLETE and burned all 4 hook blocks; fixed (FAIL stands when mandatory stages ran).
+
 ## 1.2.0 benchmark (2026-12-08)
 
 **Short answer:**

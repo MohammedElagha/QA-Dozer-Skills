@@ -59,6 +59,7 @@ Configuration can **restrict** safety, but it can never **grant** production, de
 | `risk.rules` | `[]` | `{category, level, paths?, pattern?, reason?}`. `paths` floors the category from changed files; `pattern` (regex on added lines) applies when seeding. Rules only raise levels. |
 | `risk.unknown_floor` | `MEDIUM` | Level that security, data, business and API categories with no evidence are raised to |
 | `artifacts.keep_runs` | `10` | Run directories kept by `qdz clean` (which only deletes when given `--yes`) |
+| `enforcement.max_stop_blocks` | `3` | Claude Code Stop hook: how many times it blocks the final answer while a risk-enforced run is incomplete, before giving up and marking the run `abandoned` |
 
 ## Examples
 
@@ -76,7 +77,7 @@ Configuration can **restrict** safety, but it can never **grant** production, de
 
 | Path | When | Commit it? |
 |---|---|---|
-| `.qadozer/runs/<id>/…` | Multi-skill workflows or a requested report. Run directories are `0700`; exec logs and rollback snapshots are `0600` | **Never.** `new-run` writes `.qadozer/.gitignore` containing `runs/`, and `qdz changes` reports any tracked run artifact as an error. Snapshots hold pre-fix source and may hold sensitive data. Delete runs with `qdz clean --yes` (keeps the newest `artifacts.keep_runs`). |
+| `.qadozer/runs/<id>/…` | Multi-skill workflows, a requested report, or a HIGH/CRITICAL risk seed (`qdz route` initializes the run, with `enforcement.json`). Run directories are `0700`; exec logs and rollback snapshots are `0600` | **Never.** `new-run` writes `.qadozer/.gitignore` containing `runs/`, and `qdz changes` reports any tracked run artifact as an error. Snapshots hold pre-fix source and may hold sensitive data. Delete runs with `qdz clean --yes` (keeps the newest `artifacts.keep_runs`). |
 | `.qadozer/INDEX.md`, `knowledge/*.md`, `history/*.md` | Only when worthwhile knowledge is captured (`knowledge.capture` ≠ `OFF`) | Yes, recommended |
 | Exported reports | Only when requested or configured | Your choice |
 | Temporary tests | Functional testing with `TEMPORARY_TESTS`; deleted at the end unless kept as evidence | No |

@@ -4,7 +4,7 @@
 # never touches unrelated skills, idempotent, supports --dry-run.
 set -euo pipefail
 
-VERSION="1.3.1"
+VERSION="1.3.2"
 MARKER=".qadozer-install"
 SRC="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 ALL_SKILLS="qadozer-analyzer qadozer-architecture qadozer-functional qadozer-security qadozer-performance qadozer-e2e qadozer-reporter qadozer-responder qadozer-docs qadozer-risk-assessment"
@@ -32,6 +32,9 @@ Options:
   --update          refresh only QADozer-managed skills already at the target (installs nothing new)
   --uninstall       remove QADozer-installed skills from the target (only ones with the install marker)
   --force           replace same-named skills NOT installed by QADozer (old copy is backed up)
+  --hook / --no-hook  register (or skip) the Claude Code Stop hook that enforces the risk gate. Default: registered for
+                    --agent claude --project (writes DIR/.claude/settings.json), not registered for --user.
+                    Other agents have no verified lifecycle hook: their gate is `qdz.py gate`, advisory unless you call it.
   --dry-run         print actions without changing anything
   --list            list installed QADozer skills at the target
   -h, --help        show this help
@@ -40,7 +43,7 @@ Updating = running the same install command again (QADozer-managed skills are re
 EOF
 }
 
-TARGET=""; SCOPE="project"; PROJ="."; AGENT="claude"; SKILLS=""; ORCH=1; UPDATE=0; UNINSTALL=0; FORCE=0; DRY=0; LIST=0
+TARGET=""; SCOPE="project"; PROJ="."; AGENT="claude"; SKILLS=""; ORCH=1; UPDATE=0; UNINSTALL=0; FORCE=0; DRY=0; LIST=0; HOOK=auto
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --agent) [[ $# -gt 1 ]] || { echo "--agent needs claude|codex|cursor" >&2; exit 2; }; AGENT="$2"; shift ;;
@@ -52,6 +55,8 @@ while [[ $# -gt 0 ]]; do
     --no-orchestrator) ORCH=0 ;;
     --uninstall) UNINSTALL=1 ;;
     --force) FORCE=1 ;;
+    --hook) HOOK=yes ;;
+    --no-hook) HOOK=no ;;
     --dry-run) DRY=1 ;;
     --list) LIST=1 ;;
     -h|--help) usage; exit 0 ;;
@@ -146,5 +151,14 @@ if [[ $UPDATE -eq 0 && " ${selected[*]} " == *" qadozer "* ]]; then
   for s in $ALL_SKILLS; do
     [[ -d "$TARGET/$s" ]] || echo "note: orchestrator installed but $s is missing in $TARGET (install it or invoke skills individually)"
   done
+fi
+if [[ "$AGENT" == "claude" && "$HOOK" != "no" && " ${selected[*]} " == *" qadozer "* ]] && command -v python3 >/dev/null 2>&1; then
+  if [[ "$HOOK" == "yes" || "$SCOPE" == "project" ]]; then
+    if [[ -n "$PROJ" && "$SCOPE" == "project" ]]; then SETTINGS="$PROJ/.claude/settings.json"; else SETTINGS="$HOME/.claude/settings.json"; fi
+    if [[ -f "$TARGET/qadozer/scripts/qdz.py" ]]; then
+      QDZ="$(cd "$TARGET/qadozer/scripts" && pwd)/qdz.py"
+      if [[ $DRY -eq 1 ]]; then echo "[dry-run] register Stop hook in $SETTINGS"; else python3 "$QDZ" hook install --settings "$SETTINGS" --qdz "$QDZ"; fi
+    fi
+  fi
 fi
 [[ $skipped -eq 0 ]] || exit 3

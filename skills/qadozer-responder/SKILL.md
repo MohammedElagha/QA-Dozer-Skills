@@ -4,7 +4,7 @@ description: QADozer remediation - the only QADozer skill that modifies applicat
 compatibility: Agent Skills format; works with Claude Code, OpenAI Codex, Cursor and other compatible agents. Helper script needs Python 3.8+ and git.
 metadata:
   framework: qadozer
-  version: "1.3.1"
+  version: "1.3.2"
   role: remediation
 ---
 

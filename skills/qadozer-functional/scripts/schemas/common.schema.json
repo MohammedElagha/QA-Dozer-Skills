@@ -27,7 +27,7 @@
       "type": "string",
       "enum": ["CODE_DEFECT", "BUSINESS_LOGIC_VIOLATION", "REGRESSION", "TEST_DEFECT", "ENVIRONMENT_FAILURE", "DEPENDENCY_FAILURE", "REQUIREMENT_AMBIGUITY", "PRE_EXISTING_FAILURE", "FLAKY_TEST"]
     },
-    "verdict": { "type": "string", "enum": ["PASS", "PASS_WITH_WARNINGS", "FAIL", "PARTIAL", "BLOCKED", "NOT_TESTED"] },
+    "verdict": { "type": "string", "enum": ["PASS", "PASS_WITH_WARNINGS", "FAIL", "PARTIAL", "BLOCKED", "NOT_TESTED", "INCOMPLETE"] },
     "remediation_mode": { "type": "string", "enum": ["REVIEW_ONLY", "SUGGEST_FIXES", "FIX_SELECTED", "SAFE_AUTO_FIX", "FULL_REMEDIATION"] },
     "report_mode": { "type": "string", "enum": ["QUICK", "STANDARD", "DETAILED", "MACHINE_READABLE"] },
     "write_mode": { "type": "string", "enum": ["CREATE", "UPDATE", "OVERWRITE", "APPEND", "VERSIONED"] },

@@ -12,7 +12,7 @@ A scope-driven testing, review, remediation and engineering-memory framework for
 It is built as [Agent Skills](https://agentskills.io/), with Claude Code as the primary target.
 
 [![validate](https://github.com/MohammedElagha/QA-Dozer-Skills/actions/workflows/validate.yml/badge.svg)](https://github.com/MohammedElagha/QA-Dozer-Skills/actions/workflows/validate.yml)
-[![version](https://img.shields.io/badge/version-1.3.1-F59E0B)](CHANGELOG.md)
+[![version](https://img.shields.io/badge/version-1.3.2-F59E0B)](CHANGELOG.md)
 [![Python 3.8+](https://img.shields.io/badge/python-3.8%2B-3A4049?logo=python&logoColor=white)](#installation)
 [![Agent Skills](https://img.shields.io/badge/Agent%20Skills-10%20skills-1B1E23)](#the-ten-skills)
 [![Claude Code plugin](https://img.shields.io/badge/Claude%20Code-plugin-EA580C)](#quick-start)
@@ -593,7 +593,7 @@ All results below are from actual runs. Details and reproduction steps are in [d
 - **Structural:**
   - `scripts/validate_repo.py` checks the ten skills plus the entry skill, Agent Skills frontmatter rules, size limits, links, vendored-copy sync, schemas, examples, manifests, placeholders and secret patterns.
   - `claude plugin validate .` passes.
-- **Automated tests:** 144 `unittest` cases (1.3.1, including 24 risk assessment tests; passing locally on Python 3.10; the 1.1.0 suite also passed on 3.8, 3.13 and 3.14). CI runs 3.8 and 3.13. They include 41 hardening tests and 17 efficiency and routing tests:
+- **Automated tests:** 168 `unittest` cases (1.3.2, including 24 risk assessment and 23 enforcement tests; passing locally on Python 3.10; the 1.1.0 suite also passed on 3.8, 3.13 and 3.14). CI runs 3.8 and 3.13. They include 41 hardening tests and 17 efficiency and routing tests:
   - scope and path-escape enforcement
   - evidence provenance and tampering
   - remediation authorization (no widening by CLI or by the result itself; every modified file is checked)
@@ -637,7 +637,7 @@ All results below are from actual runs. Details and reproduction steps are in [d
 
 ## Limitations
 
-- **The 1.3.0 risk stage is not proven live.** In a 24-session live comparison with 1.2.0 (see [benchmarks](docs/benchmarks.md#130-risk-stage-live-validation-2026-12-14)) both versions found 14/14 defects at similar cost, but agents skipped the risk assessment in 10 of 12 runs, so it changed nothing measurable. Its logic is covered by automated tests only.
+- **Risk enforcement (1.3.2) is hook-dependent.** `route` makes FULL mandatory for HIGH/CRITICAL seeds and `gate`/`consolidate` refuse a PASS without the mandatory stages. Only Claude Code's Stop hook stops an agent from ending its turn; on Codex, Cursor and others it is advisory. Live evidence is small (14 sessions, 1 on the final engine; [benchmarks](docs/benchmarks.md#132-enforcement-live-validation-2026-12-14)). The agent can still write "PASS" in prose without a hook.
 - **Efficiency is unproven.** QADozer 1.2.0 is cheaper than 1.1.0, but it still costs about 1.9× plain Claude Code for similar accuracy, and remediation tasks cost about 4× ([benchmarks](docs/benchmarks.md), incomplete sample). Its value is control: authorization, gating, evidence labeling and targeted revalidation.
 - **Not a sandbox.** QADozer validates results and detects workspace changes after the fact. Prevention comes from your agent's permission settings and sandboxing.
 - **Agent variability.** Skills guide the agent, and the helper enforces the contracts, but agent judgment still varies between runs and models. The live evaluations are small samples, not guarantees.

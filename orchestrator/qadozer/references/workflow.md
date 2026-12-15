@@ -47,6 +47,7 @@ Read this together with `protocol.md`. Every step below is carried out by the na
 
 ## FULL: complex, high-risk or multi-concern work
 ### 1. Plan
+0. **Enforced run.** If `route` printed `ENFORCED`, the run already exists (`QDZ route` created it, with `risk.json` seed and a seed QEP). Use its id; skip `new-run` and step 1 unless scope or context is unclear (then `put-qep` revises it, keeping the planned gates). Step 2 (the real risk assessment) is mandatory.
 1. Use **qadozer-analyzer** to create the run and a draft QEP (scope, context, oracle; `QDZ new-run`, then `QDZ put-qep`). The QEP is the scope contract for everything that follows.
 2. Use **qadozer-risk-assessment** on the analyzer's output: `QDZ risk seed`, refine, `QDZ risk plan <file> --run <id> --mode FULL`. It writes the assignments, depths, order and mandatory gates into the QEP (`qep.risk`). Relay its escalations and conflicts. Without it (older runs, disabled skill) the analyzer's own assignments apply unchanged.
 3. If the analyzer reports blockers that make the whole request impossible (no diff and no target named), stop and ask.
@@ -64,6 +65,7 @@ Read this together with `protocol.md`. Every step below is carried out by the na
 5. Scope expansion requests from skills: approve them yourself only if they fall within the QEP's authorized `dependencies`. Otherwise ask the developer, or record them as out-of-scope notes.
 
 ### 3. Report
+Before the final answer run `QDZ gate`. Report PASS or PASS_WITH_WARNINGS only when it prints COMPLETE; otherwise report INCOMPLETE or BLOCKED with its problems, and finish the missing stages.
 The review-completion report is generated automatically, and exported if `reporting.export_path` is set. Invoke **qadozer-reporter** for judgment only when:
 - there are possible duplicates,
 - an export was requested in this conversation, or
