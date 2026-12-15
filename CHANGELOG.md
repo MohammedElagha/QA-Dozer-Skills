@@ -2,6 +2,10 @@
 
 All notable changes to this project are documented here. The project uses [Semantic Versioning](https://semver.org/).
 
+## [1.3.4] - 2026-12-15
+
+Stable release candidate (no live benchmarks rerun): a non-safety category (performance, concurrency, regression, infrastructure, cross-module, change scope) that the assessor raises to MEDIUM+ with no evidence, trigger or file reference no longer schedules checks; safety categories and project rule floors are exempt. Eval harness: `risk-txn` now expects the security STATIC check its data-HIGH gate mandates; `risk-crit` expects HIGH (reversible, scoped read-path flaws; CRITICAL stays for irreversible or system-wide impact, as in `references/risk-model.md`).
+
 ## [1.3.3] - 2026-12-15
 
 Efficiency patch. No enforcement was weakened: mandatory gates, risk escalation, revision validation and the completion gate are unchanged.

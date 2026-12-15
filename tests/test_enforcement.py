@@ -258,6 +258,15 @@ class SeedPrecision(Repo):
         self.change("app/repo.py", "def many(conn, ids):\n    out = []\n    for i in ids:\n        out.append(conn.execute('SELECT 1 FROM t WHERE id=?', (i,)))\n    return out\n")
         self.assertEqual(self.seed()["performance"]["level"], "MEDIUM")
 
+    def test_assessor_added_category_needs_concrete_evidence(self):
+        cfg = qdz.load_config(self.root)
+        bare = {"categories": {"performance": {"level": "MEDIUM"}, "security": {"level": "MEDIUM", "evidence_state": "OBSERVED"}}}
+        eff = qdz.effective_risk(bare, cfg)
+        self.assertEqual(eff["performance"]["level"], "LOW")  # no evidence, trigger or reference: nothing scheduled
+        self.assertEqual(eff["security"]["level"], "MEDIUM")  # safety-critical categories are never discounted
+        bare["categories"]["performance"]["triggers"] = ["query in loop at app/x.py:12"]
+        self.assertEqual(qdz.effective_risk(bare, cfg)["performance"]["level"], "MEDIUM")
+
     def test_message_only_edit_in_a_sensitive_path_is_not_high(self):
         self.change("app/auth.py", 'def login(u):\n    raise ValueError("bad user")\n')
         git(self.root, "add", "-A")

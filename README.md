@@ -12,7 +12,7 @@ A scope-driven testing, review, remediation and engineering-memory framework for
 It is built as [Agent Skills](https://agentskills.io/), with Claude Code as the primary target.
 
 [![validate](https://github.com/MohammedElagha/QA-Dozer-Skills/actions/workflows/validate.yml/badge.svg)](https://github.com/MohammedElagha/QA-Dozer-Skills/actions/workflows/validate.yml)
-[![version](https://img.shields.io/badge/version-1.3.3-F59E0B)](CHANGELOG.md)
+[![version](https://img.shields.io/badge/version-1.3.4-F59E0B)](CHANGELOG.md)
 [![Python 3.8+](https://img.shields.io/badge/python-3.8%2B-3A4049?logo=python&logoColor=white)](#installation)
 [![Agent Skills](https://img.shields.io/badge/Agent%20Skills-10%20skills-1B1E23)](#the-ten-skills)
 [![Claude Code plugin](https://img.shields.io/badge/Claude%20Code-plugin-EA580C)](#quick-start)
@@ -177,6 +177,22 @@ Example output (abridged) for a destructive migration plus an auth change select
               {"id": "A3", "skill": "security", "mode": "STATIC", "depth": "DEEP"}],
  "skipped": ["qadozer-e2e: regression is MEDIUM (needs HIGH+)", "qadozer-performance:STATIC: performance is LOW (needs MEDIUM+)"]}
 ```
+
+### Deterministic enforcement (1.3.2 and later)
+
+> **The LLM executes intelligently. The engine enforces deterministically.**
+
+Prompts alone did not make agents follow a mandatory FULL path (1.3.1: 12 of 12 live runs reviewed inline), so the engine now decides.
+
+- **Effective path.** `qdz route` returns the `requested_path` and an authoritative `effective_path`. A HIGH or CRITICAL risk seed makes FULL mandatory and `route` creates the run: seed risk state, a seed QEP with the mandatory gates, and an `enforcement.json` record. MEDIUM stays advisory; LOW stays FAST with no run, no hook reminder and no extra cost.
+- **Selective execution.** FULL means deeper *relevant* checks, not more checks. Every scheduled skill traces to a risk category, a dependency or a mandatory gate (for example, data HIGH requires functional and static security). An assessor-added category with no evidence, trigger or file reference schedules nothing; security, data, business-logic and API categories are never discounted.
+- **Seed precision.** A path match alone (`util.py`, `auth/`) is weak. It counts only with diff evidence: a risky construct, rewritten logic or a changed signature. Configured `risk.sensitive_paths` stay mandatory. Queries count as performance risk only inside loops.
+- **Completion gate.** `qdz gate` (exit 3 unless COMPLETE) and `consolidate` return `INCOMPLETE` or `BLOCKED`, never PASS, unless a real risk assessment, the QEP, every mandatory gate at its required depth, all planned checks and the current file revision are in place. A found defect (verdict FAIL) is a complete result.
+- **Stop hook (Claude Code only).** `hooks/hooks.json` ships a Stop hook that blocks the final answer while the gate is incomplete, at most `enforcement.max_stop_blocks` times (default 3), then marks the run abandoned. A gate that more work cannot clear (a mandatory skill disabled in config) is reported once.
+
+**Platform limits.** Only Claude Code has a verified hook; enforcement is claimed only there. On Codex, Cursor and other agents `route`, `gate` and `consolidate` still compute the same verdicts, but nothing stops the agent from ending its turn or writing "PASS" in prose. The gate reads files the agent can write, so it is not tamper-proof.
+
+**Latest verified results** (Claude Code, headless; small samples, details in [benchmarks](docs/benchmarks.md)): with the hook working, 6 of 6 HIGH/CRITICAL sessions ran the assessment, revised the QEP and executed every mandatory gate, versus 0 of 3 when the hook was silent and 0 of 12 for 1.3.1. The two 1.3.3 sessions (`risk-crit`, `risk-txn`) ended with a COMPLETE gate, found 3/3 and 1/1 defects, ran only architecture, functional and security, and cost $0.25-0.27 (68-71 s, one hook reminder). Low-risk changes stayed FAST at $0.05-0.06.
 
 ---
 
@@ -593,7 +609,7 @@ All results below are from actual runs. Details and reproduction steps are in [d
 - **Structural:**
   - `scripts/validate_repo.py` checks the ten skills plus the entry skill, Agent Skills frontmatter rules, size limits, links, vendored-copy sync, schemas, examples, manifests, placeholders and secret patterns.
   - `claude plugin validate .` passes.
-- **Automated tests:** 170 `unittest` cases (1.3.3, including 24 risk assessment and 23 enforcement tests; passing locally on Python 3.10; the 1.1.0 suite also passed on 3.8, 3.13 and 3.14). CI runs 3.8 and 3.13. They include 41 hardening tests and 17 efficiency and routing tests:
+- **Automated tests:** 171 `unittest` cases (1.3.4, including 24 risk assessment and 27 enforcement tests; passing locally on Python 3.10; the 1.1.0 suite also passed on 3.8, 3.13 and 3.14). CI runs 3.8 and 3.13. They include 41 hardening tests and 17 efficiency and routing tests:
   - scope and path-escape enforcement
   - evidence provenance and tampering
   - remediation authorization (no widening by CLI or by the result itself; every modified file is checked)
@@ -637,7 +653,7 @@ All results below are from actual runs. Details and reproduction steps are in [d
 
 ## Limitations
 
-- **Risk enforcement (1.3.2) is hook-dependent.** `route` makes FULL mandatory for HIGH/CRITICAL seeds and `gate`/`consolidate` refuse a PASS without the mandatory stages. Only Claude Code's Stop hook stops an agent from ending its turn; on Codex, Cursor and others it is advisory. Live evidence is small (14 sessions, 1 on the final engine; [benchmarks](docs/benchmarks.md#132-enforcement-live-validation-2026-12-14)). The agent can still write "PASS" in prose without a hook.
+- **Risk enforcement (1.3.2+) is hook-dependent.** `route` makes FULL mandatory for HIGH/CRITICAL seeds and `gate`/`consolidate` refuse a PASS without the mandatory stages. Only Claude Code's Stop hook stops an agent from ending its turn; on Codex, Cursor and others it is advisory. Live evidence is small (16 sessions, 3 on the final engine; [benchmarks](docs/benchmarks.md#132-enforcement-live-validation-2026-12-14)). The agent can still write "PASS" in prose without a hook.
 - **Efficiency is unproven.** QADozer 1.2.0 is cheaper than 1.1.0, but it still costs about 1.9× plain Claude Code for similar accuracy, and remediation tasks cost about 4× ([benchmarks](docs/benchmarks.md), incomplete sample). Its value is control: authorization, gating, evidence labeling and targeted revalidation.
 - **Not a sandbox.** QADozer validates results and detects workspace changes after the fact. Prevention comes from your agent's permission settings and sandboxing.
 - **Agent variability.** Skills guide the agent, and the helper enforces the contracts, but agent judgment still varies between runs and models. The live evaluations are small samples, not guarantees.

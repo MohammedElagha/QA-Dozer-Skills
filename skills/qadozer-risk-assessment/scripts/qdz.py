@@ -44,7 +44,7 @@ import time
 import sys
 from pathlib import Path
 
-VERSION = "1.3.3"
+VERSION = "1.3.4"
 SCHEMA_VERSION = "1.0"
 HERE = Path(__file__).resolve().parent
 
@@ -2807,6 +2807,12 @@ def effective_risk(assess: dict, cfg: dict) -> dict:
             c = {"level": "LOW", "evidence_state": "MISSING"}
         lvl, why = derive_level(c), []
         state = c.get("evidence_state") or "INFERRED"
+        # A category the assessor raises with no evidence, trigger or file reference schedules nothing. Safety-critical
+        # categories (FLOOR_ON_MISSING) and project rule floors are exempt: unknown is never treated as safe.
+        if (_rl(lvl) >= 2 and name not in FLOOR_ON_MISSING and name not in floors
+                and not (c.get("evidence") or c.get("triggers") or c.get("refs"))):
+            lvl = "LOW"
+            why.append(f"declared {c.get('level')} without evidence, trigger or reference: not scheduled")
         if state == "MISSING" and name in FLOOR_ON_MISSING and _rl(lvl) < _rl(unk_floor):
             lvl = unk_floor
             why.append("no evidence: raised to " + unk_floor)

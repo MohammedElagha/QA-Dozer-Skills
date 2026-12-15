@@ -4,7 +4,7 @@ description: QADozer real-user end-to-end testing - drives the real application 
 compatibility: Agent Skills format; works with Claude Code, OpenAI Codex, Cursor and other compatible agents. Needs a real browser automation capability (browser MCP server or an installed Playwright/Cypress/Selenium) and a running application; otherwise results are BLOCKED. Helper script needs Python 3.8+.
 metadata:
   framework: qadozer
-  version: "1.3.3"
+  version: "1.3.4"
   role: e2e
 ---
 

@@ -4,7 +4,7 @@ description: QADozer evidence-based reporting - consolidates skill results, dedu
 compatibility: Agent Skills format; works with Claude Code, OpenAI Codex, Cursor and other compatible agents. Requires Python 3.8+ for the bundled helper.
 metadata:
   framework: qadozer
-  version: "1.3.3"
+  version: "1.3.4"
   role: reporting
 ---
 
