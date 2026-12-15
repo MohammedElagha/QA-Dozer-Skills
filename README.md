@@ -9,6 +9,7 @@
 *Maximum Quality. Minimum Overhead. Zero Unnecessary Work.*
 
 A scope-driven testing, review, remediation and engineering-memory framework for AI coding agents.<br/>
+**Risk-adaptive QA. Deterministic enforcement. Selective quality execution.**<br/>
 It is built as [Agent Skills](https://agentskills.io/), with Claude Code as the primary target.
 
 [![validate](https://github.com/MohammedElagha/QA-Dozer-Skills/actions/workflows/validate.yml/badge.svg)](https://github.com/MohammedElagha/QA-Dozer-Skills/actions/workflows/validate.yml)
@@ -18,7 +19,7 @@ It is built as [Agent Skills](https://agentskills.io/), with Claude Code as the 
 [![Claude Code plugin](https://img.shields.io/badge/Claude%20Code-plugin-EA580C)](#quick-start)
 [![dependencies](https://img.shields.io/badge/dependencies-stdlib%20only-6B7480)](#optional-tooling)
 
-`Analyze → Review → Test → Report → Fix → Verify → Learn`
+`Analyze → Assess risk → Plan (QEP) → Test → Gate → Report → Fix → Verify → Learn`
 
 </div>
 
@@ -79,6 +80,9 @@ When you ask an AI agent to "test my change", it tends to do one of two things. 
 
 **QADozer** is a set of ten cooperating skills, plus a workflow entry point, that make verification **proportional to the change**:
 
+- **Risk-adaptive QA.** A diff-only risk seed and the analyzer's findings rate ten risk categories from LOW to CRITICAL. Risk, not habit, decides the path (LOW → FAST, MEDIUM → STANDARD, HIGH/CRITICAL → FULL) and writes the checks, depths and mandatory gates into the QEP.
+- **Deterministic enforcement.** For HIGH/CRITICAL changes the engine, not the prompt, makes FULL mandatory: `qdz route` creates the run, and a completion gate returns `INCOMPLETE` or `BLOCKED` instead of `PASS` until the risk assessment, mandatory gates and current revision are in place. On Claude Code a Stop hook enforces it; elsewhere it is advisory ([limits](#deterministic-enforcement-132-and-later)).
+- **Selective quality execution.** FULL means deeper *relevant* checks, not more checks. Every scheduled skill traces to a risk category, a dependency or a mandatory gate; low-risk changes stay FAST with no run.
 - **Scope is a contract.** The analyzer writes a QADozer Execution Plan (QEP) that names exactly what is in scope, what is a relevant dependency, and what is out. Every other skill works inside that contract. If a skill needs more, it returns a *scope expansion request* instead of wandering off.
 - **Depth is chosen per skill.** A one-line copy change might get a quick architecture glance and nothing else. A change to money-handling code gets focused functional tests, a security review of its trust boundaries, and a gated E2E journey. A *deep* review of one endpoint still doesn't mean auditing the whole project.
 - **Evidence or it didn't happen.** Tests that weren't executed are `NOT_RUN`, never "passed". Measurements without raw output are rejected. When there's no browser, E2E is `BLOCKED` instead of being simulated.
@@ -90,7 +94,8 @@ When you ask an AI agent to "test my change", it tends to do one of two things. 
 | Generic prompt | QADozer |
 |---|---|
 | Reviews whatever it happens to read | Binding scope contract with in, dependency, impacted and out components |
-| Same effort for every change | Depth per skill: `SKIP` / `QUICK` / `FOCUSED` / `DEEP` |
+| Same effort for every change | Risk-driven path and depth per skill: `SKIP` / `QUICK` / `FOCUSED` / `DEEP` |
+| Agent may skip the hard parts | Completion gate: no `PASS` without risk assessment, mandatory gates and current revision (hook-enforced on Claude Code only) |
 | Runs all checks in sequence | Dependency graph with readiness gates and parallelism where safe |
 | "Looks good to me" | Executed tests, evidence references, and a scope-specific verdict |
 | Fixes things while testing | Only the responder may change code, only when authorized, and only with verification |
@@ -100,6 +105,9 @@ When you ask an AI agent to "test my change", it tends to do one of two things. 
 
 ## Key features
 
+- **Risk-adaptive QA.** Ten risk categories, maximum-of-categories overall level, evidence-aware (missing evidence raises uncertainty, never lowers risk), project-configurable floors.
+- **Deterministic enforcement.** Authoritative `effective_path`, mandatory security/data gates, completion gate (`qdz gate`), and a Claude Code Stop hook. Platform limits are stated plainly below.
+- **Selective quality execution.** Only skills with a risk trigger, dependency or mandatory gate run; unrelated checks (for example performance in a security-focused change) are skipped with reasons.
 - **Intelligent scope analysis.** Git-diff-based scoping, impact radius, risk signals, test oracle and acceptance criteria, all in a compact QEP.
 - **Architecture consistency review.** The change is checked against *your* project's patterns and reference implementations, never generic best practice.
 - **Functional testing.** Real test execution that reuses existing tests first, adds the fewest discriminating cases, verifies side effects and invariants, and classifies each failure. It emits a functional readiness gate per operation.
@@ -208,16 +216,18 @@ flowchart TD
     Orc -->|FAST: small, low-risk, review only| Fast[Inline review<br/>diff + related tests, no run]
     Orc -->|STANDARD| Std[Relevant skills only<br/>minimal QEP from the diff when a run is needed]
     Std --> REG
-    Orc -->|FULL| KB[qadozer-docs READ<br/>kb match]
+    Orc -->|"FULL (HIGH/CRITICAL seed: mandatory,<br/>route creates run + seed QEP + gates)"| KB[qadozer-docs READ<br/>kb match]
     KB --> AN[qadozer-analyzer<br/>scope contract + draft QEP]
     AN --> RK[qadozer-risk-assessment<br/>risk per category → checks, depth, gates]
-    RK --> REG[(Run registry<br/>.qadozer/runs/id)]
+    RK -->|risk-driven QEP: only relevant checks| REG[(Run registry<br/>.qadozer/runs/id)]
     REG --> SCH[qdz schedule<br/>gates + dependencies]
     SCH --> W1[Wave 1: architecture · functional · static security · static performance]
     W1 --> REG
     SCH --> W2[Gated: dynamic security · runtime performance · E2E]
     W2 --> REG
-    REG --> REP[qadozer-reporter<br/>consolidate · verdict · report · export]
+    REG --> GATE{{"qdz gate: completion gate<br/>assessment · QEP · mandatory gates · current revision"}}
+    GATE -->|"incomplete: INCOMPLETE / BLOCKED<br/>(Claude Code Stop hook blocks the answer)"| SCH
+    GATE -->|COMPLETE| REP[qadozer-reporter<br/>consolidate · verdict · report · export]
     REP -->|authorized| RSP[qadozer-responder<br/>minimal fix + immediate verification]
     RSP --> DEL[qdz delta → selective reruns]
     DEL --> REG
@@ -492,7 +502,7 @@ Results are reported automatically, with no extra agent calls:
 | `DETAILED` | Audits: adds per-finding expected/actual/impact/root cause/evidence and the full test list |
 | `MACHINE_READABLE` | JSON for CI or other tools |
 
-**Verdicts** are `PASS`, `PASS_WITH_WARNINGS`, `FAIL`, `PARTIAL`, `BLOCKED` or `NOT_TESTED`. They are computed deterministically from the quality gates ([contracts §7](core/contracts.md)) and apply **only to the reviewed scope**. Severity (`CRITICAL`…`INFO`), confidence (`HIGH`/`MEDIUM`/`LOW`) and finding status (`CONFIRMED`, `SUSPECTED`, `POLICY_VIOLATION`, `HARDENING`, `FALSE_POSITIVE`, `NOT_VERIFIED`) are separate fields. Evidence is referenced by path and line range, never pasted. Blockers and skipped checks always appear in the report.
+**Verdicts** are `PASS`, `PASS_WITH_WARNINGS`, `FAIL`, `PARTIAL`, `BLOCKED`, `INCOMPLETE` (a mandatory risk stage is missing) or `NOT_TESTED`. They are computed deterministically from the quality gates ([contracts §7](core/contracts.md)) and apply **only to the reviewed scope**. Severity (`CRITICAL`…`INFO`), confidence (`HIGH`/`MEDIUM`/`LOW`) and finding status (`CONFIRMED`, `SUSPECTED`, `POLICY_VIOLATION`, `HARDENING`, `FALSE_POSITIVE`, `NOT_VERIFIED`) are separate fields. Evidence is referenced by path and line range, never pasted. Blockers and skipped checks always appear in the report.
 
 **Markdown export** (*"Export the report to docs/reports/latest.md"*) supports `CREATE` (default; it refuses to overwrite), `UPDATE` (same run only), `VERSIONED` (`latest-v2.md`), `APPEND` and `OVERWRITE` (explicit only). Paths must stay inside the workspace, with no `..`, `.git` or symlink escapes. Reports are redacted before they're written.
 
